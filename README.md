@@ -132,3 +132,10 @@ All raw benchmark logs are included in [`benchmarks/results/`](benchmarks/result
 - [`pantheon/`](pantheon/) — Complete continual-learning engine (`sleep_consolidator.py`, `salience_scorer.py`, `semantic_router.py`, `embed_router.py`, `export_lora_gguf.py`, `eval_gate.py`, `deep_checkup_50.py`, `deep_meditation.py`, `rem_dream.py`, `growth_spurt.py`, `pantheon_server.py`, `copper_ui.html`).
 - [`benchmarks/`](benchmarks/) — Reproducible ablation & endurance scripts + raw JSON/JSONL results.
 - [`LICENSE`](LICENSE) — MIT License.
+
+---
+
+## Contact & Feedback
+
+- **Bug reports, questions & PRs:** Open a [GitHub Issue](https://github.com/luco-ship-it/pantheon-of-mind/issues).
+- **Direct questions on X:** [@Asbestos1280747](https://x.com/Asbestos1280747) *(yes, it's real and has 0 followers — genuine technical questions & troubleshooting welcome; please don't disturb the peace with stupidity).*
