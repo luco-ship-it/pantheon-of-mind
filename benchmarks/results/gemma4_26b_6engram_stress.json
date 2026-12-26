@@ -1,0 +1,151 @@
+{
+  "timestamp_cet": "2026-12-26 11:52 CET",
+  "resident": "LabTwin",
+  "minted_engrams": [
+    {
+      "engram_id": "engram_001",
+      "train_loss": 6.9236,
+      "duration_s": 248.2,
+      "core_tensors": 76,
+      "core_mlp_leaked": 0,
+      "engram_tensors": 136,
+      "engram_mb": 11.85
+    },
+    {
+      "engram_id": "engram_002",
+      "train_loss": 6.9636,
+      "duration_s": 244.9,
+      "core_tensors": 76,
+      "core_mlp_leaked": 0,
+      "engram_tensors": 136,
+      "engram_mb": 11.85
+    },
+    {
+      "engram_id": "engram_003",
+      "train_loss": 6.9695,
+      "duration_s": 247.8,
+      "core_tensors": 76,
+      "core_mlp_leaked": 0,
+      "engram_tensors": 136,
+      "engram_mb": 11.85
+    },
+    {
+      "engram_id": "engram_004",
+      "train_loss": 7.0045,
+      "duration_s": 249.9,
+      "core_tensors": 76,
+      "core_mlp_leaked": 0,
+      "engram_tensors": 136,
+      "engram_mb": 11.85
+    },
+    {
+      "engram_id": "engram_005",
+      "train_loss": 6.8789,
+      "duration_s": 250.0,
+      "core_tensors": 76,
+      "core_mlp_leaked": 0,
+      "engram_tensors": 136,
+      "engram_mb": 11.85
+    },
+    {
+      "engram_id": "engram_006",
+      "train_loss": 6.8724,
+      "duration_s": 235.0,
+      "core_tensors": 76,
+      "core_mlp_leaked": 0,
+      "engram_tensors": 136,
+      "engram_mb": 11.85
+    }
+  ],
+  "deep_meditation": {
+    "resident": "LabTwin",
+    "dry_run": false,
+    "distilled_masters": 1,
+    "archived_originals": 6,
+    "active_engrams_after": 1,
+    "growth_spurt_readiness": {
+      "timestamp_cet": "2026-12-26 11:50 CET",
+      "resident": "LabTwin",
+      "ready_for_growth_spurt": false,
+      "requires_human_approval": true,
+      "metrics": {
+        "sleep_cycles": 22,
+        "active_engrams": 1,
+        "distilled_master_engrams": 1,
+        "engram_threshold": 12,
+        "master_threshold": 3,
+        "top_domains": [
+          [
+            "engineering",
+            1
+          ],
+          [
+            "mechanical",
+            1
+          ],
+          [
+            "craft",
+            1
+          ],
+          [
+            "precision",
+            1
+          ],
+          [
+            "clockwork",
+            1
+          ],
+          [
+            "structure",
+            1
+          ]
+        ]
+      },
+      "recommended_layers_to_insert": 2,
+      "message": "LabTwin's Pantheon Bank (1 engrams, 1 master) still has plenty of room in LoRA drawers — no Growth Spurt needed yet."
+    }
+  },
+  "cold_storage_archived": [],
+  "gear3_sk_route": [],
+  "mixed_shape_eval_24q": {
+    "passed": 24,
+    "total": 24,
+    "score_pct": 100.0,
+    "duration_s": 4.3
+  },
+  "mixed_shape_eval_50q": {
+    "passed": 46,
+    "total": 50,
+    "score_pct": 92.0,
+    "categories": {
+      "math": 100.0,
+      "logic": 90.0,
+      "code": 80.0,
+      "precision": 90.0,
+      "science": 100.0
+    },
+    "misses": [
+      {
+        "id": "l01",
+        "cat": "logic",
+        "ans": "Knight"
+      },
+      {
+        "id": "c04",
+        "cat": "code",
+        "ans": "[3, 1]"
+      },
+      {
+        "id": "c08",
+        "cat": "code",
+        "ans": "12"
+      },
+      {
+        "id": "r10",
+        "cat": "precision",
+        "ans": "18"
+      }
+    ],
+    "duration_s": 6.7
+  }
+}

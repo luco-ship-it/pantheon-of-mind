@@ -1,0 +1,63 @@
+{
+  "timestamp_cet": "2026-12-25 18:04 CET",
+  "model": "google/gemma-4-26B-A4B-it",
+  "sandbox": "<PANTHEON_DIR>\\banks\\_gemma4_ablation_sandbox",
+  "corpus_samples": 20,
+  "train_stats": {
+    "arm_a_attn": {
+      "lora_scope": "attn",
+      "tensors": 76,
+      "gguf_mb": 7.33,
+      "train_loss": 6.8934,
+      "duration_s": 325.3
+    },
+    "arm_b_attn_mlp": {
+      "lora_scope": "attn_mlp",
+      "tensors": 136,
+      "gguf_mb": 11.85,
+      "train_loss": 6.8718,
+      "duration_s": 368.6
+    }
+  },
+  "arms": {
+    "base_day0": {
+      "eval_24q": "24/24",
+      "eval_24q_pct": 100.0,
+      "eval_50q": "46/50",
+      "eval_50q_pct": 92.0,
+      "eval_50q_delta": 0.0,
+      "lived_history_nll": 7.4548,
+      "delta_nll": 0.0,
+      "anchor_nll": 8.5403,
+      "delta_anchor_nll": 0.0,
+      "control_nll": 4.8862,
+      "delta_control_nll": 0.0
+    },
+    "arm_a_attn": {
+      "eval_24q": "24/24",
+      "eval_24q_pct": 100.0,
+      "eval_50q": "46/50",
+      "eval_50q_pct": 92.0,
+      "eval_50q_delta": 0.0,
+      "lived_history_nll": 7.3875,
+      "delta_nll": -0.0673,
+      "anchor_nll": 8.3972,
+      "delta_anchor_nll": -0.1431,
+      "control_nll": 4.8196,
+      "delta_control_nll": -0.0666
+    },
+    "arm_b_attn_mlp": {
+      "eval_24q": "24/24",
+      "eval_24q_pct": 100.0,
+      "eval_50q": "46/50",
+      "eval_50q_pct": 92.0,
+      "eval_50q_delta": 0.0,
+      "lived_history_nll": 7.2964,
+      "delta_nll": -0.1584,
+      "anchor_nll": 8.3033,
+      "delta_anchor_nll": -0.237,
+      "control_nll": 4.7994,
+      "delta_control_nll": -0.0868
+    }
+  }
+}

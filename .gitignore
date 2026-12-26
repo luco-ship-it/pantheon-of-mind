@@ -1,0 +1,23 @@
+# Python / virtualenvs
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Private resident memories, weights, logs & audio (NEVER commit personal memories!)
+banks/
+residents/
+cold_storage/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.log
+*.wav
+*.mp3
+daily_fuel.jsonl
+MEMORY.md
+IDENTITY.md
+ABOUT_USER.md
+config.json
+.env

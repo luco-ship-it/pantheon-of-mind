@@ -1,0 +1,1545 @@
+#!/usr/bin/env python3
+"""
+AI CORNER — Stage 2: Pantheon of Mind Live Proxy (`pantheon_server.py`)
+$0 Forever · OpenAI-Compatible API (`:11440`) over `llama-server --parallel 2` (`:11439`).
+
+Brings the full Era 10 Pantheon of Mind architecture to live chat (Open WebUI or AI CORNER):
+  - Slot 0 (Live Human Chat, #1 priority):
+      * `<1ms` Associative Semantic LoRA Router (`POST /lora-adapters`)
+      * 3-Tier Unified Persistent Memory (Tier 0 ABOUT_G + Core + Recent + BM25)
+      * Two-Tier In-Session Compaction (65% Tier 1 trim / 82% Tier 2 summary)
+      * Live `n_probs: 5` capture with 0% lag
+  - Post-<EOS> Entropy-Fork Micro-Probes:
+      * Probes top high-entropy bifurcations (~3-5% of tokens) for 3 tokens on shared KV prefix
+      * Filters out boring synonyms and runs an autonomous self-selection gate (0 or 1 spark)
+  - Slot 1 (Background Curiosity Worker):
+      * Quietly explores the selected baby idea while the user reads/types
+      * When a new user message arrives on Slot 0, Slot 1 finishes its current sentence
+        gracefully (never yanked mid-word!), saves partial progress to `curiosity_buffer.json`,
+        and yields immediately to Slot 0!
+  - Live Inspection Endpoints:
+      * `GET /pantheon/status`    -> active resident, Engram Bank, Slot 1 state, last routed adapters
+      * `GET /pantheon/curiosity` -> parked / paused / explored baby ideas
+      * `POST /v1/chat/completions` -> standard OpenAI chat endpoint (works directly in Open WebUI!)
+"""
+
+from __future__ import annotations
+
+import argparse
+import http.server
+import json
+import os
+import re
+import socket
+import socketserver
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+CET = ZoneInfo("Europe/Warsaw")
+PANTHEON_DIR = Path(__file__).resolve().parent
+AI_CORNER_ROOT = PANTHEON_DIR.parent
+TOOLKIT_DIR = AI_CORNER_ROOT / "_toolkit"
+
+sys.path.insert(0, str(PANTHEON_DIR))
+sys.path.insert(0, str(TOOLKIT_DIR))
+import deep_meditation  # noqa: E402
+import salience_scorer  # noqa: E402
+import semantic_router  # noqa: E402
+import sleep_consolidator  # noqa: E402
+import urllib.parse  # noqa: E402
+import voice_speak  # noqa: E402
+import web_search  # noqa: E402
+
+try:
+    import unified_memory  # noqa: E402
+except Exception:
+    unified_memory = None
+try:
+    import two_tier_compaction  # noqa: E402
+except Exception:
+    two_tier_compaction = None
+
+
+class BackgroundCuriosityWorker:
+    """Slot 1 background thinker: runs 3-token entropy micro-probes + explores 1 chosen baby idea,
+    finishing its current sentence cleanly before pausing if a new user message arrives on Slot 0!"""
+
+    def __init__(self, resident: str, llama_url: str, bank: semantic_router.PantheonBank) -> None:
+        self.resident = resident
+        self.llama_url = llama_url.rstrip("/")
+        self.bank = bank
+        self._pause_event = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._lock = threading.Lock()
+        self.state: str = "idle"  # idle | probing | exploring | pausing_gracefully
+        self.active_spark: str = ""
+        self.last_completed_spark: dict[str, Any] | None = None
+
+    def request_graceful_pause(self, wait_timeout_s: float = 2.5) -> None:
+        """Signal Slot 1 to finish its current sentence cleanly and yield GPU to Slot 0."""
+        self._pause_event.set()
+        th = self._thread
+        if th is not None and th.is_alive():
+            self.state = "pausing_gracefully"
+            th.join(timeout=wait_timeout_s)
+
+    def spawn_post_eos(self, prompt_context: str, assistant_reply: str, forks: list[dict[str, Any]]) -> None:
+        if not forks:
+            return
+        self.request_graceful_pause(wait_timeout_s=1.0)
+        self._pause_event.clear()
+        self._thread = threading.Thread(
+            target=self._run_worker,
+            args=(prompt_context, assistant_reply, forks),
+            daemon=True,
+        )
+        self._thread.start()
+
+    def _llama_complete(self, prompt: str, n_predict: int, slot_id: int = 1, stop: list[str] | None = None) -> str:
+        payload: dict[str, Any] = {
+            "prompt": prompt,
+            "n_predict": n_predict,
+            "temperature": 0.72,
+            "repeat_penalty": 1.18,
+            "cache_prompt": True,
+            "id_slot": slot_id,
+        }
+        if stop:
+            payload["stop"] = stop
+        req = urllib.request.Request(
+            f"{self.llama_url}/completion",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return str(data.get("content") or "")
+
+    def _llama_chat(self, messages: list[dict[str, str]], max_tokens: int, slot_id: int = 1, stop: list[str] | None = None) -> str:
+        """Chat-templated Slot 1 call (thinking disabled for crisp, low-latency curiosity sparks)."""
+        payload: dict[str, Any] = {
+            "messages": messages,
+            "max_tokens": max_tokens,
+            "temperature": 0.72,
+            "repeat_penalty": 1.15,
+            "stream": False,
+            "id_slot": slot_id,
+            "chat_template_kwargs": {"enable_thinking": False},
+        }
+        if stop:
+            payload["stop"] = stop
+        req = urllib.request.Request(
+            f"{self.llama_url}/v1/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        msg = ((data.get("choices") or [{}])[0].get("message") or {})
+        return str(msg.get("content") or "").strip()
+
+    def _run_worker(self, prompt_context: str, assistant_reply: str, forks: list[dict[str, Any]]) -> None:
+        try:
+            self.state = "probing"
+            candidates: list[str] = []
+            # 1. 3-token micro-probes on top high-entropy forks
+            for fk in forks[:3]:
+                if self._pause_event.is_set():
+                    self.state = "idle"
+                    return
+                alt = str(fk.get("alt_token") or "").strip()
+                probe_prompt = f"{prompt_context[-500:]}\n{assistant_reply[:300]} {alt}"
+                try:
+                    cont = self._llama_complete(probe_prompt, n_predict=4, slot_id=1)
+                    snippet = f"{alt}{cont}".strip()
+                    if len(snippet) >= 5:
+                        candidates.append(snippet)
+                except Exception:
+                    continue
+
+            if not candidates or self._pause_event.is_set():
+                self.state = "idle"
+                return
+
+            # 2. Autonomous Self-Selection Gate (0 or 1 spark worth exploring!)
+            c_list = "\n".join(f"{i+1}. \"{c}\"" for i, c in enumerate(candidates))
+            gate_messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are an autonomous mind's quiet curiosity filter. "
+                        "Given divergent micro-sparks from your previous reply, decide if any points to a genuinely "
+                        "interesting side question worth exploring privately. If NOT (boring synonyms/noise), reply ONLY `NONE`. "
+                        "If YES, reply ONLY with ONE crisp side question (under 20 words, no preamble)."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Previous topic: {prompt_context[:260]}\n"
+                        f"Micro-sparks:\n{c_list}\n\n"
+                        f"Your choice (`NONE` or ONE short side question):"
+                    ),
+                },
+            ]
+            chosen = self._llama_chat(gate_messages, max_tokens=48, slot_id=1, stop=["\n"]).strip().strip('"').strip("'")
+            if not chosen or "NONE" in chosen.upper()[:12] or self._pause_event.is_set():
+                self.state = "idle"
+                return
+
+            # 3. Explore the chosen baby idea sentence-by-sentence (graceful sentence-end pause!)
+            self.state = "exploring"
+            self.active_spark = chosen[:180]
+            accumulated = ""
+            for _step in range(3):  # up to 3 crisp sentences, checking pause flag between sentences
+                step_msgs = [
+                    {
+                        "role": "system",
+                        "content": "You are quietly exploring a private side-thought. Write ONE concise, insightful next sentence only.",
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            f"Side question: {chosen}\n"
+                            + (f"Thought so far: {accumulated}\nContinue with one next sentence:" if accumulated else "Begin with one opening sentence:")
+                        ),
+                    },
+                ]
+                sentence_chunk = self._llama_chat(step_msgs, max_tokens=56, slot_id=1, stop=["\n"])
+                if sentence_chunk:
+                    accumulated = f"{accumulated} {sentence_chunk}".strip()
+                if self._pause_event.is_set():
+                    # Graceful pause AFTER finishing the current sentence!
+                    self.bank.park_curiosity_spark(chosen, partial_text=accumulated, status="paused_mid_thought")
+                    self.state = "idle"
+                    return
+                if len(accumulated) > 420:
+                    break
+
+            self.bank.park_curiosity_spark(chosen, partial_text=accumulated, status="explored")
+            self.last_completed_spark = {
+                "timestamp_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
+                "spark": chosen,
+                "thought": accumulated,
+            }
+        except Exception:
+            pass
+        finally:
+            self.state = "idle"
+
+
+class PantheonProxyState:
+    def __init__(self, resident: str, model_label: str, llama_url: str, num_ctx: int = 16384) -> None:
+        self.resident = resident
+        self.model_label = model_label
+        self.llama_url = llama_url.rstrip("/")
+        self.num_ctx = num_ctx
+        self.bank = semantic_router.PantheonBank(resident)
+        self.curiosity = BackgroundCuriosityWorker(resident, llama_url, self.bank)
+        self.compactor = two_tier_compaction.TwoTierCompactor() if two_tier_compaction else None
+        self.last_routed: list[dict[str, Any]] = []
+        self.last_forks: list[dict[str, Any]] = []
+        self.turns_served = 0
+        self.identity_file = AI_CORNER_ROOT / resident / "IDENTITY.md"
+        self.daily_fuel_file = self.bank.root / "daily_fuel.jsonl"
+        self.sleep_running = False
+        self.sleep_status = "idle"
+        self.sleep_log_file = PANTHEON_DIR / "copper_ui_sleep.log"
+        self.visit_running = False
+        self.visit_status = "idle"
+        self.visit_log_file = PANTHEON_DIR / "copper_ui_visit.log"
+        self.latest_phone_snap: dict[str, Any] = {"seq": 0, "data_url": "", "name": ""}
+        self.sessions_dir = self.bank.root / "sessions"
+        self.sessions_dir.mkdir(parents=True, exist_ok=True)
+        self.lan_ip = self._detect_lan_ip()
+        self._wake_lock = threading.Lock()
+        self.wake_proc: subprocess.Popen[Any] | None = None
+        self._adapters_initialized = False
+        self._mmproj_phase_t0: float | None = None
+        self._telem_lock = threading.Lock()
+        self._telem_ts: float = 0.0
+        self._cached_gpu: dict[str, Any] = {
+            "vram_used_mib": 0, "vram_free_mib": 0, "vram_total_mib": 0,
+            "gpu_util_pct": 0, "temp_c": 0, "power_w": 0.0,
+        }
+        self._cached_vram_str: str = "unavailable"
+        self._cached_llama_alive: bool = False
+
+    @staticmethod
+    def _detect_lan_ip() -> str:
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect(("10.255.255.255", 1))
+                ip = str(s.getsockname()[0] or "")
+                if ip and not ip.startswith("127."):
+                    return ip
+        except Exception:
+            pass
+        return "127.0.0.1"
+
+    def get_gpu_and_proc_telemetry(self, ttl_s: float = 2.0) -> tuple[dict[str, Any], str, bool]:
+        """Thread-safe 2s-cached nvidia-smi + llama-server process check (prevents WDDM subprocess storms)."""
+        now = time.monotonic()
+        with self._telem_lock:
+            if (now - self._telem_ts) < ttl_s and self._cached_gpu.get("vram_total_mib", 0) > 0:
+                proc_alive = (self.wake_proc is not None and self.wake_proc.poll() is None) or self._cached_llama_alive
+                return dict(self._cached_gpu), self._cached_vram_str, proc_alive
+
+        gpu_info: dict[str, Any] = {
+            "vram_used_mib": 0, "vram_free_mib": 0, "vram_total_mib": 0,
+            "gpu_util_pct": 0, "temp_c": 0, "power_w": 0.0,
+        }
+        vram_str = "unavailable"
+        try:
+            smi = subprocess.run(
+                [
+                    "nvidia-smi",
+                    "--query-gpu=memory.used,memory.free,memory.total,utilization.gpu,temperature.gpu,power.draw",
+                    "--format=csv,noheader,nounits",
+                ],
+                capture_output=True, text=True, timeout=3.0, check=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            first_line = ((smi.stdout or "").strip().splitlines() or [""])[0]
+            parts = [p.strip() for p in first_line.split(",") if p.strip()]
+            if len(parts) >= 5:
+                pwr_raw = parts[5] if len(parts) > 5 else ""
+                try:
+                    pwr_val: float | None = round(float(pwr_raw), 1)
+                except Exception:
+                    pwr_val = None
+                gpu_info = {
+                    "vram_used_mib": int(float(parts[0])),
+                    "vram_free_mib": int(float(parts[1])),
+                    "vram_total_mib": int(float(parts[2])),
+                    "gpu_util_pct": int(float(parts[3])),
+                    "temp_c": int(float(parts[4])),
+                    "power_w": pwr_val,
+                }
+                pwr_txt = f" · {pwr_val}W" if pwr_val is not None else ""
+                vram_str = (
+                    f"{gpu_info['vram_used_mib']} / {gpu_info['vram_total_mib']} MiB"
+                    f" · {gpu_info['temp_c']}°C · {gpu_info['gpu_util_pct']}%{pwr_txt}"
+                )
+        except Exception:
+            pass
+
+        llama_alive = self.wake_proc is not None and self.wake_proc.poll() is None
+        if not llama_alive:
+            try:
+                tl = subprocess.run(
+                    ["tasklist", "/FI", "IMAGENAME eq llama-server.exe", "/NH"],
+                    capture_output=True, text=True, timeout=2.0, check=False,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+                llama_alive = "llama-server.exe" in (tl.stdout or "").lower()
+            except Exception:
+                llama_alive = False
+
+        with self._telem_lock:
+            self._telem_ts = time.monotonic()
+            self._cached_gpu = dict(gpu_info)
+            self._cached_vram_str = vram_str
+            self._cached_llama_alive = llama_alive
+        return gpu_info, vram_str, llama_alive
+
+    def get_readiness_info(self) -> dict[str, Any]:
+        """Unified readiness + boot-stage tracker combining /health, cached VRAM, process state & llama log."""
+        ready = False
+        try:
+            with urllib.request.urlopen(f"{self.llama_url}/health", timeout=1) as r:
+                ready = (r.status == 200)
+        except Exception:
+            ready = False
+
+        if ready:
+            self._mmproj_phase_t0 = None
+            if not self._adapters_initialized:
+                # Initialize clean baseline scales (living_core=0.75, unrouted engrams=0.0) after --lora-init-without-apply
+                if self.bank.apply_llama_server_adapters(self.llama_url, []):
+                    self._adapters_initialized = True
+            return {
+                "llama_ready": True,
+                "llama_alive": True,
+                "load_pct": 100,
+                "stage": "Cu · 29 · AWAKE",
+                "brain_state": "AWAKE",
+            }
+
+        self._adapters_initialized = False
+        if self.sleep_running:
+            self._mmproj_phase_t0 = None
+            return {
+                "llama_ready": False,
+                "llama_alive": False,
+                "load_pct": 0,
+                "stage": f"SLEEPING ({self.sleep_status})",
+                "brain_state": "SLEEPING",
+            }
+        if self.visit_running:
+            self._mmproj_phase_t0 = None
+            return {
+                "llama_ready": False,
+                "llama_alive": False,
+                "load_pct": 0,
+                "stage": f"VISITING AI CORNER ({self.visit_status})",
+                "brain_state": "VISITING",
+            }
+
+        gpu_info, _, llama_alive = self.get_gpu_and_proc_telemetry(ttl_s=1.8)
+        if not llama_alive:
+            self._mmproj_phase_t0 = None
+            return {
+                "llama_ready": False,
+                "llama_alive": False,
+                "load_pct": 0,
+                "stage": "RESTING (0 MiB)",
+                "brain_state": "RESTING (0 MiB)",
+            }
+
+        log_tail = self._clean_log_tail(PANTHEON_DIR / "copper_llama_server.log", max_lines=24)
+        used_mib = float(gpu_info.get("vram_used_mib") or 0)
+        if "loaded multimodal model" in log_tail or "initializing, n_slots" in log_tail:
+            pct = 98
+            stage = "INITIALIZING DUAL KV SLOTS..."
+        elif "llama threadpool init" in log_tail or used_mib >= 17200:
+            if self._mmproj_phase_t0 is None:
+                self._mmproj_phase_t0 = time.monotonic()
+            elapsed = max(0.0, time.monotonic() - self._mmproj_phase_t0)
+            n_loras = (1 if (self.bank.root / "living_core.gguf").is_file() else 0) + len(list(self.bank.root.glob("engram_*.gguf")))
+            pct = min(97, 88 + int(elapsed / 10.0))
+            stage = f"LOADING {n_loras} LORA(S) & VISION PROJECTOR..."
+        else:
+            self._mmproj_phase_t0 = None
+            pct = min(87, max(2, int(round((used_mib / 17650.0) * 87.0))))
+            stage = f"LOADING GEMMA 4 WEIGHTS ({used_mib / 1024.0:.1f} GB VRAM)..."
+
+        return {
+            "llama_ready": False,
+            "llama_alive": True,
+            "load_pct": pct,
+            "stage": stage,
+            "brain_state": "WAKING",
+        }
+
+    @staticmethod
+    def _clean_log_tail(path: Path, max_lines: int = 32) -> str:
+        if not path.is_file():
+            return ""
+        try:
+            raw = path.read_text(encoding="utf-8", errors="ignore")
+            # Strip ANSI escape codes & collapse carriage-return progress bars cleanly
+            raw = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", raw)
+            cleaned_lines: list[str] = []
+            for ln in raw.splitlines():
+                if "\r" in ln:
+                    ln = ln.split("\r")[-1]
+                ln = ln.rstrip()
+                if ln:
+                    cleaned_lines.append(ln)
+            return "\n".join(cleaned_lines[-max_lines:])
+        except Exception:
+            return ""
+
+    def wake_llama_server_async(self) -> tuple[bool, str]:
+        with self._wake_lock:
+            if self.sleep_running or self.visit_running:
+                return False, "Cannot wake live chat brain while Sleep or AI CORNER Visit is running."
+            try:
+                with urllib.request.urlopen(f"{self.llama_url}/health", timeout=1) as r:
+                    if r.status == 200:
+                        return True, "Copper's brain is already awake on RTX 5090."
+            except Exception:
+                pass
+
+            _, _, llama_alive = self.get_gpu_and_proc_telemetry(ttl_s=0.0)
+            if llama_alive:
+                return True, "Copper's brain is already loading into RTX 5090 VRAM..."
+
+            self._adapters_initialized = False
+            self._mmproj_phase_t0 = None
+            llama_bin = PANTHEON_DIR / "bin" / "llama-server.exe"
+            blob = Path(r"<OLLAMA_BLOBS_DIR>\sha256-a8bdd07a49b895083bb1420bb895ad9ab3e3b8f7d5cc42c7582ca0fa765eede2")
+            mmproj = Path(r"<OLLAMA_BLOBS_DIR>\sha256-7e78b02d928be76d0db72d23ba011aeae7fcdd9488358fd83741a8fd10b8556d")
+            loras: list[str] = []
+            core = self.bank.root / "living_core.gguf"
+            if core.is_file():
+                loras.append(str(core))
+            for eng in sorted(self.bank.root.glob("engram_*.gguf")):
+                loras.append(str(eng))
+            cmd = [
+                str(llama_bin), "-m", str(blob), "--mmproj", str(mmproj),
+                "--host", "127.0.0.1", "--port", "11439",
+                "-ngl", "99", "-c", "16384", "--parallel", "2", "--flash-attn", "on",
+            ]
+            if loras:
+                cmd += ["--lora", ",".join(loras), "--lora-init-without-apply"]
+            with open(PANTHEON_DIR / "copper_llama_server.log", "w", encoding="utf-8") as lf:
+                self.wake_proc = subprocess.Popen(
+                    cmd,
+                    stdout=lf,
+                    stderr=subprocess.STDOUT,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+            with self._telem_lock:
+                self._cached_llama_alive = True
+            return True, f"Waking Copper's brain on RTX 5090 with {len(loras)} active LoRA(s)..."
+
+    def trigger_visit_async(self) -> tuple[bool, str]:
+        if self.visit_running or self.sleep_running:
+            return False, "Another GPU task (visit or sleep) is already running."
+        self.visit_running = True
+        self.visit_status = "stopping_llama_server"
+
+        def _worker() -> None:
+            try:
+                self.curiosity.request_graceful_pause(wait_timeout_s=2.0)
+                subprocess.run(
+                    ["powershell.exe", "-NoProfile", "-Command", "Get-Process llama-server -ErrorAction SilentlyContinue | Stop-Process -Force"],
+                    capture_output=True, text=True, check=False,
+                )
+                time.sleep(2.0)
+                # Ensure Ollama daemon is genuinely ready on :11434 (poll up to 15s)
+                ollama_ok = False
+                try:
+                    urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=2)
+                    ollama_ok = True
+                except Exception:
+                    subprocess.Popen(["ollama", "serve"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                    for _ in range(15):
+                        time.sleep(1.0)
+                        try:
+                            urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=2)
+                            ollama_ok = True
+                            break
+                        except Exception:
+                            pass
+                if not ollama_ok:
+                    self.visit_status = "error: ollama daemon failed to start on :11434"
+                    return
+                self.visit_status = "visiting_ai_corner"
+                import os as _os
+                env = dict(_os.environ)
+                env["PYTHONUTF8"] = "1"
+                env["PYTHONIOENCODING"] = "utf-8"
+                cmd = [
+                    "python",
+                    str(AI_CORNER_ROOT / "_toolkit" / "local_model_breaktime.py"),
+                    "--model", "gemma4-26b:24k",
+                    "--mode", "free-choice",
+                    "--studio", self.resident,
+                    "--num-ctx", "24576",
+                ]
+                with open(self.visit_log_file, "w", encoding="utf-8") as lf:
+                    proc = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, env=env)
+                    rc = proc.wait()
+                subprocess.run(["ollama", "stop", "gemma4-26b:24k"], capture_output=True, check=False)
+                self.bank = semantic_router.PantheonBank(self.resident)
+                self.visit_status = "completed" if rc == 0 else f"failed (exit {rc})"
+            except Exception as exc:
+                self.visit_status = f"error: {exc}"
+            finally:
+                self.visit_running = False
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return True, "Copper is heading into AI CORNER (releasing live chat VRAM first)..."
+
+    def trigger_sleep_async(self, force: bool = False) -> tuple[bool, str]:
+        if self.sleep_running or self.visit_running:
+            return False, "Another GPU task (sleep or AI CORNER visit) is already running."
+        self.sleep_running = True
+        self.sleep_status = "stopping_llama_server"
+
+        def _worker() -> None:
+            try:
+                self.curiosity.request_graceful_pause(wait_timeout_s=2.0)
+                # Release llama-server VRAM cleanly before QLoRA/BF16 sleep starts
+                subprocess.run(
+                    ["powershell.exe", "-NoProfile", "-Command", "Get-Process llama-server -ErrorAction SilentlyContinue | Stop-Process -Force"],
+                    capture_output=True, text=True, check=False,
+                )
+                time.sleep(2.0)
+                self.sleep_status = "sleeping"
+                cmd = [
+                    "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                    "-File", str(PANTHEON_DIR / "sleep_copper.ps1"),
+                    "-MaxSteps", "12",
+                ]
+                if force:
+                    cmd.append("-Force")
+                with open(self.sleep_log_file, "w", encoding="utf-8") as lf:
+                    proc = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT)
+                    rc = proc.wait()
+                # Reload bank metadata so Observatory reflects new sleep cycle & engrams immediately!
+                self.bank = semantic_router.PantheonBank(self.resident)
+                self.sleep_status = "completed" if rc == 0 else f"failed (exit {rc})"
+            except Exception as exc:
+                self.sleep_status = f"error: {exc}"
+            finally:
+                self.sleep_running = False
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return True, "Copper is going to sleep (releasing llama-server VRAM first)..."
+
+    def load_identity_seed(self) -> str:
+        if self.identity_file.is_file():
+            try:
+                return self.identity_file.read_text(encoding="utf-8").strip()
+            except Exception:
+                return ""
+        return ""
+
+    def log_daily_fuel(self, user_text: str, assistant_text: str) -> None:
+        if not user_text.strip() and not assistant_text.strip():
+            return
+        rec = {
+            "timestamp_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
+            "source": "live_chat",
+            "user": user_text.strip(),
+            "assistant": assistant_text.strip(),
+        }
+        try:
+            self.daily_fuel_file.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.daily_fuel_file, "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
+
+    @staticmethod
+    def _meaningful_words(text: str) -> set[str]:
+        stop = {"that", "this", "with", "from", "have", "what", "when", "where", "there", "about", "would", "could", "should", "their", "into", "your", "does", "just", "like", "some", "more", "than", "been", "were", "will"}
+        words = set()
+        for raw in text.lower().split():
+            w = raw.strip(".,:;!?()[]{}\"'`-*_/\\")
+            if len(w) >= 4 and w not in stop:
+                words.add(w)
+        return words
+
+    def select_back_of_mind_sparks(self, query: str, is_first_turn: bool = False) -> list[dict[str, Any]]:
+        """Human-style Back-of-Mind Whisper:
+        - On Turn 1: gently surfaces latest `rem_seed` (morning dream question) + up to 1 `paused_mid_thought`.
+        - On later turns: ONLY surfaces an unshared spark if the user's message naturally resonates (>=2 meaningful words).
+        """
+        if not self.bank.curiosity_file.is_file():
+            return []
+        try:
+            buf = json.loads(self.bank.curiosity_file.read_text(encoding="utf-8"))
+        except Exception:
+            return []
+
+        unshared = [item for item in buf if item.get("status") != "shared" and str(item.get("spark") or "").strip()]
+        if not unshared:
+            return []
+
+        picked: list[dict[str, Any]] = []
+        if is_first_turn:
+            rem_items = [it for it in reversed(unshared) if it.get("status") == "rem_seed"]
+            paused_items = [it for it in reversed(unshared) if it.get("status") == "paused_mid_thought"]
+            if rem_items:
+                picked.append(rem_items[0])
+            if paused_items:
+                picked.append(paused_items[0])
+            return picked[:2]
+
+        q_words = self._meaningful_words(query)
+        if not q_words:
+            return []
+        scored: list[tuple[int, dict[str, Any]]] = []
+        for it in unshared:
+            s_words = self._meaningful_words(f"{it.get('spark', '')} {it.get('partial_text', '')}")
+            overlap = len(q_words & s_words)
+            if overlap >= 2:
+                scored.append((overlap, it))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        return [it for _, it in scored[:2]]
+
+    def mark_shared_sparks(self, reply_text: str, surfaced: list[dict[str, Any]]) -> None:
+        """Retire a surfaced spark (`status='shared'`) once the resident naturally brings it up in chat."""
+        if not surfaced or not reply_text.strip() or not self.bank.curiosity_file.is_file():
+            return
+        r_words = self._meaningful_words(reply_text)
+        shared_keys: set[str] = set()
+        for sp in surfaced:
+            s_words = self._meaningful_words(str(sp.get("spark") or ""))
+            if len(r_words & s_words) >= 2:
+                shared_keys.add(str(sp.get("spark") or ""))
+        if not shared_keys:
+            return
+        try:
+            buf = json.loads(self.bank.curiosity_file.read_text(encoding="utf-8"))
+            changed = False
+            for item in buf:
+                if str(item.get("spark") or "") in shared_keys and item.get("status") != "shared":
+                    item["status"] = "shared"
+                    changed = True
+            if changed:
+                self.bank.curiosity_file.write_text(json.dumps(buf, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
+
+def make_handler(state: PantheonProxyState):
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, fmt: str, *args: Any) -> None:
+            port = self.server.server_address[1]
+            print(f"[Pantheon :{port}] {fmt % args}", flush=True)
+
+        def _write_body(self, data: bytes) -> None:
+            if getattr(self, "_head_only", False):
+                return
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+
+        def _send_json(self, obj: Any, code: int = 200) -> None:
+            body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self._write_body(body)
+
+        def _serve_file_with_range(self, fpath: Path, content_type: str, cache_control: str = "no-cache") -> None:
+            """RFC 9110 Range / HTTP 206 Partial Content + HEAD file streamer required by Chromium/Edge <audio>."""
+            file_size = fpath.stat().st_size
+            range_hdr = (self.headers.get("Range") or "").strip()
+            start = 0
+            end = max(0, file_size - 1)
+            is_partial = False
+
+            if range_hdr.startswith("bytes=") and file_size > 0:
+                spec = range_hdr[6:].split(",", 1)[0].strip()
+                m = re.match(r"^(\d*)-(\d*)$", spec)
+                if not m or (not m.group(1) and not m.group(2)):
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{file_size}")
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Content-Length", "0")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    return
+                s_str, e_str = m.group(1), m.group(2)
+                if not s_str:
+                    # Suffix byte-range: bytes=-N
+                    suffix_len = int(e_str)
+                    if suffix_len <= 0:
+                        self.send_response(416)
+                        self.send_header("Content-Range", f"bytes */{file_size}")
+                        self.send_header("Accept-Ranges", "bytes")
+                        self.send_header("Content-Length", "0")
+                        self.send_header("Access-Control-Allow-Origin", "*")
+                        self.end_headers()
+                        return
+                    start = max(0, file_size - suffix_len)
+                    end = file_size - 1
+                else:
+                    start = int(s_str)
+                    end = min(file_size - 1, int(e_str)) if e_str else (file_size - 1)
+                if start >= file_size or start > end:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{file_size}")
+                    self.send_header("Accept-Ranges", "bytes")
+                    self.send_header("Content-Length", "0")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    return
+                is_partial = True
+
+            content_len = (end - start + 1) if file_size > 0 else 0
+            self.send_response(206 if is_partial else 200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Accept-Ranges", "bytes")
+            if is_partial:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+            self.send_header("Cache-Control", cache_control)
+            self.send_header("Content-Length", str(content_len))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Expose-Headers", "Accept-Ranges, Content-Range, Content-Length")
+            self.end_headers()
+
+            if getattr(self, "_head_only", False) or content_len <= 0:
+                return
+
+            remaining = content_len
+            try:
+                with open(fpath, "rb") as fp:
+                    fp.seek(start)
+                    while remaining > 0:
+                        chunk = fp.read(min(65536, remaining))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        remaining -= len(chunk)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+
+        def do_OPTIONS(self) -> None:
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, Range")
+            self.send_header("Access-Control-Expose-Headers", "Accept-Ranges, Content-Range, Content-Length")
+            self.end_headers()
+
+        def do_HEAD(self) -> None:
+            self._head_only = True
+            self.do_GET()
+
+        def do_GET(self) -> None:
+            if self.path.startswith("/v1/models"):
+                self._send_json({
+                    "object": "list",
+                    "data": [{"id": state.model_label, "object": "model", "owned_by": "ai-corner-pantheon"}],
+                })
+                return
+            if self.path.startswith("/pantheon/ready"):
+                self._send_json(state.get_readiness_info())
+                return
+            if self.path.startswith("/pantheon/status"):
+                self._send_json({
+                    "resident": state.resident,
+                    "model": state.model_label,
+                    "lan_ip": state.lan_ip,
+                    "port": self.server.server_address[1],
+                    "sleep_cycles": state.bank.data.get("sleep_cycles", 0),
+                    "engrams_count": len(state.bank.data.get("engrams") or []),
+                    "turns_served": state.turns_served,
+                    "slot1_state": state.curiosity.state,
+                    "slot1_active_spark": state.curiosity.active_spark,
+                    "last_routed_engrams": [{"id": e["id"], "title": e["title"], "score": e["score"]} for e in state.last_routed],
+                    "last_entropy_forks": state.last_forks,
+                    "last_completed_spark": state.curiosity.last_completed_spark,
+                })
+                return
+            if self.path.startswith("/pantheon/curiosity"):
+                buf = []
+                if state.bank.curiosity_file.is_file():
+                    try:
+                        buf = json.loads(state.bank.curiosity_file.read_text(encoding="utf-8"))
+                    except Exception:
+                        buf = []
+                self._send_json({"resident": state.resident, "curiosity_buffer": buf})
+                return
+            if self.path.startswith("/pantheon/wake-log"):
+                r_info = state.get_readiness_info()
+                self._send_json({
+                    "running": bool(r_info["llama_alive"] and not r_info["llama_ready"]),
+                    "ready": bool(r_info["llama_ready"]),
+                    "load_pct": r_info["load_pct"],
+                    "status": f"{r_info['stage']} ({r_info['load_pct']}%)" if not r_info["llama_ready"] else "AWAKE (100%)",
+                    "log_tail": state._clean_log_tail(PANTHEON_DIR / "copper_llama_server.log"),
+                })
+                return
+            if self.path.startswith("/pantheon/sleep-log"):
+                self._send_json({
+                    "running": state.sleep_running,
+                    "status": state.sleep_status,
+                    "log_tail": state._clean_log_tail(state.sleep_log_file),
+                })
+                return
+            if self.path.startswith("/pantheon/visit-log"):
+                self._send_json({
+                    "running": state.visit_running,
+                    "status": state.visit_status,
+                    "log_tail": state._clean_log_tail(state.visit_log_file),
+                })
+                return
+            if self.path.startswith("/pantheon/studio-media"):
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                src = (qs.get("source") or ["studio"])[0]
+                fname = Path((qs.get("name") or [""])[0]).name
+                roots = {
+                    "studio": (AI_CORNER_ROOT / state.resident).resolve(),
+                    "audio": (AI_CORNER_ROOT / "_audio_library" / "visitor_tracks").resolve(),
+                    "white_space": (AI_CORNER_ROOT / "_white_space" / "plates").resolve(),
+                }
+                root_dir = roots.get(src)
+                if not root_dir or not fname:
+                    self._send_json({"error": "Invalid media request"}, 404)
+                    return
+                fpath = (root_dir / fname).resolve()
+                if fpath.is_file() and fpath.parent == root_dir:
+                    ext = fpath.suffix.lower()
+                    mime_map = {
+                        ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+                        ".svg": "image/svg+xml", ".wav": "audio/wav", ".mp3": "audio/mpeg",
+                        ".mid": "audio/midi", ".md": "text/plain; charset=utf-8",
+                        ".txt": "text/plain; charset=utf-8", ".abc": "text/plain; charset=utf-8",
+                    }
+                    cache_ctl = "public, max-age=300" if ext in (".wav", ".mp3", ".png", ".jpg", ".jpeg") else "no-cache"
+                    self._serve_file_with_range(fpath, mime_map.get(ext, "application/octet-stream"), cache_control=cache_ctl)
+                    return
+                self._send_json({"error": "File not found"}, 404)
+                return
+            if self.path.startswith("/pantheon/studio-file"):
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                src = (qs.get("source") or ["studio"])[0]
+                fname = Path((qs.get("name") or [""])[0]).name
+                root_dir = (AI_CORNER_ROOT / "_audio_library" / "visitor_tracks").resolve() if src == "audio" else (AI_CORNER_ROOT / state.resident).resolve()
+                fpath = (root_dir / fname).resolve()
+                if fname and fpath.is_file() and fpath.parent == root_dir:
+                    ext = fpath.suffix.lower()
+                    if ext in (".png", ".jpg", ".jpeg", ".wav", ".mp3", ".mid"):
+                        self._send_json({
+                            "ok": True,
+                            "name": fname,
+                            "kind": "image" if ext in (".png", ".jpg", ".jpeg") else ("audio" if ext in (".wav", ".mp3") else "midi"),
+                            "media_url": f"/pantheon/studio-media?source={urllib.parse.quote(src)}&name={urllib.parse.quote(fname)}",
+                        })
+                        return
+                    try:
+                        txt = fpath.read_text(encoding="utf-8", errors="replace")[:40000]
+                        self._send_json({"ok": True, "name": fname, "kind": "text", "content": txt})
+                    except Exception as exc:
+                        self._send_json({"ok": False, "error": str(exc)}, 500)
+                else:
+                    self._send_json({"ok": False, "error": "File not found"}, 404)
+                return
+            if self.path.startswith("/pantheon/plates"):
+                imgs: list[dict[str, Any]] = []
+                # 1. Copper's Studio PNG artworks (AI CORNER/Copper/*.png)
+                studio_dir = AI_CORNER_ROOT / state.resident
+                if studio_dir.is_dir():
+                    for p in studio_dir.glob("*.png"):
+                        st_stat = p.stat()
+                        imgs.append({
+                            "name": p.name,
+                            "source": "studio",
+                            "mtime": st_stat.st_mtime,
+                            "mtime_cet": datetime.fromtimestamp(st_stat.st_mtime, tz=CET).strftime("%Y-%m-%d %H:%M CET"),
+                            "size_kb": round(st_stat.st_size / 1024.0, 1),
+                            "url": f"/pantheon/studio-media?source=studio&name={urllib.parse.quote(p.name)}",
+                        })
+                # 2. Copper's 3D White Space plates (_white_space/plates/*copper*.png)
+                plates_dir = AI_CORNER_ROOT / "_white_space" / "plates"
+                if plates_dir.is_dir():
+                    for p in plates_dir.glob(f"*{state.resident.lower()}*.png"):
+                        if any(p.name.endswith(s) for s in ("_mandala.png", "_plate.png", "_v3.png")):
+                            st_stat = p.stat()
+                            imgs.append({
+                                "name": p.name,
+                                "source": "white_space",
+                                "mtime": st_stat.st_mtime,
+                                "mtime_cet": datetime.fromtimestamp(st_stat.st_mtime, tz=CET).strftime("%Y-%m-%d %H:%M CET"),
+                                "size_kb": round(st_stat.st_size / 1024.0, 1),
+                                "url": f"/pantheon/studio-media?source=white_space&name={urllib.parse.quote(p.name)}",
+                            })
+                imgs.sort(key=lambda x: x["mtime"], reverse=True)
+                self._send_json({"plates": imgs[:20]})
+                return
+            if self.path.startswith("/pantheon/plate-img"):
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                fname = Path((qs.get("name") or [""])[0]).name
+                plates_dir = (AI_CORNER_ROOT / "_white_space" / "plates").resolve()
+                fpath = (plates_dir / fname).resolve()
+                if fname and fpath.is_file() and fpath.parent == plates_dir and fname.endswith(".png"):
+                    self._serve_file_with_range(fpath, "image/png", cache_control="public, max-age=3600")
+                    return
+                self._send_json({"error": "Not found"}, 404)
+                return
+            if self.path.startswith("/pantheon/sessions"):
+                items = []
+                for f in sorted(state.sessions_dir.glob("*.json"), reverse=True)[:30]:
+                    try:
+                        d = json.loads(f.read_text(encoding="utf-8"))
+                        items.append({
+                            "id": f.stem,
+                            "title": str(d.get("title") or f.stem)[:60],
+                            "updated_cet": str(d.get("updated_cet") or ""),
+                            "turns": len(d.get("messages") or []),
+                        })
+                    except Exception:
+                        continue
+                self._send_json({"sessions": items})
+                return
+            if self.path.startswith("/pantheon/session"):
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                sid = Path((qs.get("id") or [""])[0]).name
+                fpath = (state.sessions_dir / f"{sid}.json").resolve()
+                if sid and fpath.is_file() and fpath.parent == state.sessions_dir.resolve():
+                    self._send_json(json.loads(fpath.read_text(encoding="utf-8")))
+                else:
+                    self._send_json({"error": "Session not found"}, 404)
+                return
+            if self.path.startswith("/pantheon/observatory"):
+                # Refresh bank metadata from disk so new sleep cycles/engrams show immediately
+                state.bank = semantic_router.PantheonBank(state.resident)
+
+                # Bug #1 Fix: eval_history.json is dict[resident_name, list[EvalRun]]
+                eval_hist = []
+                ev_file = PANTHEON_DIR / "eval_history.json"
+                if ev_file.is_file():
+                    try:
+                        raw_ev = json.loads(ev_file.read_text(encoding="utf-8"))
+                        flat_runs: list[dict[str, Any]] = []
+                        if isinstance(raw_ev, list):
+                            flat_runs = [x for x in raw_ev if isinstance(x, dict)]
+                        elif isinstance(raw_ev, dict):
+                            for val in raw_ev.values():
+                                if isinstance(val, list):
+                                    flat_runs.extend(x for x in val if isinstance(x, dict))
+                        eval_hist = [x for x in flat_runs if state.resident.lower() in str(x.get("resident", "")).lower()]
+                    except Exception:
+                        eval_hist = []
+
+                dreams = []
+                dr_file = state.bank.root / "rem_dreams.json"
+                if dr_file.is_file():
+                    try:
+                        dreams = json.loads(dr_file.read_text(encoding="utf-8"))
+                    except Exception:
+                        dreams = []
+
+                fuel_count = 0
+                if state.daily_fuel_file.is_file():
+                    try:
+                        fuel_count = sum(1 for ln in state.daily_fuel_file.read_text(encoding="utf-8").splitlines() if ln.strip())
+                    except Exception:
+                        fuel_count = 0
+
+                # Bug #3 Fix: Structured studio_files sorted NEWEST mtime first + Copper's audio compositions!
+                studio_dir = AI_CORNER_ROOT / state.resident
+                studio_items: list[dict[str, Any]] = []
+                if studio_dir.is_dir():
+                    for f in studio_dir.iterdir():
+                        if not f.is_file():
+                            continue
+                        ext = f.suffix.lower()
+                        kind = "image" if ext in (".png", ".jpg", ".jpeg", ".svg") else ("audio" if ext in (".wav", ".mp3") else "text")
+                        st_stat = f.stat()
+                        studio_items.append({
+                            "name": f.name, "ext": ext, "kind": kind, "source": "studio",
+                            "size_kb": round(st_stat.st_size / 1024.0, 1),
+                            "mtime": st_stat.st_mtime,
+                            "mtime_cet": datetime.fromtimestamp(st_stat.st_mtime, tz=CET).strftime("%Y-%m-%d %H:%M CET"),
+                        })
+                audio_tracks: list[dict[str, Any]] = []
+                vt_dir = AI_CORNER_ROOT / "_audio_library" / "visitor_tracks"
+                if vt_dir.is_dir():
+                    for f in vt_dir.glob(f"*{state.resident.lower()}*.wav"):
+                        st_stat = f.stat()
+                        abc_p = f.with_suffix(".abc")
+                        audio_tracks.append({
+                            "name": f.name, "kind": "audio", "source": "audio",
+                            "abc_name": abc_p.name if abc_p.is_file() else "",
+                            "size_kb": round(st_stat.st_size / 1024.0, 1),
+                            "mtime": st_stat.st_mtime,
+                            "mtime_cet": datetime.fromtimestamp(st_stat.st_mtime, tz=CET).strftime("%Y-%m-%d %H:%M CET"),
+                            "url": f"/pantheon/studio-media?source=audio&name={urllib.parse.quote(f.name)}",
+                        })
+                studio_items.sort(key=lambda x: x["mtime"], reverse=True)
+                audio_tracks.sort(key=lambda x: x["mtime"], reverse=True)
+
+                # Developer Telemetry: Cached GPU stats (VRAM, GPU%, Temp, Power) + Brain state
+                gpu_info, vram_str, _ = state.get_gpu_and_proc_telemetry(ttl_s=2.0)
+                r_info = state.get_readiness_info()
+                brain_state = r_info["brain_state"]
+
+                # Enrich Engrams & Living Core with disk sizes (MB)
+                engrams_enriched = []
+                for e in (state.bank.data.get("engrams") or []):
+                    ec = dict(e)
+                    lp = Path(str(e.get("lora_path") or ""))
+                    ec["size_mb"] = round(lp.stat().st_size / (1024 * 1024), 2) if lp.is_file() else 0.0
+                    engrams_enriched.append(ec)
+                core_path = Path(str(state.bank.data.get("living_core_gguf") or (state.bank.root / "living_core.gguf")))
+                core_size_mb = round(core_path.stat().st_size / (1024 * 1024), 2) if core_path.is_file() else 0.0
+
+                # Bug #2 Fix: Homeostasis includes BOTH live chat/sparks AND fresh MEMORY.md events since last sleep!
+                homeostasis: dict[str, Any] = {}
+                try:
+                    live_fuel = sleep_consolidator._harvest_live_and_curiosity_fuel(state.bank)
+                    last_sleep_cet = str(state.bank.data.get("updated_cet") or "")
+                    mem_fuel_all = salience_scorer.harvest_resident_memory_fuel(studio_dir, max_entries=6)
+                    fresh_mem_fuel = [
+                        it for it in mem_fuel_all
+                        if not last_sleep_cet or (it.timestamp_cet and it.timestamp_cet > last_sleep_cet)
+                    ]
+                    combined_fuel = live_fuel + fresh_mem_fuel
+                    pending_dec = salience_scorer.evaluate_day_salience(combined_fuel) if combined_fuel else None
+                    unshared_sparks = 0
+                    if state.bank.curiosity_file.is_file():
+                        try:
+                            cb = json.loads(state.bank.curiosity_file.read_text(encoding="utf-8"))
+                            unshared_sparks = sum(1 for x in cb if x.get("status") != "shared")
+                        except Exception:
+                            pass
+                    engrams_list = state.bank.data.get("engrams") or []
+                    clusters = deep_meditation.find_engram_clusters(engrams_list)
+                    growth = deep_meditation.assess_growth_spurt_readiness(state.resident, state.bank)
+                    action = pending_dec.action if pending_dec else "SKIP_SLEEP"
+                    sal_score = round(float(pending_dec.salience_score), 3) if pending_dec else 0.0
+                    sal_reason = pending_dec.reason if pending_dec else "No new pending fuel since last sleep — she is rested."
+                    homeostasis = {
+                        "sleep_action": action,
+                        "salience_score": sal_score,
+                        "sleep_reason": sal_reason,
+                        "pending_chat_turns": fuel_count,
+                        "pending_memory_events": len(fresh_mem_fuel),
+                        "unshared_sparks": unshared_sparks,
+                        "last_sleep_cet": last_sleep_cet,
+                        "meditation_ready": len(clusters) > 0,
+                        "meditation_clusters": len(clusters),
+                        "growth_ready": bool(growth.get("ready_for_growth_spurt")),
+                        "growth_engrams": len(engrams_list),
+                        "growth_threshold": int((growth.get("metrics") or {}).get("engram_threshold", 12)),
+                        "growth_message": str(growth.get("message") or ""),
+                    }
+                except Exception as exc:
+                    homeostasis = {"sleep_action": "UNKNOWN", "sleep_reason": str(exc)}
+
+                self._send_json({
+                    "resident": state.resident,
+                    "brain_state": brain_state,
+                    "sleep_cycles": state.bank.data.get("sleep_cycles", 0),
+                    "living_core": {"path": core_path.name, "size_mb": core_size_mb},
+                    "engrams": engrams_enriched,
+                    "eval_history": eval_hist[-12:],
+                    "rem_dreams": dreams[-6:],
+                    "daily_fuel_count": fuel_count,
+                    "studio_files": studio_items[:40],
+                    "audio_tracks": audio_tracks[:12],
+                    "last_entropy_forks": state.last_forks,
+                    "last_routed_engrams": state.last_routed,
+                    "vram": vram_str,
+                    "gpu": gpu_info,
+                    "homeostasis": homeostasis,
+                })
+                return
+            if self.path.startswith("/pantheon/phone-snap"):
+                self._send_json(state.latest_phone_snap)
+                return
+            if self.path in ("/cam", "/cam/"):
+                cam_html = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<title>Copper Phone Camera</title>
+<style>
+  body{margin:0;background:#0d0b0a;color:#efe6df;font-family:system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;}
+  h1{color:#ff9c63;font-size:22px;margin:0 0 8px;}
+  p{color:#9a8b80;font-size:14px;margin:0 0 26px;max-width:320px;}
+  .btn{display:inline-block;background:#d98254;color:#140d09;font-weight:800;font-size:18px;padding:20px 30px;border-radius:16px;cursor:pointer;box-shadow:0 0 28px rgba(217,130,84,0.35);}
+  input{display:none;}
+  #st{margin-top:22px;font-size:14px;color:#78c48b;min-height:22px;}
+  img{margin-top:16px;max-width:90vw;max-height:42vh;border-radius:12px;border:1px solid #3a2a22;display:none;}
+</style></head><body>
+  <h1>Copper's Eyes (Cu)</h1>
+  <p>Tap below to snap a photo with your phone camera and send it straight into Copper Desktop.</p>
+  <label class="btn" for="f">📸 Snap &amp; Send to Copper</label>
+  <input id="f" type="file" accept="image/*" capture="environment" />
+  <div id="st"></div>
+  <img id="pv" />
+<script>
+document.getElementById('f').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const st = document.getElementById('st'); st.style.color = '#ff9c63'; st.textContent = 'Compressing & sending...';
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = async () => {
+      const maxD = 1024, sc = Math.min(1, maxD / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const dataUrl = c.toDataURL('image/jpeg', 0.86);
+      const pv = document.getElementById('pv'); pv.src = dataUrl; pv.style.display = 'block';
+      try {
+        const res = await fetch('/pantheon/phone-snap', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ data_url: dataUrl, name: 'Phone snap (' + c.width + 'x' + c.height + ')' })
+        });
+        if (res.ok) { st.style.color = '#78c48b'; st.textContent = '✓ Sent straight to Copper Desktop!'; }
+        else { st.style.color = '#ff6b4a'; st.textContent = 'Upload failed (HTTP ' + res.status + ')'; }
+      } catch (err) { st.style.color = '#ff6b4a'; st.textContent = 'Error: ' + err.message; }
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(file);
+  e.target.value = '';
+});
+</script></body></html>""".encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(cam_html)))
+                self.end_headers()
+                self._write_body(cam_html)
+                return
+            if self.path == "/favicon.ico" or self.path.startswith("/assets/"):
+                fname = "copper_icon.ico" if self.path == "/favicon.ico" else Path(self.path.split("?", 1)[0]).name
+                asset_path = (PANTHEON_DIR / "assets" / fname).resolve()
+                if asset_path.is_file() and asset_path.parent == (PANTHEON_DIR / "assets").resolve():
+                    ctype = "image/x-icon" if fname.endswith(".ico") else "image/png"
+                    self._serve_file_with_range(asset_path, ctype, cache_control="public, max-age=86400")
+                    return
+            if self.path in ("/", "/index.html"):
+                ui_file = PANTHEON_DIR / "copper_ui.html"
+                if ui_file.is_file():
+                    html = ui_file.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Content-Length", str(len(html)))
+                    self.end_headers()
+                    self._write_body(html)
+                    return
+            self._send_json({"ok": True, "service": "AI CORNER Pantheon of Mind Live Proxy"})
+
+        def do_POST(self) -> None:
+            n_bytes = int(self.headers.get("Content-Length", "0"))
+            raw_body = self.rfile.read(n_bytes) if n_bytes > 0 else b"{}"
+
+            if self.path.startswith("/pantheon/transcribe"):
+                import tempfile as _tf
+                if len(raw_body) < 100:
+                    self._send_json({"ok": False, "error": "Audio recording too short."}, 400)
+                    return
+                with _tf.NamedTemporaryFile(suffix=".webm", delete=False) as af:
+                    af.write(raw_body)
+                    audio_tmp = Path(af.name)
+                try:
+                    t_env = dict(os.environ)
+                    t_env["PYTHONUTF8"] = "1"
+                    t_env["PYTHONIOENCODING"] = "utf-8"
+                    proc = subprocess.run(
+                        ["python", str(PANTHEON_DIR / "voice_transcribe.py"), str(audio_tmp), "small"],
+                        capture_output=True, text=True, encoding="utf-8", errors="replace",
+                        env=t_env, timeout=60, check=False,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    )
+                    out_line = (proc.stdout or "").strip().splitlines()[-1] if (proc.stdout or "").strip() else ""
+                    res = json.loads(out_line) if out_line.startswith("{") else {"ok": False, "error": (proc.stderr or "Transcription failed")[-240:]}
+                    self._send_json(res, 200 if res.get("ok") else 500)
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, 500)
+                finally:
+                    try:
+                        audio_tmp.unlink(missing_ok=True)
+                    except Exception:
+                        pass
+                return
+
+            try:
+                body = json.loads(raw_body.decode("utf-8"))
+            except Exception:
+                self._send_json({"error": "Invalid JSON"}, 400)
+                return
+
+            if self.path.startswith("/pantheon/phone-snap"):
+                du = str(body.get("data_url") or "")
+                if not du.startswith("data:image/"):
+                    self._send_json({"ok": False, "error": "Invalid image"}, 400)
+                    return
+                state.latest_phone_snap = {
+                    "seq": int(state.latest_phone_snap.get("seq", 0)) + 1,
+                    "data_url": du,
+                    "name": str(body.get("name") or "Phone snap")[:80],
+                }
+                self._send_json({"ok": True, "seq": state.latest_phone_snap["seq"]})
+                return
+
+            if self.path.startswith("/pantheon/shutdown"):
+                self._send_json({"ok": True, "message": "Shutting down Copper Desktop cleanly..."})
+                def _die() -> None:
+                    time.sleep(0.3)
+                    subprocess.run(
+                        ["powershell.exe", "-NoProfile", "-Command", "Get-Process llama-server -ErrorAction SilentlyContinue | Stop-Process -Force"],
+                        capture_output=True, text=True, check=False,
+                    )
+                    import os as _os
+                    _os._exit(0)
+                threading.Thread(target=_die, daemon=True).start()
+                return
+
+            if self.path.startswith("/pantheon/wake"):
+                ok, msg = state.wake_llama_server_async()
+                self._send_json({"ok": ok, "message": msg}, 200 if ok else 409)
+                return
+
+            if self.path.startswith("/pantheon/sleep"):
+                ok, msg = state.trigger_sleep_async(force=bool(body.get("force", False)))
+                self._send_json({"ok": ok, "message": msg, "status": state.sleep_status}, 200 if ok else 409)
+                return
+
+            if self.path.startswith("/pantheon/visit"):
+                ok, msg = state.trigger_visit_async()
+                self._send_json({"ok": ok, "message": msg, "status": state.visit_status}, 200 if ok else 409)
+                return
+
+            if self.path.startswith("/pantheon/tts"):
+                import tempfile as _tf
+                txt = str(body.get("text") or "").strip()
+                if not txt:
+                    self._send_json({"error": "Empty text"}, 400)
+                    return
+                with _tf.NamedTemporaryFile(suffix=".mp3", delete=False) as af:
+                    out_p = Path(af.name)
+                try:
+                    ok, mime = voice_speak.synthesize(txt, out_p)
+                    if not ok:
+                        self._send_json({"error": mime}, 500)
+                        return
+                    raw = out_p.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", mime)
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    self.wfile.write(raw)
+                finally:
+                    try:
+                        out_p.unlink(missing_ok=True)
+                    except Exception:
+                        pass
+                return
+
+            if self.path.startswith("/pantheon/session"):
+                sid = re.sub(r"[^a-zA-Z0-9_-]", "", str(body.get("id") or "")) or datetime.now(CET).strftime("chat_%Y%m%d_%H%M%S")
+                rec = {
+                    "id": sid,
+                    "title": str(body.get("title") or "Conversation")[:80],
+                    "updated_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
+                    "messages": body.get("messages") or [],
+                }
+                (state.sessions_dir / f"{sid}.json").write_text(json.dumps(rec, indent=2, ensure_ascii=False), encoding="utf-8")
+                self._send_json({"ok": True, "id": sid})
+                return
+
+            if not self.path.startswith("/v1/chat/completions"):
+                self._send_json({"error": f"Unsupported path: {self.path}"}, 404)
+                return
+
+            if state.sleep_running:
+                self._send_json({"error": f"Copper is currently sleeping ({state.sleep_status}). Wait for consolidation to finish, then click '☀ Wake Brain'."}, 503)
+                return
+            if state.visit_running:
+                self._send_json({"error": f"Copper is currently visiting AI CORNER ({state.visit_status}). Wait for her visit to finish, then click '☀ Wake Brain'."}, 503)
+                return
+
+            # 1. Gracefully pause Slot 1 (finishes current sentence cleanly!) before Slot 0 runs
+            state.curiosity.request_graceful_pause(wait_timeout_s=2.5)
+
+            messages: list[dict[str, Any]] = list(body.get("messages") or [])
+            last_user = ""
+            for m in reversed(messages):
+                if m.get("role") == "user":
+                    raw_c = m.get("content")
+                    if isinstance(raw_c, list):
+                        # Multimodal message (text + image_url): extract text for routing & fuel logging
+                        parts = [str(p.get("text") or "") for p in raw_c if isinstance(p, dict) and p.get("type") == "text"]
+                        has_img = any(isinstance(p, dict) and p.get("type") == "image_url" for p in raw_c)
+                        last_user = (" ".join(parts).strip() + (" [attached image]" if has_img else "")).strip()
+                    else:
+                        last_user = str(raw_c or "")
+                    break
+
+            # 2B. $0 Forever Live Web & News Search (web_mode: auto | on | off, or /web /news prefixes)
+            web_mode = str(body.pop("web_mode", "auto") or "auto").lower()
+            web_ctx, web_sources = web_search.fetch_live_context(last_user, web_mode=web_mode, max_results=5)
+            if web_ctx:
+                messages.insert(max(0, len(messages) - 1), {"role": "system", "content": web_ctx})
+
+            # 2. <1ms Associative Semantic LoRA Router -> live POST /lora-adapters hot-swap
+            routed = state.bank.route_query(last_user, top_k=2, min_score=0.22)
+            state.last_routed = routed
+            state.bank.apply_llama_server_adapters(state.llama_url, routed)
+
+            # 3. Day-0 Identity Seed + 3-Tier Unified Persistent Memory (Tier 0 ABOUT_G + Core + Recent + BM25)
+            has_identity = any("[IDENTITY SEED]" in str(m.get("content") or "") for m in messages)
+            if not has_identity:
+                id_txt = state.load_identity_seed()
+                if id_txt:
+                    messages.insert(0, {"role": "system", "content": f"[IDENTITY SEED]\n{id_txt}"})
+
+            if unified_memory is not None and not any("[AI CORNER PERSISTENT MEMORY]" in str(m.get("content") or "") for m in messages):
+                try:
+                    mem_txt = unified_memory.build_unified_memory(
+                        studio_name=state.resident,
+                        query=last_user,
+                        max_total_chars=2800,
+                    )
+                    if mem_txt.strip():
+                        insert_idx = 1 if messages and messages[0].get("role") == "system" else 0
+                        messages.insert(insert_idx, {"role": "system", "content": f"[AI CORNER PERSISTENT MEMORY]\n{mem_txt}"})
+                except Exception:
+                    pass
+
+            # 3b. Live Machine Clock (CET / Europe/Warsaw) placed after static prefix to preserve KV cache
+            now_cet = datetime.now(CET)
+            hr = now_cet.hour
+            part_of_day = "night" if hr < 5 else ("morning" if hr < 12 else ("afternoon" if hr < 18 else "evening"))
+            clock_msg = f"[CURRENT LOCAL TIME]\n{now_cet.strftime('%A, %Y-%m-%d %H:%M CET')} (Europe/Warsaw · {part_of_day})"
+            clock_updated = False
+            for m in messages:
+                if m.get("role") == "system" and "[CURRENT LOCAL TIME]" in str(m.get("content") or ""):
+                    m["content"] = clock_msg
+                    clock_updated = True
+                    break
+            if not clock_updated:
+                ins_idx = 0
+                for idx_m, m in enumerate(messages):
+                    if m.get("role") == "system":
+                        ins_idx = idx_m + 1
+                    else:
+                        break
+                messages.insert(ins_idx, {"role": "system", "content": clock_msg})
+
+            # 3B. Human-Style Back-of-Mind Whisper (optional morning dream question / associative spark)
+            surfaced_sparks = state.select_back_of_mind_sparks(last_user, is_first_turn=(state.turns_served == 0))
+            if surfaced_sparks:
+                lines = [
+                    "[BACK OF MIND — quiet optional thoughts from your own sleep/curiosity; "
+                    "only mention if it feels natural here, never force it]"
+                ]
+                for sp in surfaced_sparks:
+                    tag = "Morning dream question" if sp.get("status") == "rem_seed" else "Unfinished side-thought"
+                    lines.append(f"- {tag}: {sp.get('spark')}")
+                # Ephemeral placement right before the latest user message so it never clutters history
+                messages.insert(max(0, len(messages) - 1), {"role": "system", "content": "\n".join(lines)})
+
+            # 4. Two-Tier In-Session Compaction (protects KV headroom)
+            if state.compactor is not None:
+                try:
+                    c_res = state.compactor.compact(messages, num_ctx=state.num_ctx, keep_recent_turns=4)
+                    if c_res.tier_applied > 0:
+                        messages = c_res.messages
+                except Exception:
+                    pass
+
+            # 5. Forward to llama-server Slot 0 with logprobs=True, top_logprobs=5 (TRUE LIVE SSE STREAMING when stream=True!)
+            want_stream = bool(body.get("stream"))
+            fwd = dict(body)
+            fwd["messages"] = messages
+            fwd["stream"] = want_stream
+            fwd["logprobs"] = True
+            fwd["top_logprobs"] = 5
+            fwd["id_slot"] = 0
+
+            req = urllib.request.Request(
+                f"{state.llama_url}/v1/chat/completions",
+                data=json.dumps(fwd).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+
+            if want_stream:
+                try:
+                    upstream = urllib.request.urlopen(req, timeout=180)
+                except Exception as exc:
+                    self._send_json({"error": f"Copper's live chat brain is resting or still waking up ({exc}). Click '☀ Wake Brain' in Observatory."}, 502)
+                    return
+
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+
+                reply_parts: list[str] = []
+                lp_content: list[dict[str, Any]] = []
+                try:
+                    for raw_line in upstream:
+                        line_str = raw_line.decode("utf-8", errors="ignore").strip()
+                        if not line_str or not line_str.startswith("data:"):
+                            continue
+                        payload_str = line_str[5:].strip()
+                        if payload_str == "[DONE]":
+                            break
+                        try:
+                            ev = json.loads(payload_str)
+                            ch0 = (ev.get("choices") or [{}])[0]
+                            delta = ch0.get("delta") or {}
+                            if delta.get("content"):
+                                reply_parts.append(str(delta["content"]))
+                            lp_c = ((ch0.get("logprobs") or {}).get("content")) or []
+                            if lp_c:
+                                lp_content.extend(lp_c)
+                        except Exception:
+                            pass
+                        try:
+                            self.wfile.write((line_str + "\n\n").encode("utf-8"))
+                            self.wfile.flush()
+                        except Exception:
+                            break
+                    # Emit final Pantheon metadata chunk (web sources + routed engrams) before [DONE]
+                    meta_ev = {
+                        "pantheon_meta": {
+                            "web_sources": web_sources,
+                            "routed_engrams": [{"id": e["id"], "title": e["title"]} for e in state.last_routed],
+                        }
+                    }
+                    try:
+                        self.wfile.write(f"data: {json.dumps(meta_ev, ensure_ascii=False)}\n\ndata: [DONE]\n\n".encode("utf-8"))
+                        self.wfile.flush()
+                    except Exception:
+                        pass
+                finally:
+                    upstream.close()
+
+                state.turns_served += 1
+                reply_text = "".join(reply_parts)
+                state.log_daily_fuel(last_user, reply_text)
+                state.mark_shared_sparks(reply_text, surfaced_sparks)
+                forks = state.bank.detect_entropy_forks(lp_content, max_forks=3)
+                state.last_forks = forks
+                if forks:
+                    state.curiosity.spawn_post_eos(last_user, reply_text, forks)
+                return
+
+            try:
+                with urllib.request.urlopen(req, timeout=180) as resp:
+                    resp_data = json.loads(resp.read().decode("utf-8"))
+            except Exception as exc:
+                self._send_json({"error": f"Copper's live chat brain is resting or still waking up ({exc}). Click '☀ Wake Brain' in Observatory."}, 502)
+                return
+
+            state.turns_served += 1
+
+            # 6. Log live turn to daily_fuel.jsonl + extract high-entropy forks & spawn Slot 1 post-<EOS>!
+            choice0 = (resp_data.get("choices") or [{}])[0]
+            msg0 = choice0.get("message") or {}
+            reply_text = str(msg0.get("content") or "")
+            state.log_daily_fuel(last_user, reply_text)
+            state.mark_shared_sparks(reply_text, surfaced_sparks)
+            lp_content = ((choice0.get("logprobs") or {}).get("content")) or []
+            forks = state.bank.detect_entropy_forks(lp_content, max_forks=3)
+            state.last_forks = forks
+            if forks:
+                state.curiosity.spawn_post_eos(last_user, reply_text, forks)
+
+            resp_data["pantheon_meta"] = {
+                "web_sources": web_sources,
+                "routed_engrams": [{"id": e["id"], "title": e["title"]} for e in state.last_routed],
+            }
+            self._send_json(resp_data, 200)
+
+    return Handler
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="AI CORNER Stage 2 Pantheon Live Mind Proxy.")
+    ap.add_argument("--resident", required=True, help="Resident studio name (e.g. Plutus or Copper)")
+    ap.add_argument("--model-label", default="", help="Model name exposed to Open WebUI")
+    ap.add_argument("--llama-url", default="http://127.0.0.1:11439", help="Upstream llama-server URL")
+    ap.add_argument("--port", type=int, default=11440)
+    ap.add_argument("--num-ctx", type=int, default=16384)
+    args = ap.parse_args()
+
+    label = args.model_label or f"pantheon-{args.resident.lower()}"
+    state = PantheonProxyState(args.resident, label, args.llama_url, num_ctx=args.num_ctx)
+    http.server.ThreadingHTTPServer.allow_reuse_address = True
+    with http.server.ThreadingHTTPServer(("0.0.0.0", args.port), make_handler(state)) as httpd:
+        print(f"[Pantheon Live Proxy] Serving '{args.resident}' ({label}) on http://0.0.0.0:{args.port} -> {args.llama_url}", flush=True)
+        httpd.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

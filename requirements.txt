@@ -1,0 +1,14 @@
+# Core PyTorch + HF Continual Learning (install torch with CUDA for your GPU, e.g. cu128 for RTX 50-series)
+transformers>=4.50.0
+peft>=0.15.0
+bitsandbytes>=0.45.0
+accelerate>=1.4.0
+datasets>=3.0.0
+safetensors>=0.5.0
+gguf>=0.14.0
+numpy>=1.26.0
+
+# Optional: Local CPU Voice (VTT/TTS) & $0 Web Search
+faster-whisper>=1.1.0
+edge-tts>=6.1.0
+duckduckgo-search>=7.0.0

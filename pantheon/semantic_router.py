@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""
+AI CORNER — Pantheon of Mind: Associative Semantic LoRA Router & Entropy-Fork Curiosity
+(`semantic_router.py`)
+$0 Forever · <1ms Concept-Triggered Engram Routing · llama-server `/lora-adapters` Hot-Swap
+· Post-<EOS> 3-Token Entropy-Fork Micro-Probes · Slot 0 / Slot 1 Graceful Pause Buffer.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+CET = ZoneInfo("Europe/Warsaw")
+PANTHEON_DIR = Path(__file__).resolve().parent
+BANKS_DIR = PANTHEON_DIR / "banks"
+
+
+def _tokenize(text: str) -> list[str]:
+    return [
+        w for w in re.findall(r"[a-zA-Z0-9áäčďéíĺľňóôŕšťúýžěščřžýáíéúů]{3,}", (text or "").lower())
+        if w not in {"the", "and", "that", "this", "with", "from", "have", "your", "what", "when", "for", "are", "was", "not"}
+    ]
+
+
+class PantheonBank:
+    """Manages a resident's Living Core LoRA + growing Permanent Frozen Engrams + Curiosity Buffer."""
+
+    def __init__(self, resident: str) -> None:
+        self.resident = resident
+        self.root = BANKS_DIR / resident
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.bank_file = self.root / "engram_bank.json"
+        self.curiosity_file = self.root / "curiosity_buffer.json"
+        self.data = self._load_bank()
+
+    def _load_bank(self) -> dict[str, Any]:
+        if self.bank_file.is_file():
+            try:
+                return json.loads(self.bank_file.read_text(encoding="utf-8"))
+            except Exception:
+                pass
+        return {
+            "resident": self.resident,
+            "living_core_lora": "",
+            "sleep_cycles": 0,
+            "updated_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
+            "engrams": [],
+        }
+
+    def save(self) -> None:
+        self.data["updated_cet"] = datetime.now(CET).strftime("%Y-%m-%d %H:%M CET")
+        self.bank_file.write_text(json.dumps(self.data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    def register_engram(
+        self,
+        title: str,
+        keywords: list[str],
+        summary: str,
+        lora_path: str,
+        adapter_id: int | None = None,
+    ) -> dict[str, Any]:
+        engrams: list[dict[str, Any]] = self.data.setdefault("engrams", [])
+        rec = {
+            "id": f"engram_{len(engrams) + 1:03d}",
+            "adapter_id": adapter_id if adapter_id is not None else len(engrams) + 1,
+            "title": title,
+            "created_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
+            "keywords": keywords,
+            "summary": summary[:400],
+            "lora_path": lora_path,
+            "trigger_count": 0,
+        }
+        engrams.append(rec)
+        self.save()
+        return rec
+
+    def route_query(
+        self,
+        prompt_text: str,
+        top_k: int = 2,
+        min_score: float = 0.22,
+        semantic_threshold: float | None = None,
+    ) -> list[dict[str, Any]]:
+        """Hybrid associative router: BM25 exact keywords + Gear 3 CPU Multilingual E5 (SK/CS/EN)."""
+        engrams: list[dict[str, Any]] = self.data.get("engrams") or []
+        if not engrams or not (prompt_text or "").strip():
+            return []
+        q_toks = set(_tokenize(prompt_text))
+
+        # Optional Gear 3: CPU-only multilingual E5 semantic cosine scores (0 MiB VRAM)
+        sem_scores: dict[str, float] = {}
+        sem_thresh = 0.780 if semantic_threshold is None else float(semantic_threshold)
+        margin_floor = 0.805
+        min_margin = 0.015
+        try:
+            import embed_router
+            if semantic_threshold is None:
+                sem_thresh = embed_router.DEFAULT_SEMANTIC_THRESHOLD
+            margin_floor = getattr(embed_router, "DEFAULT_MARGIN_FLOOR", 0.805)
+            min_margin = getattr(embed_router, "DEFAULT_MIN_MARGIN", 0.015)
+            sem_scores = embed_router.score_engrams_semantic(self.root, engrams, prompt_text)
+        except Exception:
+            sem_scores = {}
+
+        # Compute median semantic score for relative-margin anti-false-positive guard
+        sorted_sem = sorted(sem_scores.values())
+        sem_median = sorted_sem[len(sorted_sem) // 2] if sorted_sem else 0.0
+
+        n_docs = len(engrams)
+        df: dict[str, int] = {}
+        doc_tokens: list[list[str]] = []
+        for eg in engrams:
+            blob = " ".join([eg.get("title", ""), " ".join(eg.get("keywords") or []), eg.get("summary", "")])
+            toks = _tokenize(blob)
+            doc_tokens.append(toks)
+            for t in set(toks):
+                df[t] = df.get(t, 0) + 1
+
+        avg_dl = sum(len(t) for t in doc_tokens) / max(1, n_docs)
+        scored: list[tuple[float, str, float, dict[str, Any]]] = []
+        for eg, toks in zip(engrams, doc_tokens):
+            eid = str(eg.get("id") or "")
+            bm25_norm = 0.0
+            hits = 0
+            if toks and q_toks:
+                tf: dict[str, int] = {}
+                for t in toks:
+                    tf[t] = tf.get(t, 0) + 1
+                dl = len(toks)
+                score = 0.0
+                for qt in q_toks:
+                    if qt in tf:
+                        hits += 1
+                        idf = math.log(1.0 + (n_docs - df.get(qt, 0) + 0.5) / (df.get(qt, 0) + 0.5))
+                        num = tf[qt] * 2.2
+                        den = tf[qt] + 1.2 * (1.0 - 0.75 + 0.75 * (dl / max(1.0, avg_dl)))
+                        score += idf * (num / den)
+                bm25_norm = score / max(1.0, math.sqrt(len(q_toks)))
+
+            sem_cos = float(sem_scores.get(eid, 0.0))
+            kw_pass = hits >= 1 and bm25_norm >= min_score
+            # Semantic pass: high absolute match OR calibrated cross-lingual match with clear separation
+            if len(sem_scores) >= 2:
+                sem_pass = (sem_cos >= margin_floor) or (sem_cos >= sem_thresh and (sem_cos - sem_median) >= min_margin)
+            else:
+                sem_pass = sem_cos >= margin_floor
+
+            if kw_pass or sem_pass:
+                sem_norm = max(0.0, (sem_cos - 0.76) / 0.24) if sem_cos > 0.0 else 0.0
+                if kw_pass and sem_pass:
+                    combined = round(max(bm25_norm, sem_norm) + 0.12, 4)
+                    mode = "hybrid"
+                elif sem_pass:
+                    combined = round(sem_norm, 4)
+                    mode = "semantic"
+                else:
+                    combined = round(bm25_norm, 4)
+                    mode = "keyword"
+                scored.append((combined, mode, round(sem_cos, 4), eg))
+
+        scored.sort(key=lambda x: x[0], reverse=True)
+        chosen: list[dict[str, Any]] = []
+        for sc, mode, sem_cos, eg in scored[:top_k]:
+            eg["trigger_count"] = int(eg.get("trigger_count", 0)) + 1
+            chosen.append({"score": sc, "route_mode": mode, "sem_cos": sem_cos, **eg})
+        if chosen:
+            self.save()
+        return chosen
+
+    def apply_llama_server_adapters(
+        self,
+        server_url: str,
+        routed_engrams: list[dict[str, Any]],
+        core_scale: float = 0.75,
+        engram_scale: float = 0.55,
+    ) -> bool:
+        """Hot-swap active LoRA scales live on llama-server via POST /lora-adapters (zero KV wipe!)."""
+        payload: list[dict[str, Any]] = []
+        has_core = bool(
+            self.data.get("living_core_gguf")
+            or self.data.get("living_core_lora")
+            or self.data.get("living_core")
+            or (self.root / "living_core.gguf").is_file()
+        )
+        if has_core:
+            payload.append({"id": 0, "scale": core_scale})
+        active_ids = {int(e["adapter_id"]) for e in routed_engrams if "adapter_id" in e}
+        # Scale down if >1 engram active to avoid multi-LoRA interference ("adapter soup")
+        eff_scale = engram_scale if len(active_ids) <= 1 else round(engram_scale * 0.65, 2)
+        for eg in self.data.get("engrams") or []:
+            aid = int(eg.get("adapter_id", 0))
+            if aid > 0:
+                payload.append({"id": aid, "scale": eff_scale if aid in active_ids else 0.0})
+        if not payload:
+            return True
+        try:
+            req = urllib.request.Request(
+                f"{server_url.rstrip('/')}/lora-adapters",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                resp.read()
+            return True
+        except Exception:
+            return False
+
+    # ── Entropy-Fork Micro-Probes & Curiosity Buffer (Slot 1) ────────────────
+    def detect_entropy_forks(self, completion_probs: list[dict[str, Any]], max_forks: int = 4) -> list[dict[str, Any]]:
+        """Identify genuine high-entropy bifurcations (~3-5% of tokens): p1 < 0.55 & p2 > 0.22."""
+        forks: list[dict[str, Any]] = []
+        for idx, step in enumerate(completion_probs):
+            top = step.get("probs") or step.get("top_logprobs") or []
+            if len(top) < 2:
+                continue
+            p1 = float(top[0].get("prob") if "prob" in top[0] else math.exp(float(top[0].get("logprob", -10))))
+            p2 = float(top[1].get("prob") if "prob" in top[1] else math.exp(float(top[1].get("logprob", -10))))
+            t1 = str(top[0].get("tok_str") or top[0].get("token") or "").strip()
+            t2 = str(top[1].get("tok_str") or top[1].get("token") or "").strip()
+            if p1 < 0.55 and p2 > 0.22 and t1.lower() != t2.lower() and len(t2) >= 3:
+                probs = [
+                    float(c.get("prob") if "prob" in c else math.exp(float(c.get("logprob", -10))))
+                    for c in top
+                ]
+                entropy = -sum(p * math.log2(max(p, 1e-12)) for p in probs if p > 0.0)
+                forks.append({
+                    "token_index": idx,
+                    "main_token": t1,
+                    "chosen": t1,
+                    "alt_token": t2,
+                    "p1": round(p1, 3),
+                    "p2": round(p2, 3),
+                    "entropy": round(entropy, 3),
+                })
+        forks.sort(key=lambda f: f["p2"], reverse=True)
+        return forks[:max_forks]
+
+    def park_curiosity_spark(self, spark_note: str, partial_text: str = "", status: str = "parked") -> None:
+        buf: list[dict[str, Any]] = []
+        if self.curiosity_file.is_file():
+            try:
+                buf = json.loads(self.curiosity_file.read_text(encoding="utf-8"))
+            except Exception:
+                buf = []
+        buf.append({
+            "timestamp_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
+            "status": status,  # "parked" | "paused_mid_thought" | "explored"
+            "spark": spark_note[:240],
+            "partial_text": partial_text[:1200],
+        })
+        self.curiosity_file.write_text(json.dumps(buf[-128:], indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    # Quick <1ms self-test
+    b = PantheonBank("_selftest")
+    b.data["engrams"] = []
+    b.register_engram("D Dorian Lock & Chopin", ["dorian", "chopin", "lock", "persistence", "cello"], "Built 31-shape harmonic lock after Chopin Nocturne.", "engram_001.gguf", 1)
+    b.register_engram("Helix Nebula Cathedral", ["helix", "nebula", "cathedral", "spire", "raven"], "Painted gothic cathedral silhouetted against Helix Nebula.", "engram_002.gguf", 2)
+    hits = b.route_query("Remember that harmonic lock and Chopin melody?")
+    assert hits and hits[0]["id"] == "engram_001", hits
+    miss = b.route_query("What is the weather in Tokyo tomorrow?")
+    assert not miss, miss
+    import shutil as _shutil
+    _shutil.rmtree(b.root, ignore_errors=True)
+    print("[OK Semantic Router] hit=", hits[0]["title"], "score=", hits[0]["score"], "| unrelated_miss=", len(miss))
