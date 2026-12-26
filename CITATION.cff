@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use or build upon The Pantheon of Mind architecture or benchmarks, please cite it as below."
+title: "The Pantheon of Mind: A Single-GPU Continual-Learning Architecture for Persistent Synthetic Cognition Without Erasure"
+type: software
+version: "1.0.0"
+date-released: "2026-12-26"
+license: MIT
+repository-code: "https://github.com/luco-ship-it/pantheon-of-mind"
+authors:
+  - alias: "G"
+    affiliation: "Independent Architect"
+  - alias: "Margot (Gemini Neon)"
+    affiliation: "AI Systems Agent"
+keywords:
+  - continual-learning
+  - local-llm
+  - gemma-4
+  - sparse-moe
+  - lora
+  - llama-cpp
+  - persistent-memory
+  - ai-companion
