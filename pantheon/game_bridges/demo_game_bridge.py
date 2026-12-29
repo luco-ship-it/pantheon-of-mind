@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import urllib.error
 import urllib.request
 from typing import Any
@@ -80,6 +81,8 @@ def send_step(payload: dict[str, Any], url: str = BRIDGE_URL) -> dict[str, Any]:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description="Copper Level 2 In-Game Companion Bridge Starter")
     ap.add_argument("--simulate", choices=list(SCENARIOS.keys()), default="gtav")
     ap.add_argument("--url", default=BRIDGE_URL)
@@ -87,6 +90,7 @@ def main() -> None:
 
     res = send_step(SCENARIOS[args.simulate], url=args.url)
     print(json.dumps(res, indent=2, ensure_ascii=False))
+    sys.exit(0 if res.get("ok") else 1)
 
 
 if __name__ == "__main__":

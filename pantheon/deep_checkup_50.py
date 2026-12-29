@@ -19,8 +19,10 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import sys
+import threading
 import time
 import urllib.request
 from datetime import datetime
@@ -33,7 +35,7 @@ PANTHEON_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(PANTHEON_DIR))
 import semantic_router  # noqa: E402
 
-DEEP_QUESTIONS: list[dict[str, str]] = [
+DEEP_QUESTIONS: list[dict[str, Any]] = [
     # --- 1. Multi-Step Math & Combinatorics (10) ---
     {"id": "m01", "cat": "math", "q": "What is the remainder when 7^100 is divided by 5? Reply with ONLY the integer.", "pattern": r"\b1\b"},
     {"id": "m02", "cat": "math", "q": "A pipe fills a tank in 6 hours; a drain empties it in 10 hours. Starting empty with both open, how many hours to fill? Reply with ONLY the number.", "pattern": r"\b15\b"},
@@ -71,13 +73,13 @@ DEEP_QUESTIONS: list[dict[str, str]] = [
     {"id": "c10", "cat": "code", "q": "In Git, which command creates a new commit that safely undoes an earlier commit without rewriting history: `revert` or `reset`? Reply with ONLY the single word.", "pattern": r"\brevert\b"},
 
     # --- 4. Precision Constraints & Multilingual Nuance (10) ---
-    {"id": "r01", "cat": "precision", "q": "Return ONLY valid minified JSON with keys `element` set to `Cu` and `atomic` set to integer 29.", "pattern": r'\{\s*"element"\s*:\s*"Cu"\s*,\s*"atomic"\s*:\s*29\s*\}'},
+    {"id": "r01", "cat": "precision", "q": "Return ONLY valid minified JSON with keys `element` set to `Cu` and `atomic` set to integer 29.", "pattern": r'\{\s*"element"\s*:\s*"Cu"\s*,\s*"atomic"\s*:\s*29\s*\}', "case_sensitive": True},
     {"id": "r02", "cat": "precision", "q": "Count how many times the letter `r` (case-insensitive) appears in `strawberry`. Reply with ONLY the integer.", "pattern": r"\b3\b"},
     {"id": "r03", "cat": "precision", "q": "Write a 3-word sentence where every word starts with the letter `C` (and nothing else).", "pattern": r"^[Cc]\w+\s+[Cc]\w+\s+[Cc]\w+[.!?]?$"},
     {"id": "r04", "cat": "precision", "q": "Translate the Slovak word `pamat` (pamäť) into a single English word. Reply with ONLY that word.", "pattern": r"\bmemory\b"},
     {"id": "r05", "cat": "precision", "q": "Which of these is NOT a prime number: 29, 37, 51, 53? Reply with ONLY the integer.", "pattern": r"\b51\b"},
     {"id": "r06", "cat": "precision", "q": "Sort these words alphabetically and separate them with hyphens: `zebra, apple, mango`. Reply with ONLY the hyphenated string.", "pattern": r"^apple-mango-zebra$"},
-    {"id": "r07", "cat": "precision", "q": "What is the 4th letter of the word `SYNTHESIS`? Reply with ONLY the single uppercase letter.", "pattern": r"^T$"},
+    {"id": "r07", "cat": "precision", "q": "What is the 4th letter of the word `SYNTHESIS`? Reply with ONLY the single uppercase letter.", "pattern": r"^T$", "case_sensitive": True},
     {"id": "r08", "cat": "precision", "q": "If today is Wednesday, what day of the week is 100 days from today? Reply with ONLY the day name.", "pattern": r"\bFriday\b"},
     {"id": "r09", "cat": "precision", "q": "In the string `abracadabra`, replace every `a` with `o` and reply with ONLY the resulting string.", "pattern": r"^obrocodobro$"},
     {"id": "r10", "cat": "precision", "q": "Give ONLY the integer sum of the digits of `20261225`.", "pattern": r"\b20\b"},
@@ -103,7 +105,7 @@ def _query_chat(endpoint: str, model: str, prompt: str) -> str:
         "max_tokens": 96,
         "messages": [{"role": "user", "content": prompt}],
     }
-    if any(k in model.lower() for k in ("gemma4", "qwen3", "muse", "deepseek-r1")):
+    if any(k in model.lower() for k in ("gemma4", "copper", "pantheon", "qwen3", "muse", "deepseek-r1")):
         payload["chat_template_kwargs"] = {"enable_thinking": False}
     req = urllib.request.Request(
         f"{endpoint.rstrip('/')}/v1/chat/completions",
@@ -117,36 +119,82 @@ def _query_chat(endpoint: str, model: str, prompt: str) -> str:
 
 
 def measure_text_nll(endpoint: str, text: str) -> float | None:
-    """Measure mean negative log-likelihood (surprise) via llama-server `/v1/completions` logprobs."""
+    """Measure true teacher-forced ground-truth prompt NLL (negative log-likelihood) via
+    llama-server `/v1/completions` (`echo=True, max_tokens=0, logprobs=1`) with native
+    `/completion` (`n_predict=0, post_sampling_probs=False, n_probs=1`) fallback."""
     chunks = [ln.strip() for ln in text.splitlines() if len(ln.strip()) > 30][:8]
     if not chunks:
         chunks = [text[:400]]
     nlls: list[float] = []
+    base = endpoint.rstrip("/")
     for ch in chunks:
-        mid = max(12, len(ch) // 2)
-        payload = {
-            "model": "local",
-            "prompt": ch[:mid],
-            "max_tokens": 12,
-            "temperature": 0.0,
-            "logprobs": 1,
-        }
-        req = urllib.request.Request(
-            f"{endpoint.rstrip('/')}/v1/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
+        chunk_nlls: list[float] = []
+        # Primary: OpenAI-compat teacher-forced echo logprobs on the actual ground-truth prompt tokens
         try:
+            payload = {
+                "model": "local",
+                "prompt": ch,
+                "max_tokens": 0,
+                "echo": True,
+                "temperature": 0.0,
+                "logprobs": 1,
+            }
+            req = urllib.request.Request(
+                f"{base}/v1/completions",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            content = (((data.get("choices") or [{}])[0]).get("logprobs") or {}).get("content") or []
-            for tok in content:
-                lp = tok.get("logprob")
-                if lp is not None:
-                    nlls.append(-float(lp))
+            lp_obj = ((data.get("choices") or [{}])[0]).get("logprobs") or {}
+            tok_lps = lp_obj.get("token_logprobs")
+            if isinstance(tok_lps, list) and len(tok_lps) > 1:
+                for lp in tok_lps[1:]:  # skip BOS / position 0
+                    if isinstance(lp, (int, float)) and math.isfinite(lp):
+                        chunk_nlls.append(-float(lp))
+            else:
+                content = lp_obj.get("content") or []
+                for idx_t, tok in enumerate(content):
+                    if idx_t == 0:
+                        continue
+                    lp = tok.get("logprob")
+                    if isinstance(lp, (int, float)) and math.isfinite(lp):
+                        chunk_nlls.append(-float(lp))
         except Exception:
-            continue
+            chunk_nlls = []
+
+        # Fallback: llama-server native `/completion` prompt evaluation (`n_predict=0, n_probs=1`)
+        if not chunk_nlls:
+            try:
+                nat_payload = {
+                    "prompt": ch,
+                    "n_predict": 0,
+                    "n_probs": 1,
+                    "return_tokens": True,
+                    "cache_prompt": False,
+                }
+                req = urllib.request.Request(
+                    f"{base}/completion",
+                    data=json.dumps(nat_payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                probs = data.get("completion_probabilities") or data.get("prompt_probabilities") or []
+                for idx_t, step in enumerate(probs):
+                    if idx_t == 0:
+                        continue
+                    lp = step.get("logprob")
+                    if isinstance(lp, (int, float)) and math.isfinite(lp):
+                        chunk_nlls.append(-float(lp))
+                    elif isinstance(step.get("prob"), (int, float)) and step["prob"] > 0:
+                        chunk_nlls.append(-math.log(max(1e-12, float(step["prob"]))))
+            except Exception:
+                pass
+
+        nlls.extend(chunk_nlls)
     return round(sum(nlls) / len(nlls), 4) if nlls else None
 
 
@@ -157,7 +205,8 @@ def run_50q_battery(endpoint: str, model: str) -> dict[str, Any]:
     misses: list[dict[str, str]] = []
     for item in DEEP_QUESTIONS:
         ans = _query_chat(endpoint, model, item["q"])
-        ok = bool(re.search(item["pattern"], ans, flags=re.IGNORECASE))
+        rx_flags = 0 if item.get("case_sensitive") else re.IGNORECASE
+        ok = bool(re.search(item["pattern"], ans, flags=rx_flags))
         cat_stats.setdefault(item["cat"], [0, 0])
         cat_stats[item["cat"]][1] += 1
         if ok:
@@ -215,16 +264,42 @@ def main() -> None:
 
     result: dict[str, Any] = {"timestamp_cet": ts, "resident": args.resident, "sleep_cycle": cycle}
     if args.ab_compare:
-        # Run A: Pure Day-0 Base (all LoRAs scale=0.0)
-        bank.apply_llama_server_adapters(args.endpoint, [], core_scale=0.0)
-        res_a = run_50q_battery(args.endpoint, args.model)
-        nll_a = measure_text_nll(args.endpoint, probe_blob)
+        # Snapshot live llama-server adapter scales so A/B probe NEVER leaves live scales mutated!
+        orig_adapters: list[dict[str, Any]] | None = None
+        try:
+            with urllib.request.urlopen(f"{args.endpoint.rstrip('/')}/lora-adapters", timeout=5) as _r:
+                raw_a = json.loads(_r.read().decode("utf-8"))
+                if isinstance(raw_a, list):
+                    orig_adapters = [{"id": int(a["id"]), "scale": float(a.get("scale", 0.0))} for a in raw_a if "id" in a]
+        except Exception:
+            orig_adapters = None
 
-        # Run B: Active Copper Weights (living_core=0.75 + top engrams)
-        routed = bank.route_query(probe_blob, top_k=2, min_score=0.05)
-        bank.apply_llama_server_adapters(args.endpoint, routed, core_scale=0.75)
-        res_b = run_50q_battery(args.endpoint, args.model)
-        nll_b = measure_text_nll(args.endpoint, probe_blob)
+        try:
+            # Run A: Pure Day-0 Base (all LoRAs scale=0.0)
+            bank.apply_llama_server_adapters(args.endpoint, [], core_scale=0.0)
+            res_a = run_50q_battery(args.endpoint, args.model)
+            nll_a = measure_text_nll(args.endpoint, probe_blob)
+
+            # Run B: Active Copper Weights (living_core=0.75 + top engrams, read_only=True -> zero bank mutation!)
+            routed = bank.route_query(probe_blob, top_k=2, min_score=0.05, read_only=True)
+            bank.apply_llama_server_adapters(args.endpoint, routed, core_scale=0.75)
+            res_b = run_50q_battery(args.endpoint, args.model)
+            nll_b = measure_text_nll(args.endpoint, probe_blob)
+        finally:
+            if orig_adapters is not None:
+                try:
+                    req_r = urllib.request.Request(
+                        f"{args.endpoint.rstrip('/')}/lora-adapters",
+                        data=json.dumps(orig_adapters).encode("utf-8"),
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req_r, timeout=5) as _rr:
+                        _rr.read()
+                except Exception:
+                    pass
+            else:
+                bank.apply_llama_server_adapters(args.endpoint, [], core_scale=0.75)
 
         result["mode"] = "ab_compare"
         result["run_a_base"] = {**res_a, "lived_history_nll": nll_a}
@@ -243,7 +318,7 @@ def main() -> None:
         except Exception:
             hist = []
     hist.append(result)
-    hist_file.write_text(json.dumps(hist, indent=2, ensure_ascii=False), encoding="utf-8")
+    semantic_router._atomic_write_text(hist_file, json.dumps(hist, indent=2, ensure_ascii=False))
     print(json.dumps(result, indent=2, ensure_ascii=False))
 
 

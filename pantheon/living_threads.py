@@ -12,21 +12,42 @@ sleep cycles into evolving Living Threads:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+import threading
 import urllib.request
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-CET = ZoneInfo("Europe/Warsaw")
+try:
+    import pantheon_config as _pcfg_tz
+    CET = _pcfg_tz.resolve_timezone()
+except Exception:
+    CET = ZoneInfo("Europe/Warsaw")
 DECAY_FACTOR = 0.70
+try:
+    import pantheon_config as _pcfg  # type: ignore
+    _gears = _pcfg.load_config().get("inner_gears") or {}
+    if isinstance(_gears.get("living_threads_decay_factor"), (int, float)):
+        DECAY_FACTOR = max(0.10, min(0.99, float(_gears["living_threads_decay_factor"])))
+except Exception:
+    pass
 ACTIVE_FLOOR = 0.45
 FADED_FLOOR = 0.25
 MATURE_CYCLES_THRESHOLD = 3
 SEMANTIC_GROUP_THRESHOLD = 0.875
+_THREADS_LOCK = threading.Lock()
+
+
+def _atomic_write_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f".json.tmp.{os.getpid()}.{threading.get_ident()}")
+    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
 
 _STOP = {
     "that", "this", "with", "from", "have", "what", "when", "where", "there", "about",
@@ -70,6 +91,8 @@ def _load_cycle_boundaries(bank_root: Path) -> list[tuple[int, str]]:
                 continue
             try:
                 d = json.loads(ln)
+                if d.get("rolled_back") or str(d.get("eval_verdict") or "").upper() == "ROLLED_BACK":
+                    continue
                 c = int(d.get("sleep_cycle", 0))
                 ts = str(d.get("timestamp_cet") or "")
                 if c > 0 and ts:
@@ -91,6 +114,21 @@ def sync_living_threads(
     write_disk: bool = True,
 ) -> list[dict[str, Any]]:
     """Build/refresh `living_threads.json` from `curiosity_buffer.json` + `cycle_ledger.jsonl` (0 MiB VRAM)."""
+    with _THREADS_LOCK:
+        return _sync_living_threads_locked(
+            bank_root,
+            current_sleep_cycles=current_sleep_cycles,
+            buf_override=buf_override,
+            write_disk=write_disk,
+        )
+
+
+def _sync_living_threads_locked(
+    bank_root: Path,
+    current_sleep_cycles: int | None = None,
+    buf_override: list[dict[str, Any]] | None = None,
+    write_disk: bool = True,
+) -> list[dict[str, Any]]:
     cur_file = bank_root / "curiosity_buffer.json"
     out_file = bank_root / "living_threads.json"
     if buf_override is not None:
@@ -109,15 +147,56 @@ def sync_living_threads(
     max_cycle = current_sleep_cycles if current_sleep_cycles is not None else (bounds[-1][0] if bounds else 1)
     max_cycle = max(1, int(max_cycle))
 
-    # Optional CPU multilingual E5 embeddings for semantic thread linking
+    # Optional CPU multilingual E5 embeddings for semantic thread linking (disk-cached by content hash
+    # so GET /pantheon/observatory only embeds NEW/unseen sparks instead of re-embedding 360 sparks every poll!)
     vecs: list[list[float]] | None = None
     try:
         import embed_router
-        texts = [
-            f"{str(it.get('spark') or '')} {str(it.get('partial_text') or '')[:180]}"
-            for it in sparks
-        ]
-        vecs = embed_router.embed_passages(texts)
+        if embed_router.is_enabled():
+            texts = [
+                f"{str(it.get('spark') or '')} {str(it.get('partial_text') or '')[:180]}"
+                for it in sparks
+            ]
+            hashes = [hashlib.sha256(t.encode("utf-8", errors="ignore")).hexdigest()[:16] for t in texts]
+            sp_cache_file = bank_root / "spark_embeddings.json"
+            sp_cache: dict[str, Any] = {}
+            if sp_cache_file.is_file():
+                try:
+                    sp_cache = json.loads(sp_cache_file.read_text(encoding="utf-8"))
+                except Exception:
+                    sp_cache = {}
+            if sp_cache.get("_model") != getattr(embed_router, "MODEL_ID", ""):
+                sp_cache = {"_model": getattr(embed_router, "MODEL_ID", ""), "vectors": {}}
+            vec_map: dict[str, list[float]] = sp_cache.setdefault("vectors", {})
+
+            miss_hashes: list[str] = []
+            miss_texts: list[str] = []
+            seen_miss: set[str] = set()
+            for h, t in zip(hashes, texts):
+                if h not in vec_map and h not in seen_miss:
+                    seen_miss.add(h)
+                    miss_hashes.append(h)
+                    miss_texts.append(t)
+
+            if miss_texts:
+                new_vecs = embed_router.embed_passages(miss_texts)
+                if new_vecs:
+                    for h, v in zip(miss_hashes, new_vecs):
+                        vec_map[h] = [round(x, 5) for x in v]
+                    # Cap cache size cleanly to avoid unbounded growth
+                    if len(vec_map) > 1200:
+                        keep_set = set(hashes)
+                        vec_map = {k: v for k, v in vec_map.items() if k in keep_set}
+                        sp_cache["vectors"] = vec_map
+                    if write_disk:
+                        try:
+                            _atomic_write_json(sp_cache_file, sp_cache)
+                        except Exception:
+                            pass
+            if all(h in vec_map for h in hashes):
+                vecs = [vec_map[h] for h in hashes]
+            else:
+                vecs = [vec_map.get(h, []) for h in hashes]
     except Exception:
         vecs = None
 
@@ -241,9 +320,7 @@ def sync_living_threads(
     }
     if write_disk:
         try:
-            tmp = out_file.with_suffix(".json.tmp")
-            tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-            os.replace(tmp, out_file)
+            _atomic_write_json(out_file, payload)
         except Exception:
             pass
     return final_threads
@@ -356,17 +433,26 @@ def prune_curiosity_buffer_decay_aware(
                 af.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
     if buf_override is None:
-        tmp = cur_file.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(kept, indent=2, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, cur_file)
+        _atomic_write_json(cur_file, kept)
 
     return kept
 
 
 def is_crown_branching_enabled() -> bool:
     """Opt-in switch for structured 3-Branch Crown Expansion (default OFF = 100% pure natural branching)."""
-    import os
-    return os.environ.get("PANTHEON_CROWN_BRANCHING", "0").strip().lower() in ("1", "true", "yes")
+    env_v = os.environ.get("PANTHEON_CROWN_BRANCHING", "").strip().lower()
+    if env_v in ("1", "true", "yes"):
+        return True
+    if env_v in ("0", "false", "no"):
+        return False
+    try:
+        import pantheon_config  # type: ignore
+        gears = pantheon_config.load_config().get("inner_gears") or {}
+        if "crown_branching_opt_in" in gears:
+            return bool(gears["crown_branching_opt_in"])
+    except Exception:
+        pass
+    return False
 
 
 def sprout_crown_branches_if_needed(
@@ -413,9 +499,10 @@ def sprout_crown_branches_if_needed(
         "model": model_name,
         "temperature": 0.78,
         "max_tokens": 180,
+        "id_slot": 1,
         "messages": [{"role": "user", "content": prompt}],
     }
-    if any(k in model_name.lower() for k in ("gemma4", "copper", "qwen3")):
+    if any(k in model_name.lower() for k in ("gemma4", "copper", "pantheon", "qwen3")):
         payload["chat_template_kwargs"] = {"enable_thinking": False}
     try:
         req = urllib.request.Request(
@@ -447,7 +534,7 @@ def sprout_crown_branches_if_needed(
         "branches": branches,
     }
     try:
-        crown_file.write_text(json.dumps(crown_cache, indent=2, ensure_ascii=False), encoding="utf-8")
+        _atomic_write_json(crown_file, crown_cache)
         sync_living_threads(bank_root, current_sleep_cycles=current_sleep_cycles)
     except Exception:
         pass

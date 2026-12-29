@@ -43,7 +43,14 @@ CET = ZoneInfo("Europe/Warsaw")
 SCRIPT_DIR = Path(__file__).resolve().parent
 _REPO_PANTHEON = SCRIPT_DIR.parent / "pantheon"
 PANTHEON_DIR = _REPO_PANTHEON if _REPO_PANTHEON.is_dir() else SCRIPT_DIR.parent
-LLAMA_SERVER = PANTHEON_DIR / "bin" / "llama-server.exe"
+LLAMA_SERVER = Path(
+    os.environ.get("PANTHEON_LLAMA_SERVER")
+    or (str(PANTHEON_DIR / "bin" / "llama-server.exe") if (PANTHEON_DIR / "bin" / "llama-server.exe").is_file() else "")
+    or (str(PANTHEON_DIR / "bin" / "llama-server") if (PANTHEON_DIR / "bin" / "llama-server").is_file() else "")
+    or shutil.which("llama-server")
+    or shutil.which("llama-server.exe")
+    or str(PANTHEON_DIR / "bin" / ("llama-server.exe" if os.name == "nt" else "llama-server"))
+)
 GEMMA4_BLOB = Path(os.environ.get("PANTHEON_MODEL_GGUF", str(Path.home() / ".ollama" / "models" / "blobs" / "gemma-4-26B-A4B.gguf")))
 EVAL_CLIPS_DIR = SCRIPT_DIR / "eval_clips"
 PORT = 11439

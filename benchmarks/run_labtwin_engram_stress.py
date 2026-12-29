@@ -15,6 +15,7 @@ Verifies end-to-end before Copper ever reaches Cycle #8+:
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -26,7 +27,8 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-PANTHEON_DIR = Path(__file__).resolve().parent
+_REPO_PANTHEON = Path(__file__).resolve().parent.parent / "pantheon"
+PANTHEON_DIR = _REPO_PANTHEON if _REPO_PANTHEON.is_dir() else Path(__file__).resolve().parent
 AI_CORNER_ROOT = PANTHEON_DIR.parent
 sys.path.insert(0, str(PANTHEON_DIR))
 
@@ -36,9 +38,13 @@ import eval_gate
 import semantic_router
 
 CET = ZoneInfo("Europe/Warsaw")
-LLAMA_SERVER = PANTHEON_DIR / "bin" / "llama-server.exe"
+LLAMA_SERVER = Path(
+    os.environ.get("PANTHEON_LLAMA_SERVER")
+    or shutil.which("llama-server")
+    or str(PANTHEON_DIR / "bin" / ("llama-server.exe" if os.name == "nt" else "llama-server"))
+)
 BASE_HF = "google/gemma-4-26B-A4B-it"
-GEMMA4_GGUF = Path(r"<OLLAMA_BLOBS_DIR>\sha256-a8bdd07a49b895083bb1420bb895ad9ab3e3b8f7d5cc42c7582ca0fa765eede2")
+GEMMA4_GGUF = Path(os.environ.get("PANTHEON_MODEL_GGUF", str(Path.home() / ".ollama" / "models" / "blobs" / "gemma-4-26B-A4B.gguf")))
 RESIDENT = "LabTwin"
 BANK_DIR = PANTHEON_DIR / "banks" / RESIDENT
 STUDIO_DIR = AI_CORNER_ROOT / RESIDENT

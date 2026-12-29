@@ -8,10 +8,10 @@ safetensors>=0.5.0
 gguf>=0.14.0
 numpy>=1.26.0
 
-# Optional: Local CPU Voice (VTT/TTS), Gear 3 Multilingual Router, PDF/Image Senses & $0 Web Search
-sentence-transformers>=3.0.0
+# Optional: Local CPU Voice (VTT/TTS), Floating Desktop Avatar & PDF/Image Senses
 Pillow>=10.0.0
 pypdf>=5.0.0
 faster-whisper>=1.1.0
+imageio-ffmpeg>=0.5.1
 edge-tts>=6.1.0
-duckduckgo-search>=7.0.0
+sounddevice>=0.5.0

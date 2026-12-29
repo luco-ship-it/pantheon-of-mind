@@ -12,6 +12,8 @@ import json
 import math
 import os
 import re
+import shutil
+import sys
 import threading
 import urllib.request
 from datetime import datetime
@@ -19,9 +21,14 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-CET = ZoneInfo("Europe/Warsaw")
+try:
+    import pantheon_config as _pcfg_tz
+    CET = _pcfg_tz.resolve_timezone()
+except Exception:
+    CET = ZoneInfo("Europe/Warsaw")
 PANTHEON_DIR = Path(__file__).resolve().parent
 BANKS_DIR = PANTHEON_DIR / "banks"
+_BANK_LOCK = threading.RLock()
 _CURIOSITY_LOCK = threading.Lock()
 
 
@@ -52,25 +59,42 @@ class PantheonBank:
         self.data = self._load_bank()
 
     def _load_bank(self) -> dict[str, Any]:
-        if self.bank_file.is_file():
-            try:
-                return json.loads(self.bank_file.read_text(encoding="utf-8"))
-            except Exception:
-                pass
-        return {
-            "resident": self.resident,
-            "living_core_lora": "",
-            "sleep_cycles": 0,
-            "updated_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
-            "engrams": [],
-        }
+        with _BANK_LOCK:
+            if self.bank_file.is_file():
+                try:
+                    loaded = json.loads(self.bank_file.read_text(encoding="utf-8"))
+                    if isinstance(loaded, dict):
+                        return loaded
+                except Exception as exc:
+                    bak = self.bank_file.with_suffix(f".corrupt.{datetime.now(CET).strftime('%Y%m%d_%H%M%S')}.bak")
+                    try:
+                        shutil.copy2(self.bank_file, bak)
+                    except Exception:
+                        pass
+                    print(f"[PantheonBank] Corrupt engram_bank.json backed up to {bak.name}: {exc}", file=sys.stderr, flush=True)
+            return {
+                "resident": self.resident,
+                "living_core_lora": "",
+                "sleep_cycles": 0,
+                "updated_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
+                "engrams": [],
+            }
+
+    def reload_in_place(self) -> dict[str, Any]:
+        """Thread-safe in-place refresh so all holders of this PantheonBank instance see fresh post-sleep data."""
+        with _BANK_LOCK:
+            fresh = self._load_bank()
+            self.data.clear()
+            self.data.update(fresh)
+            return self.data
 
     def save(self) -> None:
-        self.data["updated_cet"] = datetime.now(CET).strftime("%Y-%m-%d %H:%M CET")
-        _atomic_write_text(self.bank_file, json.dumps(self.data, indent=2, ensure_ascii=False))
+        with _BANK_LOCK:
+            self.data["updated_cet"] = datetime.now(CET).strftime("%Y-%m-%d %H:%M CET")
+            _atomic_write_text(self.bank_file, json.dumps(self.data, indent=2, ensure_ascii=False))
 
     def get_last_sleep_cet(self) -> str:
-        """Return the true last sleep timestamp (never overwritten by route_query())."""
+        """Return the true last ACCEPTED sleep timestamp (skips ROLLED_BACK rows; never overwritten by route_query())."""
         explicit = str(self.data.get("last_sleep_cet") or "").strip()
         if explicit:
             return explicit
@@ -78,8 +102,11 @@ class PantheonBank:
         if ledger.is_file():
             try:
                 lines = [ln.strip() for ln in ledger.read_text(encoding="utf-8").splitlines() if ln.strip()]
-                if lines:
-                    ts = str(json.loads(lines[-1]).get("timestamp_cet") or "").strip()
+                for raw in reversed(lines):
+                    row = json.loads(raw)
+                    if row.get("rolled_back") or str(row.get("eval_verdict") or "").upper() == "ROLLED_BACK":
+                        continue
+                    ts = str(row.get("timestamp_cet") or "").strip()
                     if ts:
                         return ts
             except Exception:
@@ -124,8 +151,8 @@ class PantheonBank:
                 paths.append(str(lp))
                 next_id += 1
             else:
-                if eg.get("adapter_id") != 0:
-                    eg["adapter_id"] = 0
+                if eg.get("adapter_id") != -1:
+                    eg["adapter_id"] = -1
                     changed = True
         if changed and persist_ids:
             self.save()
@@ -139,23 +166,27 @@ class PantheonBank:
         lora_path: str,
         adapter_id: int | None = None,
         engram_id: str | None = None,
+        peft_path: str = "",
     ) -> dict[str, Any]:
-        engrams: list[dict[str, Any]] = self.data.setdefault("engrams", [])
-        eid = engram_id or f"engram_{self.next_engram_index():03d}"
-        rec = {
-            "id": eid,
-            "adapter_id": adapter_id if adapter_id is not None else len(engrams) + 1,
-            "title": title,
-            "created_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
-            "keywords": keywords,
-            "summary": summary[:400],
-            "lora_path": lora_path,
-            "trigger_count": 0,
-        }
-        engrams.append(rec)
-        self.get_active_lora_paths(persist_ids=False)
-        self.save()
-        return rec
+        with _BANK_LOCK:
+            engrams: list[dict[str, Any]] = self.data.setdefault("engrams", [])
+            eid = engram_id or f"engram_{self.next_engram_index():03d}"
+            rec: dict[str, Any] = {
+                "id": eid,
+                "adapter_id": adapter_id if adapter_id is not None else len(engrams) + 1,
+                "title": title,
+                "created_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
+                "keywords": keywords,
+                "summary": summary[:400],
+                "lora_path": lora_path,
+                "trigger_count": 0,
+            }
+            if peft_path:
+                rec["peft_path"] = peft_path
+            engrams.append(rec)
+            self.get_active_lora_paths(persist_ids=False)
+            self.save()
+            return rec
 
     def route_query(
         self,
@@ -163,9 +194,11 @@ class PantheonBank:
         top_k: int = 2,
         min_score: float = 0.22,
         semantic_threshold: float | None = None,
+        read_only: bool = False,
     ) -> list[dict[str, Any]]:
         """Hybrid associative router: BM25 exact keywords + Gear 3 CPU Multilingual E5 (SK/CS/EN)."""
-        engrams: list[dict[str, Any]] = self.data.get("engrams") or []
+        with _BANK_LOCK:
+            engrams: list[dict[str, Any]] = list(self.data.get("engrams") or [])
         if not engrams or not (prompt_text or "").strip():
             return []
         q_toks = set(_tokenize(prompt_text))
@@ -243,11 +276,24 @@ class PantheonBank:
 
         scored.sort(key=lambda x: x[0], reverse=True)
         chosen: list[dict[str, Any]] = []
+        chosen_ids: set[str] = set()
         for sc, mode, sem_cos, eg in scored[:top_k]:
-            eg["trigger_count"] = int(eg.get("trigger_count", 0)) + 1
+            eid = str(eg.get("id") or "")
+            if eid:
+                chosen_ids.add(eid)
             chosen.append({"score": sc, "route_mode": mode, "sem_cos": sem_cos, **eg})
-        if chosen:
-            self.save()
+        if chosen and not read_only:
+            # Merge ONLY trigger_count increments onto fresh on-disk state under _BANK_LOCK
+            # so a concurrent chat turn can NEVER clobber post-sleep engram_bank.json changes!
+            with _BANK_LOCK:
+                if self.bank_file.is_file():
+                    self.reload_in_place()
+                for eg_live in self.data.get("engrams") or []:
+                    if str(eg_live.get("id") or "") in chosen_ids:
+                        eg_live["trigger_count"] = int(eg_live.get("trigger_count", 0)) + 1
+                self.save()
+            for item in chosen:
+                item["trigger_count"] = int(item.get("trigger_count", 0)) + 1
         return chosen
 
     def apply_llama_server_adapters(
@@ -257,35 +303,67 @@ class PantheonBank:
         core_scale: float = 0.75,
         engram_scale: float = 0.55,
     ) -> bool:
-        """Hot-swap active LoRA scales live on llama-server via POST /lora-adapters (zero KV wipe!)."""
-        self.get_active_lora_paths(persist_ids=False)
+        """Hot-swap active LoRA scales live on llama-server via POST /lora-adapters (zero KV wipe!).
+        Verifies actual loaded adapter IDs via GET /lora-adapters first so a stale ID never aborts the batch."""
+        with _BANK_LOCK:
+            self.get_active_lora_paths(persist_ids=False)
+            core = Path(str(self.data.get("living_core_gguf") or (self.root / "living_core.gguf")))
+            if not core.is_file():
+                core = self.root / "living_core.gguf"
+            has_core = core.is_file()
+            engrams_snap = list(self.data.get("engrams") or [])
+
+        # Discover actually loaded adapter IDs on llama-server (if endpoint responds)
+        loaded_ids: set[int] | None = None
+        base_url = server_url.rstrip("/")
+        try:
+            with urllib.request.urlopen(f"{base_url}/lora-adapters", timeout=5) as gresp:
+                raw_loaded = json.loads(gresp.read().decode("utf-8"))
+                if isinstance(raw_loaded, list):
+                    loaded_ids = {int(a["id"]) for a in raw_loaded if isinstance(a, dict) and "id" in a}
+        except Exception:
+            loaded_ids = None
+
         payload: list[dict[str, Any]] = []
-        has_core = bool(
-            self.data.get("living_core_gguf")
-            or self.data.get("living_core_lora")
-            or self.data.get("living_core")
-            or (self.root / "living_core.gguf").is_file()
-        )
         if has_core:
             payload.append({"id": 0, "scale": core_scale})
         routed_ids_str = {str(e.get("id") or "") for e in routed_engrams if e.get("id")}
         active_ids = {
-            int(eg.get("adapter_id", 0))
-            for eg in (self.data.get("engrams") or [])
-            if str(eg.get("id") or "") in routed_ids_str and int(eg.get("adapter_id", 0)) > 0
+            int(eg.get("adapter_id", -1))
+            for eg in engrams_snap
+            if str(eg.get("id") or "") in routed_ids_str and (int(eg.get("adapter_id", -1)) > 0 or (not has_core and int(eg.get("adapter_id", -1)) == 0))
         }
-        active_ids |= {int(e["adapter_id"]) for e in routed_engrams if int(e.get("adapter_id", 0) or 0) > 0}
+        active_ids |= {
+            int(e["adapter_id"])
+            for e in routed_engrams
+            if e.get("adapter_id") is not None and (int(e["adapter_id"]) > 0 or (not has_core and int(e["adapter_id"]) == 0))
+        }
         # Scale down if >1 engram active to avoid multi-LoRA interference ("adapter soup")
         eff_scale = engram_scale if len(active_ids) <= 1 else round(engram_scale * 0.65, 2)
-        for eg in self.data.get("engrams") or []:
-            aid = int(eg.get("adapter_id", 0))
-            if aid > 0:
-                payload.append({"id": aid, "scale": eff_scale if aid in active_ids else 0.0})
+        seen_payload_ids: set[int] = {p["id"] for p in payload}
+        for eg in engrams_snap:
+            aid = eg.get("adapter_id")
+            if aid is None:
+                continue
+            aid_i = int(aid)
+            if aid_i in seen_payload_ids:
+                continue
+            if aid_i > 0 or (not has_core and aid_i == 0 and Path(str(eg.get("lora_path") or "")).is_file()):
+                payload.append({"id": aid_i, "scale": eff_scale if aid_i in active_ids else 0.0})
+                seen_payload_ids.add(aid_i)
+
+        if loaded_ids is not None:
+            payload = [p for p in payload if int(p["id"]) in loaded_ids]
+            # Zero out any server-loaded adapter ID not explicitly in our payload
+            for lid in sorted(loaded_ids):
+                if lid not in {int(p["id"]) for p in payload}:
+                    payload.append({"id": lid, "scale": 0.0})
+
         if not payload:
             return True
         try:
             req = urllib.request.Request(
-                f"{server_url.rstrip('/')}/lora-adapters",
+                f"{base_url}/lora-adapters",
                 data=json.dumps(payload).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
                 method="POST",
@@ -331,8 +409,16 @@ class PantheonBank:
             buf: list[dict[str, Any]] = []
             if self.curiosity_file.is_file():
                 try:
-                    buf = json.loads(self.curiosity_file.read_text(encoding="utf-8"))
-                except Exception:
+                    loaded = json.loads(self.curiosity_file.read_text(encoding="utf-8"))
+                    if isinstance(loaded, list):
+                        buf = loaded
+                except Exception as exc:
+                    bak = self.curiosity_file.with_suffix(f".corrupt.{datetime.now(CET).strftime('%Y%m%d_%H%M%S')}.bak")
+                    try:
+                        shutil.copy2(self.curiosity_file, bak)
+                    except Exception:
+                        pass
+                    print(f"[PantheonBank] Corrupt curiosity_buffer.json backed up to {bak.name}: {exc}", file=sys.stderr, flush=True)
                     buf = []
             buf.append({
                 "timestamp_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),

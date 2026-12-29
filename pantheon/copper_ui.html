@@ -300,6 +300,19 @@
   .homeo-box .val { font-size: 14.5px; font-weight: 700; margin: 5px 0 4px; }
   .bar { height: 6px; border-radius: 999px; background: #261e1a; overflow: hidden; margin: 6px 0; }
   .bar > div { height: 100%; background: linear-gradient(90deg, #b84a1e, #ff9c63); transition: width 0.5s ease; }
+  .gauge-block { margin: 8px 0 6px; }
+  .gauge-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; color: var(--muted); font-family: monospace; margin-bottom: 3px; }
+  .gauge-track { position: relative; height: 8px; border-radius: 999px; background: #261e1a; overflow: visible; }
+  .gauge-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #b84a1e, #ff9c63); transition: width 0.45s ease; }
+  .gauge-fill.ok { background: linear-gradient(90deg, #3e7a4e, #78c48b); }
+  .gauge-fill.warn { background: linear-gradient(90deg, #b86a1e, #f0b45b); }
+  .gauge-fill.hot { background: linear-gradient(90deg, #c9461e, #ff7847); }
+  .gauge-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: rgba(242,232,225,0.72); border-radius: 1px; pointer-events: none; }
+  .gauge-tick.major { background: #ff9c63; box-shadow: 0 0 4px rgba(255,156,99,0.65); }
+  .gauge-scale { position: relative; height: 14px; margin-top: 3px; font-size: 9.5px; color: var(--muted); font-family: monospace; }
+  .gauge-scale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .gauge-scale span.left { left: 0; transform: none; }
+  .gauge-scale span.right { right: 0; left: auto; transform: none; }
   .plates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
   .plate-thumb { background: #090807; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: pointer; text-align: center; padding: 4px; }
   .plate-thumb img { width: 100%; height: 110px; object-fit: cover; border-radius: 5px; display: block; }
@@ -424,7 +437,7 @@
           <select id="cam-select" style="flex:1;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12.5px;"></select>
         </div>
         <div style="font-size:12px;color:var(--copper);background:rgba(217,130,84,0.08);border:1px solid rgba(217,130,84,0.28);border-radius:8px;padding:8px 10px;">
-          📱 <b>Use ANY Phone over Wi-Fi (Zero Apps!):</b> Open <code id="lan-cam-url">http://&lt;your-lan-ip&gt;:11440/cam</code> on your AI Phone — photos pop straight into chat automatically!
+          📱 <b>Use ANY Phone over Wi-Fi (Zero Apps!):</b> Open <code id="lan-cam-url">http://192.168.1.190:11440/cam</code> on your AI Phone — photos pop straight into chat automatically!
         </div>
         <video id="cam-video" autoplay playsinline muted style="width:100%;max-height:420px;background:#000;border-radius:10px;border:1px solid var(--border);object-fit:contain;"></video>
         <div style="display:flex;justify-content:flex-end;gap:10px;">
@@ -501,7 +514,8 @@
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
         <span id="brain-pill" class="pill" style="font-family:monospace;font-size:10.5px;">BRAIN: --</span>
-        <div id="vram-badge" style="color:var(--muted); font-family:monospace; font-size:11.5px;">RTX 5090: --</div>
+        <div id="vram-badge" style="color:var(--muted); font-family:monospace; font-size:11.5px;">GPU: --</div>
+        <button type="button" id="btn-avatar-toggle" title="Toggle Always-On-Top Floating Desktop Avatar (Voice Call, Mute, Screen Look &amp; Speech Bubbles while minimized!)" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:7px;padding:4px 9px;cursor:pointer;font-size:11.5px;font-weight:700;">🧚 Avatar</button>
         <button type="button" id="btn-fullscreen" title="Toggle Fullscreen (F11)" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:7px;padding:4px 9px;cursor:pointer;font-size:12px;">⤢</button>
         <button type="button" id="btn-minimize" title="Minimize Window to Taskbar" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:700;">—</button>
         <button type="button" id="btn-exit-app" title="Close Copper Desktop &amp; Release RTX 5090 (Alt+F4)" style="background:rgba(217,130,84,0.12);color:var(--copper);border:1px solid rgba(217,130,84,0.35);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:700;">✕ Exit</button>
@@ -1280,14 +1294,16 @@ async function refreshTentacles(consumeAlerts = false) {
         b.addEventListener('click', async () => {
           const rel = b.dataset.rel;
           closeAllComposerPops();
-          const rd = await fetch('/pantheon/tentacles/read-file', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: rel })
-          }).then(x => x.json());
-          if (!rd.ok) { alert(rd.error || 'Cannot read file'); return; }
-          attachedDocs.push(rd);
-          renderAttachmentsStrip();
-          input.focus();
+          try {
+            const rd = await fetch('/pantheon/tentacles/read-file', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: rel })
+            }).then(x => x.json());
+            if (!rd.ok) { alert(rd.error || 'Cannot read file'); return; }
+            attachedDocs.push(rd);
+            renderAttachmentsStrip();
+            input.focus();
+          } catch (err) { alert('Read file failed: ' + err.message); }
         });
       });
     } else {
@@ -1352,12 +1368,14 @@ async function refreshTentacles(consumeAlerts = false) {
       drafts.slice(0, 8).forEach(dr => {
         const openDr = async () => {
           closeAllComposerPops();
-          const d = await fetch('/pantheon/tentacles/draft?name=' + encodeURIComponent(dr.name)).then(x => x.json());
-          if (d.ok) {
-            document.getElementById('reader-title').textContent = 'Copper Draft / ' + d.name;
-            document.getElementById('reader-body').textContent = d.content || '';
-            readerModal.classList.add('open');
-          }
+          try {
+            const d = await fetch('/pantheon/tentacles/draft?name=' + encodeURIComponent(dr.name)).then(x => x.json());
+            if (d.ok) {
+              document.getElementById('reader-title').textContent = 'Copper Draft / ' + d.name;
+              document.getElementById('reader-body').textContent = d.content || '';
+              readerModal.classList.add('open');
+            }
+          } catch (err) { alert('Draft read failed: ' + err.message); }
         };
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'pop-item'; b.style.padding = '5px 6px'; b.style.fontSize = '11.5px';
@@ -1372,49 +1390,60 @@ async function refreshTentacles(consumeAlerts = false) {
       });
     }
 
-    // 3B. Collapsible Bottom Dock — Files, Terminal & Browser live panes
+    // 3B. Collapsible Bottom Dock — Files, Terminal & Browser live panes (diff-guarded to preserve scroll position!)
     const dockFiles = document.getElementById('dock-files-content');
     if (dockFiles) {
-      if (!f.mounted) {
-        dockFiles.innerHTML = 'No folder mounted yet. Use <b>📁 Select folder</b> below to mount a project/book folder.';
-      } else {
-        const fl = f.files_preview || [];
-        dockFiles.innerHTML = `<div style="color:var(--copper);font-weight:700;margin-bottom:6px;">📁 ${esc(f.path)} (${esc(f.file_count)} files)</div>`
-          + (fl.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${fl.slice(0, 40).map(fn => `<button type="button" class="pill clickable dock-file-btn" data-rel="${esc(fn)}" style="font-size:11px;">📄 ${esc(fn)}</button>`).join('')}</div>` : '<span style="color:var(--muted)">Empty folder.</span>');
-        dockFiles.querySelectorAll('.dock-file-btn').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            const rd = await fetch('/pantheon/tentacles/read-file', {
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ path: btn.dataset.rel })
-            }).then(x => x.json());
-            if (!rd.ok) { alert(rd.error || 'Cannot read file'); return; }
-            document.getElementById('reader-title').textContent = 'Mounted File / ' + rd.name;
-            document.getElementById('reader-body').textContent = rd.text || '';
-            readerModal.classList.add('open');
+      const fSig = JSON.stringify([!!f.mounted, f.path || '', f.file_count || 0, (f.files_preview || []).slice(0, 40)]);
+      if (dockFiles.dataset.sig !== fSig) {
+        dockFiles.dataset.sig = fSig;
+        if (!f.mounted) {
+          dockFiles.innerHTML = 'No folder mounted yet. Use <b>📁 Select folder</b> below to mount a project/book folder.';
+        } else {
+          const fl = f.files_preview || [];
+          dockFiles.innerHTML = `<div style="color:var(--copper);font-weight:700;margin-bottom:6px;">📁 ${esc(f.path)} (${esc(f.file_count)} files)</div>`
+            + (fl.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${fl.slice(0, 40).map(fn => `<button type="button" class="pill clickable dock-file-btn" data-rel="${esc(fn)}" style="font-size:11px;">📄 ${esc(fn)}</button>`).join('')}</div>` : '<span style="color:var(--muted)">Empty folder.</span>');
+          dockFiles.querySelectorAll('.dock-file-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              try {
+                const rd = await fetch('/pantheon/tentacles/read-file', {
+                  method: 'POST', headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ path: btn.dataset.rel })
+                }).then(x => x.json());
+                if (!rd.ok) { alert(rd.error || 'Cannot read file'); return; }
+                document.getElementById('reader-title').textContent = 'Mounted File / ' + rd.name;
+                document.getElementById('reader-body').textContent = rd.text || '';
+                readerModal.classList.add('open');
+              } catch (err) { alert('Read file failed: ' + err.message); }
+            });
           });
-        });
+        }
       }
     }
     const dockTerm = document.getElementById('dock-term-log');
     if (dockTerm) {
       const logs = (st.terminal_log || []).slice().reverse();
-      dockTerm.innerHTML = logs.length
+      const termHtml = logs.length
         ? logs.map(l => `<div class="term-entry ${l.ok ? '' : 'err'}"><div style="display:flex;justify-content:space-between;font-size:11px;"><b style="color:var(--copper);">[${esc(l.kind)}] ${esc(l.cmd)}</b><span style="color:var(--muted)">${esc(l.ts_cet)}</span></div><pre>${esc(l.output)}</pre></div>`).join('')
         : 'No terminal or sandbox runs yet.';
+      setHtmlIfChanged(dockTerm, termHtml);
     }
     const dockBr = document.getElementById('dock-browser-view');
     if (dockBr) {
       const bv = st.browser_view || {};
-      if (!bv.url) {
-        dockBr.textContent = 'No live page rendered yet.';
-      } else {
-        dockBr.innerHTML = `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;">`
-          + (bv.screenshot_b64 ? `<img src="${esc(bv.screenshot_b64)}" id="dock-br-img" style="width:210px;border-radius:8px;border:1px solid var(--border);cursor:pointer;" title="Click to zoom screenshot" />` : '')
-          + `<div style="flex:1;min-width:220px;"><div style="color:var(--copper);font-weight:700;margin-bottom:4px;">${esc(bv.title || bv.url)} <span style="color:var(--muted);font-weight:400;font-size:10.5px;">(${esc(bv.updated_cet)})</span></div>`
-          + `<div style="font-size:11px;color:var(--muted);margin-bottom:6px;word-break:break-all;">${esc(bv.url)}</div>`
-          + `<div style="font-size:11.5px;color:#d8c9be;white-space:pre-wrap;max-height:110px;overflow-y:auto;">${esc((bv.text || '').slice(0, 900))}</div></div></div>`;
-        const bImg = document.getElementById('dock-br-img');
-        if (bImg) bImg.addEventListener('click', () => openPlateImage(bv.title || bv.url, bv.screenshot_b64));
+      const brSig = JSON.stringify([bv.url || '', bv.title || '', bv.updated_cet || '', (bv.text || '').length, (bv.screenshot_b64 || '').length]);
+      if (dockBr.dataset.sig !== brSig) {
+        dockBr.dataset.sig = brSig;
+        if (!bv.url) {
+          dockBr.textContent = 'No live page rendered yet.';
+        } else {
+          dockBr.innerHTML = `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;">`
+            + (bv.screenshot_b64 ? `<img src="${esc(bv.screenshot_b64)}" id="dock-br-img" style="width:210px;border-radius:8px;border:1px solid var(--border);cursor:pointer;" title="Click to zoom screenshot" />` : '')
+            + `<div style="flex:1;min-width:220px;"><div style="color:var(--copper);font-weight:700;margin-bottom:4px;">${esc(bv.title || bv.url)} <span style="color:var(--muted);font-weight:400;font-size:10.5px;">(${esc(bv.updated_cet)})</span></div>`
+            + `<div style="font-size:11px;color:var(--muted);margin-bottom:6px;word-break:break-all;">${esc(bv.url)}</div>`
+            + `<div style="font-size:11.5px;color:#d8c9be;white-space:pre-wrap;max-height:110px;overflow-y:auto;">${esc((bv.text || '').slice(0, 900))}</div></div></div>`;
+          const bImg = document.getElementById('dock-br-img');
+          if (bImg) bImg.addEventListener('click', () => openPlateImage(bv.title || bv.url, bv.screenshot_b64));
+        }
       }
     }
 
@@ -1630,10 +1659,11 @@ async function runWatchTick(force = false, userNote = '', minimizeCopper = false
   const lookBtn = document.getElementById('game-look-now-btn');
   if (force && lookBtn) { lookBtn.disabled = true; lookBtn.textContent = 'Watching…'; }
   try {
-    const res = await fetch('/pantheon/game/watch-tick', {
+    const resp = await fetch('/pantheon/game/watch-tick', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ force: !!force, user_note: userNote || '', minimize_copper: !!minimizeCopper })
-    }).then(r => r.json());
+    });
+    const res = await resp.json().catch(() => ({ ok: false, error: 'HTTP ' + resp.status }));
     if (res && res.ok) {
       await refreshGameStatus();
       // Strict guard: never interrupt Voice Call or Main Chat stream, and re-verify toggles after await!
@@ -1643,6 +1673,11 @@ async function runWatchTick(force = false, userNote = '', minimizeCopper = false
       return true;
     } else {
       await refreshGameStatus();
+      const wMeta = document.getElementById('game-watch-meta');
+      if (resp.status === 503 && wMeta && res && res.error) {
+        wMeta.textContent = '⏸ ' + res.error;
+        wMeta.style.color = '#ff9c63';
+      }
       if (force && res && res.error) alert(res.error);
     }
   } catch (err) {
@@ -1681,27 +1716,31 @@ document.getElementById('game-thumb-img').addEventListener('click', () => {
   if (src) openPlateImage('Game Frame · ' + (gameState.game_title || 'Live'), src);
 });
 document.getElementById('game-pin-hl-btn').addEventListener('click', async () => {
-  const r = await fetch('/pantheon/game/highlight', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(x => x.json());
-  if (!r.ok) alert(r.error || 'Nothing to highlight yet.');
-  else {
-    const btn = document.getElementById('game-pin-hl-btn');
-    btn.textContent = `★ Pinned (${r.highlights_count})`;
-    setTimeout(() => { btn.textContent = '★ Pin Highlight'; }, 1800);
-    refreshGameStatus();
-  }
+  try {
+    const r = await fetch('/pantheon/game/highlight', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(x => x.json());
+    if (!r.ok) alert(r.error || 'Nothing to highlight yet.');
+    else {
+      const btn = document.getElementById('game-pin-hl-btn');
+      btn.textContent = `★ Pinned (${r.highlights_count})`;
+      setTimeout(() => { btn.textContent = '★ Pin Highlight'; }, 1800);
+      refreshGameStatus();
+    }
+  } catch (err) { alert('Highlight error: ' + err.message); }
 });
 document.getElementById('game-save-mem-btn').addEventListener('click', async () => {
-  const r = await fetch('/pantheon/game/save-memory', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reset_after: false })
-  }).then(x => x.json());
-  if (!r.ok) alert(r.error || 'No moments to save yet.');
-  else {
-    const btn = document.getElementById('game-save-mem-btn');
-    btn.textContent = '✓ Saved to Fuel';
-    setTimeout(() => { btn.textContent = '💾 Save to Sleep'; }, 2200);
-    refreshGameStatus();
-  }
+  try {
+    const r = await fetch('/pantheon/game/save-memory', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reset_after: false })
+    }).then(x => x.json());
+    if (!r.ok) alert(r.error || 'No moments to save yet.');
+    else {
+      const btn = document.getElementById('game-save-mem-btn');
+      btn.textContent = '✓ Saved to Fuel';
+      setTimeout(() => { btn.textContent = '💾 Save to Sleep'; }, 2200);
+      refreshGameStatus();
+    }
+  } catch (err) { alert('Save memory error: ' + err.message); }
 });
 document.getElementById('game-reset-btn').addEventListener('click', () => {
   if (confirm('Clear current live game session feed & counters?')) updateGameConfig({ reset_session: true });
@@ -1713,6 +1752,7 @@ document.getElementById('game-copy-oai').addEventListener('click', () => {
   navigator.clipboard && navigator.clipboard.writeText(document.getElementById('game-ep-oai').textContent || '');
 });
 setInterval(() => {
+  if (document.hidden) return;
   if (gameState.bridge_enabled || (workDock.classList.contains('open') && document.getElementById('dock-pane-game').classList.contains('active'))) {
     refreshGameStatus();
   }
@@ -1722,13 +1762,15 @@ document.getElementById('dock-shell-run').addEventListener('click', async () => 
   const inp = document.getElementById('dock-shell-in');
   const cmd = inp.value.trim();
   if (!cmd) return;
-  const r = await fetch('/pantheon/tentacles/run-shell', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ command: cmd })
-  }).then(x => x.json());
-  if (!r.ok && r.error) alert(r.error);
-  else inp.value = '';
-  refreshTentacles();
+  try {
+    const r = await fetch('/pantheon/tentacles/run-shell', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ command: cmd })
+    }).then(x => x.json());
+    if (!r.ok && r.error) alert(r.error);
+    else inp.value = '';
+    refreshTentacles();
+  } catch (err) { alert('Shell run failed: ' + err.message); }
 });
 document.getElementById('dock-shell-in').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); document.getElementById('dock-shell-run').click(); }
@@ -1746,6 +1788,8 @@ document.getElementById('dock-browser-go').addEventListener('click', async () =>
     }).then(x => x.json());
     if (!r.ok && r.error) alert(r.error);
     refreshTentacles();
+  } catch (err) {
+    alert('Browser inspect failed: ' + err.message);
   } finally {
     btn.disabled = false; btn.textContent = 'Inspect';
   }
@@ -1754,7 +1798,7 @@ document.getElementById('dock-browser-url').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); document.getElementById('dock-browser-go').click(); }
 });
 refreshTentacles();
-setInterval(() => refreshTentacles(true), 5000);
+setInterval(() => { if (!document.hidden) refreshTentacles(true); }, 5000);
 
 // Live Camera / Phone-as-Webcam Snap (Alt+V)
 const camModal = document.getElementById('cam-modal');
@@ -1775,7 +1819,7 @@ async function startCam(deviceId = '') {
   const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
   const activeId = camStream.getVideoTracks()[0]?.getSettings()?.deviceId || deviceId;
   camSelect.innerHTML = devices.map((d, i) =>
-    `<option value="${d.deviceId}" ${d.deviceId === activeId ? 'selected' : ''}>${d.label || ('Camera ' + (i + 1))}</option>`
+    `<option value="${esc(d.deviceId)}" ${d.deviceId === activeId ? 'selected' : ''}>${esc(d.label || ('Camera ' + (i + 1)))}</option>`
   ).join('');
 }
 async function openCamModal() {
@@ -1899,6 +1943,7 @@ const vcSendNowBtn = document.getElementById('vc-send-now-btn');
 const vcEndBtn = document.getElementById('vc-end-btn');
 
 let vcActive = false, vcMuted = false, vcBusy = false, vcManualStop = false;
+let vcCallId = 0, vcAbort = null;
 let vcStream = null, vcAudioCtx = null, vcAnalyser = null, vcRec = null, vcChunks = [], vcReader = null;
 let vcRaf = null, vcHeardSpeech = false, vcSilenceStart = 0, vcSpeechStart = 0;
 
@@ -1910,7 +1955,7 @@ function setVcVisual(mode, statusText) {
 
 async function speakTextAndWait(text) {
   const clean = stripToolTagsForSpeech(text);
-  if (!clean) return;
+  if (!clean || vcMuted) return;
   stopActiveTts();
   const myReq = ttsReqId;
   try {
@@ -1918,9 +1963,9 @@ async function speakTextAndWait(text) {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: clean })
     });
-    if (!res.ok || myReq !== ttsReqId || !vcActive) return;
+    if (!res.ok || myReq !== ttsReqId || !vcActive || vcMuted) return;
     const blob = await res.blob();
-    if (myReq !== ttsReqId || !vcActive) return;
+    if (myReq !== ttsReqId || !vcActive || vcMuted) return;
     const objUrl = URL.createObjectURL(blob);
     activeAudioUrl = objUrl;
     const aud = new Audio(objUrl);
@@ -1945,6 +1990,8 @@ async function speakTextAndWait(text) {
 function startVcListeningTurn() {
   if (!vcActive || !vcStream || vcBusy) return;
   if (vcMuted) { setVcVisual('', 'Muted'); return; }
+  if (vcRec && vcRec.state === 'recording') return;
+  const myCallId = vcCallId;
   vcChunks = [];
   vcHeardSpeech = false;
   vcManualStop = false;
@@ -1955,24 +2002,26 @@ function startVcListeningTurn() {
   vcRec = new MediaRecorder(vcStream, { mimeType: mime });
   vcRec.ondataavailable = e => { if (e.data && e.data.size > 0) vcChunks.push(e.data); };
   vcRec.onstop = async () => {
-    if (!vcActive) return;
+    if (!vcActive || myCallId !== vcCallId) return;
     const blob = new Blob(vcChunks, { type: 'audio/webm' });
     const minBytes = vcManualStop ? 300 : 1800;
     if ((!vcHeardSpeech && !vcManualStop) || blob.size < minBytes) {
-      if (vcActive && !vcBusy) startVcListeningTurn();
+      if (vcActive && myCallId === vcCallId && !vcBusy) startVcListeningTurn();
       return;
     }
     vcBusy = true;
+    vcAbort = new AbortController();
     setVcVisual('thinking', 'Listening → Native Ears…');
     try {
       const wav = await blobToWav16kMono(blob, 28);
+      if (!vcActive || myCallId !== vcCallId) return;
       const sendBlob = wav ? wav.blob : blob;
       const sendMime = wav ? 'audio/wav' : 'audio/webm';
-      const tr = await fetch('/pantheon/transcribe', { method: 'POST', headers: { 'Content-Type': sendMime }, body: sendBlob }).then(r => r.json());
+      const tr = await fetch('/pantheon/transcribe', {
+        method: 'POST', headers: { 'Content-Type': sendMime }, body: sendBlob, signal: vcAbort.signal
+      }).then(r => r.json());
       const spoken = (tr && tr.ok && tr.text) ? tr.text.trim() : '';
-      if (!spoken || !vcActive) {
-        vcBusy = false;
-        if (vcActive) startVcListeningTurn();
+      if (!spoken || !vcActive || myCallId !== vcCallId) {
         return;
       }
       vcTranscript.textContent = 'G: ' + spoken;
@@ -1988,7 +2037,8 @@ function startVcListeningTurn() {
       const res = await fetch('/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'copper', messages: history, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(false) })
+        signal: vcAbort.signal,
+        body: JSON.stringify({ model: 'copper', session_id: sessionId, messages: history, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(false) })
       });
       if (!res.ok) {
         let em = 'HTTP ' + res.status;
@@ -1998,48 +2048,50 @@ function startVcListeningTurn() {
       vcReader = res.body.getReader();
       const decoder = new TextDecoder();
       let buf = '', fullReply = '', fullReason = '', vcSources = [], vcTools = [];
+      const handleVcBlock = part => {
+        for (const ln of part.split('\n')) {
+          const t = ln.trim();
+          if (!t.startsWith('data:')) continue;
+          const p = t.slice(5).trim();
+          if (p === '[DONE]') continue;
+          try {
+            const ev = JSON.parse(p);
+            if (ev.pantheon_meta && ev.pantheon_meta.web_sources) { vcSources = ev.pantheon_meta.web_sources; bubble.setSources(vcSources); }
+            if (ev.pantheon_meta && ev.pantheon_meta.tool_runs && ev.pantheon_meta.tool_runs.length) { vcTools = ev.pantheon_meta.tool_runs; bubble.setToolRuns(vcTools); refreshTentacles(); }
+            const d = ev.choices && ev.choices[0] && ev.choices[0].delta;
+            if (d && d.reasoning_content) {
+              clearW();
+              fullReason += d.reasoning_content;
+              bubble.det.style.display = 'block';
+              bubble.sum.textContent = `Internal thought (${fullReason.length} chars)`;
+              bubble.tBody.textContent = fullReason;
+            }
+            if (d && d.content) {
+              clearW();
+              fullReply += d.content;
+              bubble.content.textContent = fullReply;
+              vcTranscript.textContent = 'Copper: ' + stripToolTagsForSpeech(fullReply);
+              chat.scrollTop = chat.scrollHeight;
+            }
+          } catch (_) {}
+        }
+      };
       while (true) {
         const { value, done } = await vcReader.read();
-        if (done || !vcActive) break;
+        if (done || !vcActive || myCallId !== vcCallId) break;
         buf += decoder.decode(value, { stream: true });
         const parts = buf.split('\n\n');
         buf = parts.pop() || '';
-        for (const part of parts) {
-          for (const ln of part.split('\n')) {
-            const t = ln.trim();
-            if (!t.startsWith('data:')) continue;
-            const p = t.slice(5).trim();
-            if (p === '[DONE]') continue;
-            try {
-              const ev = JSON.parse(p);
-              if (ev.pantheon_meta && ev.pantheon_meta.web_sources) { vcSources = ev.pantheon_meta.web_sources; bubble.setSources(vcSources); }
-              if (ev.pantheon_meta && ev.pantheon_meta.tool_runs && ev.pantheon_meta.tool_runs.length) { vcTools = ev.pantheon_meta.tool_runs; bubble.setToolRuns(vcTools); refreshTentacles(); }
-              const d = ev.choices && ev.choices[0] && ev.choices[0].delta;
-              if (d && d.reasoning_content) {
-                clearW();
-                fullReason += d.reasoning_content;
-                bubble.det.style.display = 'block';
-                bubble.sum.textContent = `Internal thought (${fullReason.length} chars)`;
-                bubble.tBody.textContent = fullReason;
-              }
-              if (d && d.content) {
-                clearW();
-                fullReply += d.content;
-                bubble.content.textContent = fullReply;
-                vcTranscript.textContent = 'Copper: ' + stripToolTagsForSpeech(fullReply);
-                chat.scrollTop = chat.scrollHeight;
-              }
-            } catch (_) {}
-          }
-        }
+        for (const part of parts) handleVcBlock(part);
       }
+      if (buf.trim() && vcActive && myCallId === vcCallId) handleVcBlock(buf);
       vcReader = null;
       clearW();
       if (fullReply) {
         history.push({ role: 'assistant', content: fullReply, reasoning: fullReason, sources: vcSources, tool_runs: vcTools });
         saveCurrentSession();
         refreshStatus();
-        if (vcActive) {
+        if (vcActive && !vcMuted && myCallId === vcCallId) {
           setVcVisual('speaking', 'Copper is speaking…');
           await speakTextAndWait(fullReply);
         }
@@ -2049,11 +2101,14 @@ function startVcListeningTurn() {
       }
     } catch (err) {
       if (history.length && history[history.length - 1].role === 'user') history.pop();
-      vcTranscript.textContent = 'Voice Call Error: ' + err.message;
+      if (err.name !== 'AbortError') vcTranscript.textContent = 'Voice Call Error: ' + err.message;
     } finally {
       vcReader = null;
-      vcBusy = false;
-      if (vcActive) startVcListeningTurn();
+      vcAbort = null;
+      if (myCallId === vcCallId) {
+        vcBusy = false;
+        if (vcActive) startVcListeningTurn();
+      }
     }
   };
   vcRec.start(200);
@@ -2087,6 +2142,10 @@ function monitorVcVad() {
         return;
       }
     }
+    if (vcHeardSpeech && vcSpeechStart && (now - vcSpeechStart > 25000)) {
+      try { vcRec.stop(); } catch (_) {}
+      return;
+    }
     vcRaf = requestAnimationFrame(loop);
   };
   vcRaf = requestAnimationFrame(loop);
@@ -2102,6 +2161,7 @@ async function openVoiceCall() {
     vcAnalyser = vcAudioCtx.createAnalyser();
     vcAnalyser.fftSize = 512;
     src.connect(vcAnalyser);
+    vcCallId += 1;
     vcActive = true;
     vcMuted = false;
     vcBusy = false;
@@ -2117,9 +2177,11 @@ async function openVoiceCall() {
 }
 
 function closeVoiceCall() {
+  vcCallId += 1;
   vcActive = false;
   vcBusy = false;
   stopActiveTts();
+  if (vcAbort) { try { vcAbort.abort(); } catch (_) {} vcAbort = null; }
   if (vcReader) { try { vcReader.cancel(); } catch (_) {} vcReader = null; }
   if (vcRaf) { cancelAnimationFrame(vcRaf); vcRaf = null; }
   if (vcRec && vcRec.state === 'recording') { try { vcRec.stop(); } catch (_) {} }
@@ -2136,6 +2198,7 @@ vcMuteBtn.addEventListener('click', () => {
   vcMuteBtn.classList.toggle('muted', vcMuted);
   vcMuteBtn.textContent = vcMuted ? '🔇 Unmute' : '🎙️ Mute';
   if (vcMuted) {
+    stopActiveTts();
     if (vcRec && vcRec.state === 'recording') { vcHeardSpeech = false; vcManualStop = false; try { vcRec.stop(); } catch (_) {} }
     setVcVisual('', 'Muted');
   } else if (!vcBusy) {
@@ -2157,7 +2220,7 @@ function createMsgBubble(role, text = '', reasoning = '', sources = [], imgUrls 
   const rrow = document.createElement('div');
   rrow.className = 'role-row';
   const r = document.createElement('div');
-  r.className = 'role'; r.textContent = role === 'user' ? 'G' : 'Copper';
+  r.className = 'role'; r.textContent = role === 'user' ? 'You' : (window._pantheonResident || 'Copper');
   rrow.appendChild(r);
   if (role === 'assistant') {
     const spBtn = document.createElement('button');
@@ -2235,6 +2298,8 @@ function createMsgBubble(role, text = '', reasoning = '', sources = [], imgUrls 
         else if (tr.tool === 'draft_writer' && ok) bodyStr = `Saved to Copper/drafts/${tr.result.name} (${tr.result.chars} chars)`;
         else if (tr.tool === 'timers' && ok) bodyStr = `Scheduled for ${tr.result.due_cet} (${tr.result.label})`;
         else if (tr.tool === 'read_file' && ok) bodyStr = `Read ${tr.result.name} (${tr.result.chars} chars)`;
+        else if (tr.tool === 'browser_fetch' && ok) bodyStr = `Rendered ${tr.result.title || tr.result.url} (${tr.result.chars || 0} chars)`;
+        else if (tr.tool === 'file_write' && ok) bodyStr = `Wrote ${tr.result.path} (${tr.result.chars || 0} chars)`;
       }
       card.innerHTML = `<div class="tc-head"><span>${esc(lbl)}: ${esc(tr.arg || '')}</span><span class="${ok ? 'ok' : 'hot'}">${ok ? 'OK' : 'BLOCKED'}</span></div>`
         + (bodyStr ? `<pre>${esc(String(bodyStr).slice(0, 700))}</pre>` : '');
@@ -2264,10 +2329,18 @@ function createMsgBubble(role, text = '', reasoning = '', sources = [], imgUrls 
 // Side-by-Side Spark Thread Drawer (keeps Main Chat 100% clean & pins spark immune to KV compaction!)
 let activeSparkThread = null;
 let threadHistory = [];
-let lastSeenSparkSeq = 0;
+let lastSeenSparkSeq = null;
+let threadSessionId = 0;
+let activeSparkSessionKey = '';
+let threadAbort = null;
 
 function openSparkThread(spObj) {
   if (!spObj || !spObj.spark) return;
+  if (threadAbort) { try { threadAbort.abort(); } catch (_) {} threadAbort = null; }
+  threadSessionId += 1;
+  activeSparkSessionKey = 'spark_' + Date.now() + '_' + threadSessionId;
+  threadStreaming = false;
+  if (typeof threadSend !== 'undefined' && threadSend) threadSend.disabled = false;
   activeSparkThread = { spark: spObj.spark, thought: spObj.thought || spObj.partial_text || '' };
   threadHistory = [];
   const drawer = document.getElementById('thread-drawer');
@@ -2280,16 +2353,21 @@ function openSparkThread(spObj) {
   document.getElementById('thread-input').focus();
 }
 document.getElementById('thread-close').addEventListener('click', () => {
+  if (threadAbort) { try { threadAbort.abort(); } catch (_) {} threadAbort = null; }
+  threadSessionId += 1;
+  threadStreaming = false;
+  threadSend.disabled = false;
   document.getElementById('thread-drawer').classList.remove('open');
 });
 function pollSparkForBubble(bubble, prevSeq) {
+  const baseSeq = Number(prevSeq || 0);
   let tries = 0;
   const iv = setInterval(async () => {
     tries += 1;
     try {
       const st = await fetch('/pantheon/status').then(r => r.json());
       const sp = st && st.last_completed_spark;
-      if (sp && Number(sp.seq || 0) > prevSeq) {
+      if (sp && Number(sp.seq || 0) > baseSeq) {
         lastSeenSparkSeq = Number(sp.seq);
         bubble.attachSpark(sp);
         clearInterval(iv);
@@ -2309,7 +2387,9 @@ threadForm.addEventListener('submit', async e => {
   if (threadStreaming) return;
   const rawText = threadInput.value.trim();
   if (!rawText || !activeSparkThread) return;
+  const myThreadSid = threadSessionId;
   threadStreaming = true;
+  threadAbort = new AbortController();
   const qNow = threadQuoteText;
   const text = qNow ? `> "${qNow}"\n\n${rawText}` : rawText;
   threadInput.value = '';
@@ -2317,7 +2397,7 @@ threadForm.addEventListener('submit', async e => {
   const msgs = document.getElementById('thread-messages');
   const uDiv = document.createElement('div');
   uDiv.className = 'msg user'; uDiv.style.maxWidth = '94%'; uDiv.style.fontSize = '12.5px';
-  uDiv.innerHTML = `<div class="role-row"><div class="role">G</div></div>`
+  uDiv.innerHTML = `<div class="role-row"><div class="role">You</div></div>`
     + (qNow ? `<div class="quoted-callout">❝ ${esc(qNow)}</div>` : '')
     + `<div>${esc(rawText)}</div>`;
   msgs.appendChild(uDiv);
@@ -2327,17 +2407,68 @@ threadForm.addEventListener('submit', async e => {
   const aDiv = document.createElement('div');
   aDiv.className = 'msg assistant'; aDiv.style.maxWidth = '96%'; aDiv.style.fontSize = '12.5px';
   aDiv.innerHTML = `<div class="role-row"><div class="role">Copper · Thread</div></div>`;
+  const aDet = document.createElement('details');
+  aDet.className = 'think'; aDet.style.display = 'none';
+  const aSum = document.createElement('summary'); aSum.textContent = 'Internal thought...';
+  const aTBody = document.createElement('div'); aTBody.style.marginTop = '6px';
+  aDet.appendChild(aSum); aDet.appendChild(aTBody); aDiv.appendChild(aDet);
   const aBody = document.createElement('div');
   aDiv.appendChild(aBody);
+  const aSrcs = document.createElement('div'); aSrcs.className = 'sources'; aDiv.appendChild(aSrcs);
+  const aTools = document.createElement('div'); aTools.className = 'tool-cards'; aDiv.appendChild(aTools);
   msgs.appendChild(aDiv);
   msgs.scrollTop = msgs.scrollHeight;
   const clearThreadWait = attachWaitPulse(aBody);
 
-  let fullReply = '';
+  let fullReply = '', fullReason = '';
+  const handleThreadBlock = part => {
+    for (const ln of part.split('\n')) {
+      const t = ln.trim();
+      if (!t.startsWith('data:')) continue;
+      const p = t.slice(5).trim();
+      if (p === '[DONE]') continue;
+      try {
+        const ev = JSON.parse(p);
+        if (ev.pantheon_meta && ev.pantheon_meta.web_sources) {
+          aSrcs.innerHTML = '';
+          (ev.pantheon_meta.web_sources || []).forEach(s => {
+            const rawU = String(s.url || '').trim();
+            const a = document.createElement('a');
+            a.href = /^https?:\/\//i.test(rawU) ? rawU : '#';
+            a.target = '_blank'; a.rel = 'noopener noreferrer';
+            a.textContent = '🌐 ' + (s.title || rawU);
+            aSrcs.appendChild(a);
+          });
+        }
+        if (ev.pantheon_meta && ev.pantheon_meta.tool_runs && ev.pantheon_meta.tool_runs.length) {
+          aTools.innerHTML = (ev.pantheon_meta.tool_runs || []).map(tr => {
+            const ok = tr.result && tr.result.ok;
+            return `<div class="tool-card"><div class="tc-head"><span>🔧 ${esc(tr.tool)}: ${esc(tr.arg || '')}</span><span class="${ok ? 'ok' : 'hot'}">${ok ? 'OK' : 'BLOCKED'}</span></div></div>`;
+          }).join('');
+          refreshTentacles();
+        }
+        const d = ev.choices && ev.choices[0] && ev.choices[0].delta;
+        if (d && d.reasoning_content) {
+          clearThreadWait();
+          fullReason += d.reasoning_content;
+          aDet.style.display = 'block';
+          aSum.textContent = `Internal thought (${fullReason.length} chars)`;
+          aTBody.textContent = fullReason;
+        }
+        if (d && d.content) {
+          clearThreadWait();
+          fullReply += d.content;
+          aBody.textContent = fullReply;
+          msgs.scrollTop = msgs.scrollHeight;
+        }
+      } catch (_) {}
+    }
+  };
   try {
     const res = await fetch('/v1/chat/completions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'copper', messages: threadHistory, spark_thread: activeSparkThread, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(true) })
+      signal: threadAbort.signal,
+      body: JSON.stringify({ model: 'copper', session_id: activeSparkSessionKey || ('spark_' + Date.now() + '_' + myThreadSid), messages: threadHistory, spark_thread: activeSparkThread, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(true) })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const reader = res.body.getReader();
@@ -2345,41 +2476,36 @@ threadForm.addEventListener('submit', async e => {
     let buf = '';
     while (true) {
       const { value, done } = await reader.read();
-      if (done) break;
+      if (done || myThreadSid !== threadSessionId) break;
       buf += decoder.decode(value, { stream: true });
       const parts = buf.split('\n\n');
       buf = parts.pop() || '';
-      for (const part of parts) {
-        for (const ln of part.split('\n')) {
-          const t = ln.trim();
-          if (!t.startsWith('data:')) continue;
-          const p = t.slice(5).trim();
-          if (p === '[DONE]') continue;
-          try {
-            const ev = JSON.parse(p);
-            const d = ev.choices && ev.choices[0] && ev.choices[0].delta;
-            if (d && (d.reasoning_content || d.content)) clearThreadWait();
-            if (d && d.content) { fullReply += d.content; aBody.textContent = fullReply; msgs.scrollTop = msgs.scrollHeight; }
-          } catch (_) {}
-        }
-      }
+      for (const part of parts) handleThreadBlock(part);
     }
+    if (buf.trim() && myThreadSid === threadSessionId) handleThreadBlock(buf);
     clearThreadWait();
-    if (!fullReply) {
-      if (threadHistory.length && threadHistory[threadHistory.length - 1].role === 'user') threadHistory.pop();
-      aBody.textContent = '(empty response)';
-    } else {
-      threadHistory.push({ role: 'assistant', content: fullReply });
+    if (myThreadSid === threadSessionId) {
+      if (!fullReply) {
+        if (threadHistory.length && threadHistory[threadHistory.length - 1].role === 'user') threadHistory.pop();
+        aBody.textContent = '(empty response)';
+      } else {
+        threadHistory.push({ role: 'assistant', content: fullReply });
+      }
     }
   } catch (err) {
     clearThreadWait();
-    if (threadHistory.length && threadHistory[threadHistory.length - 1].role === 'user') threadHistory.pop();
-    aBody.textContent = 'Error: ' + err.message;
+    if (myThreadSid === threadSessionId) {
+      if (threadHistory.length && threadHistory[threadHistory.length - 1].role === 'user') threadHistory.pop();
+      if (err.name !== 'AbortError') aBody.textContent = 'Error: ' + err.message;
+    }
   } finally {
     clearThreadWait();
-    threadStreaming = false;
-    threadSend.disabled = false;
-    threadInput.focus();
+    if (myThreadSid === threadSessionId) {
+      threadAbort = null;
+      threadStreaming = false;
+      threadSend.disabled = false;
+      threadInput.focus();
+    }
   }
 });
 
@@ -2470,10 +2596,15 @@ async function refreshStatus() {
       fetch('/pantheon/status').then(r => r.json()),
       fetch('/pantheon/curiosity').then(r => r.json()),
     ]);
+    if (st && st.resident) { window._pantheonResident = st.resident; }
+    if (lastSeenSparkSeq === null) {
+      lastSeenSparkSeq = Number((st.last_completed_spark && st.last_completed_spark.seq) || 0);
+    }
     if (st.lan_ip) {
       const camUrlEl = document.getElementById('lan-cam-url');
       const port = st.port || window.location.port || '11440';
-      const nextUrl = `http://${st.lan_ip}:${port}/cam`;
+      const tokQ = st.cam_token ? ('?t=' + encodeURIComponent(st.cam_token)) : '';
+      const nextUrl = `http://${st.lan_ip}:${port}/cam${tokQ}`;
       if (camUrlEl && camUrlEl.textContent !== nextUrl) camUrlEl.textContent = nextUrl;
     }
     setHtmlIfChanged(document.getElementById('status-body'), `
@@ -2614,8 +2745,8 @@ async function refreshObservatory() {
     const g = o.gpu || {};
     const pwrStr = (g.power_w !== null && g.power_w !== undefined) ? ` · ${g.power_w}W` : '';
     document.getElementById('vram-badge').textContent = g.vram_total_mib
-      ? `RTX 5090: ${g.vram_used_mib}/${g.vram_total_mib} MiB · ${g.temp_c}°C · ${g.gpu_util_pct}%${pwrStr}`
-      : ('RTX 5090: ' + (o.vram || '--'));
+      ? `GPU: ${g.vram_used_mib}/${g.vram_total_mib} MiB · ${g.temp_c}°C · ${g.gpu_util_pct}%${pwrStr}`
+      : ('GPU: ' + (o.vram || '--'));
     const bp = document.getElementById('brain-pill');
     const bs = o.brain_state || 'UNKNOWN';
     bp.textContent = 'BRAIN: ' + bs;
@@ -2623,9 +2754,33 @@ async function refreshObservatory() {
 
     const h = o.homeostasis || {};
     const act = h.sleep_action || 'SKIP_SLEEP';
-    const sleepLabel = act === 'CRYSTALLIZE_ENGRAM' ? 'SLEEP RECOMMENDED (Milestone!)' : act === 'BLEND_CORE' ? 'READY FOR GENTLE SLEEP' : 'RESTED (No Sleep Needed)';
-    const sleepCls = act === 'CRYSTALLIZE_ENGRAM' ? 'hot' : act === 'BLEND_CORE' ? 'warn' : 'ok';
+    const fuelAcc = Number(h.fuel_acceptable_items || 6);
+    const fuelRec = Number(h.fuel_recommended_items || 18);
+    const fuelFull = Number(h.fuel_full_items || 30);
+    const reasonItemsMatch = String(h.sleep_reason || '').match(/items=(\d+)/);
+    const fuelItems = (h.pending_selected_items !== undefined && h.pending_selected_items !== null)
+      ? Number(h.pending_selected_items)
+      : (reasonItemsMatch ? Number(reasonItemsMatch[1]) : Number(h.pending_chat_turns || 0));
+    const fuelPct = Math.min(100, Math.round((fuelItems / Math.max(1, fuelFull)) * 100));
+    const fuelOver = fuelItems >= fuelFull;
+    const fuelFillCls = fuelOver ? 'hot' : (fuelItems >= fuelRec ? 'hot' : (fuelItems >= fuelAcc ? 'warn' : 'ok'));
+    const fuelStateTxt = fuelOver
+      ? `FULL (${fuelItems}/${fuelFull}+) — Sleep before AI CORNER visit!`
+      : (fuelItems >= fuelRec ? `IDEAL (${fuelItems}/${fuelFull}) — Sweet spot to sleep`
+        : (fuelItems >= fuelAcc ? `ACCEPTABLE (${fuelItems}/${fuelFull}) — OK to sleep` : `FRESH (${fuelItems}/${fuelFull})`));
+
+    let sleepLabel = act === 'CRYSTALLIZE_ENGRAM' ? 'SLEEP RECOMMENDED (Milestone!)' : act === 'BLEND_CORE' ? 'READY FOR GENTLE SLEEP' : 'RESTED (No Sleep Needed)';
+    let sleepCls = act === 'CRYSTALLIZE_ENGRAM' ? 'hot' : act === 'BLEND_CORE' ? 'warn' : 'ok';
+    if (fuelOver && act !== 'SKIP_SLEEP') {
+      sleepLabel = act === 'CRYSTALLIZE_ENGRAM' ? 'SLEEP NECESSARY (Tank Full + Milestone!)' : 'SLEEP NECESSARY (Daily Tank Full!)';
+      sleepCls = 'hot';
+    }
     const salPct = Math.min(100, Math.round((h.salience_score || 0) * 100));
+    const salBlendPct = Math.round(Number(h.salience_blend_threshold || 0.28) * 100);
+    const salEngPct = Math.round(Number(h.salience_engram_threshold || 0.72) * 100);
+    const salFillCls = salPct >= salEngPct ? 'hot' : (salPct >= salBlendPct ? 'warn' : 'ok');
+    const accPct = Math.round((fuelAcc / fuelFull) * 100);
+    const recPct = Math.round((fuelRec / fuelFull) * 100);
     const growPct = Math.min(100, Math.round(((h.growth_engrams || 0) / Math.max(1, h.growth_threshold || 12)) * 100));
     setHtmlIfChanged(document.getElementById('sidebar-sleep-badge'), `Sleep Advisor: <span class="${sleepCls}">${sleepLabel}</span>`);
     setHtmlIfChanged(document.getElementById('obs-homeo'), `
@@ -2633,8 +2788,35 @@ async function refreshObservatory() {
         <div class="homeo-box">
           <div class="lbl">1. Nightly Sleep / LoRA Consolidation</div>
           <div class="val ${sleepCls}">${sleepLabel}</div>
-          <div class="bar"><div style="width:${salPct}%"></div></div>
-          <div style="font-size:11.5px;color:var(--muted);font-family:monospace;">Salience: <b>${esc(h.salience_score ?? 0)}</b> · Chat: <b>${esc(h.pending_chat_turns ?? 0)}</b> · Mem: <b>${esc(h.pending_memory_events ?? 0)}</b> · Sparks: <b>${esc(h.unshared_sparks ?? 0)}</b></div>
+          <div class="gauge-block">
+            <div class="gauge-head"><span>Daily Fuel Load (When to Sleep)</span><b class="${fuelFillCls}">${esc(fuelStateTxt)}</b></div>
+            <div class="gauge-track">
+              <div class="gauge-fill ${fuelFillCls}" style="width:${fuelPct}%"></div>
+              <div class="gauge-tick" style="left:${accPct}%" title="Acceptable to sleep (${fuelAcc} items)"></div>
+              <div class="gauge-tick major" style="left:${recPct}%" title="Ideal / Recommended (${fuelRec} items)"></div>
+            </div>
+            <div class="gauge-scale">
+              <span class="left">0</span>
+              <span style="left:${accPct}%">OK (${fuelAcc})</span>
+              <span style="left:${recPct}%">Ideal (${fuelRec})</span>
+              <span class="right">Full (${fuelFull}+)</span>
+            </div>
+          </div>
+          <div class="gauge-block">
+            <div class="gauge-head"><span>Salience Depth (Sleep Type)</span><b>${esc(h.salience_score ?? 0)} / 1.00</b></div>
+            <div class="gauge-track">
+              <div class="gauge-fill ${salFillCls}" style="width:${salPct}%"></div>
+              <div class="gauge-tick" style="left:${salBlendPct}%" title="Gentle Sleep threshold (0.28)"></div>
+              <div class="gauge-tick major" style="left:${salEngPct}%" title="Milestone Engram threshold (0.72)"></div>
+            </div>
+            <div class="gauge-scale">
+              <span class="left">Skip</span>
+              <span style="left:${salBlendPct}%">Gentle (0.28)</span>
+              <span style="left:${salEngPct}%">Engram (0.72)</span>
+              <span class="right">1.0</span>
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);font-family:monospace;margin-top:4px;">Chat: <b>${esc(h.pending_chat_turns ?? 0)}</b> · Mem: <b>${esc(h.pending_memory_events ?? 0)}</b> · Sparks: <b>${esc(h.unshared_sparks ?? 0)}</b></div>
           <div style="font-size:11.5px;color:#cbbab0;margin-top:4px;">${esc(h.sleep_reason || '')}</div>
         </div>
         <div class="homeo-box">
@@ -2743,16 +2925,44 @@ async function refreshObservatory() {
   } catch (e) {}
 }
 
-setInterval(refreshStatus, 3500);
+async function refreshReadyPill() {
+  try {
+    const r = await fetch('/pantheon/ready').then(x => x.json());
+    const bp = document.getElementById('brain-pill');
+    if (bp && r && r.brain_state) {
+      const bs = r.brain_state;
+      bp.textContent = 'BRAIN: ' + bs;
+      bp.style.color = bs === 'AWAKE' ? '#78c48b' : (bs.startsWith('RESTING') ? '#9a8b80' : '#ff9c63');
+    }
+  } catch (e) {}
+}
+
+setInterval(() => { if (!document.hidden) refreshStatus(); }, 3500);
 setInterval(() => {
-  refreshObservatory();
-  if (document.getElementById('view-obs').classList.contains('active')) refreshPlates();
+  if (document.hidden) return;
+  if (document.getElementById('view-obs').classList.contains('active')) {
+    refreshObservatory();
+    refreshPlates();
+  } else {
+    refreshReadyPill();
+  }
 }, 4000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    refreshStatus();
+    if (document.getElementById('view-obs').classList.contains('active')) {
+      refreshObservatory(); refreshPlates();
+    } else {
+      refreshReadyPill();
+    }
+  }
+});
 refreshStatus(); refreshObservatory(); refreshSessions(); refreshPlates();
 
 // Auto-receive live photos snapped from any phone at http://<lan_ip>:11440/cam
 let lastPhoneSnapSeq = null;
 setInterval(async () => {
+  if (document.hidden) return;
   try {
     const sn = await fetch('/pantheon/phone-snap').then(r => r.json());
     const seq = Number(sn && sn.seq ? sn.seq : 0);
@@ -2769,7 +2979,50 @@ setInterval(async () => {
   } catch (e) {}
 }, 1500);
 
-// Fullscreen, Exit, Wake, Sleep, and AI CORNER Visit Buttons
+// Floating Desktop Avatar Toggle + Fullscreen, Minimize, Exit, Wake, Sleep, and AI CORNER Visit Buttons
+const avatarToggleBtn = document.getElementById('btn-avatar-toggle');
+const _isLoopbackHost = (['127.0.0.1', 'localhost', '::1', '[::1]'].includes((location.hostname || '').toLowerCase()));
+function renderAvatarBtn(running) {
+  if (!avatarToggleBtn) return;
+  if (running) {
+    avatarToggleBtn.style.background = 'rgba(217,130,84,0.22)';
+    avatarToggleBtn.style.color = 'var(--copper)';
+    avatarToggleBtn.style.borderColor = 'rgba(217,130,84,0.65)';
+    avatarToggleBtn.textContent = '🧚 Avatar · ON';
+  } else {
+    avatarToggleBtn.style.background = 'var(--bg)';
+    avatarToggleBtn.style.color = 'var(--muted)';
+    avatarToggleBtn.style.borderColor = 'var(--border)';
+    avatarToggleBtn.textContent = '🧚 Avatar';
+  }
+}
+async function refreshAvatarStatus() {
+  if (!_isLoopbackHost || !avatarToggleBtn || avatarToggleBtn.disabled) return;
+  try {
+    const r = await fetch('/pantheon/avatar/status').then(x => x.json());
+    if (!avatarToggleBtn.disabled) renderAvatarBtn(!!(r && r.running));
+  } catch (_) {}
+}
+if (avatarToggleBtn) {
+  if (!_isLoopbackHost) {
+    avatarToggleBtn.style.display = 'none';
+  } else {
+    avatarToggleBtn.addEventListener('click', async () => {
+      avatarToggleBtn.disabled = true;
+      try {
+        const r = await fetch('/pantheon/avatar/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(x => x.json());
+        if (r && r.ok) renderAvatarBtn(!!r.running);
+        else alert('Avatar error: ' + ((r && r.error) || 'Failed to toggle'));
+      } catch (e) {
+        alert('Avatar toggle failed: ' + e.message);
+      } finally {
+        avatarToggleBtn.disabled = false;
+      }
+    });
+    refreshAvatarStatus();
+    setInterval(() => { if (!document.hidden) refreshAvatarStatus(); }, 4500);
+  }
+}
 document.getElementById('btn-fullscreen').addEventListener('click', () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
   else document.exitFullscreen().catch(() => {});
@@ -2778,11 +3031,11 @@ document.getElementById('btn-minimize').addEventListener('click', async () => {
   try { await fetch('/pantheon/minimize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) {}
 });
 document.getElementById('btn-exit-app').addEventListener('click', async () => {
-  if (!confirm('Close Copper Desktop and release RTX 5090 VRAM cleanly to 0 MiB?')) return;
+  if (!confirm('Close Copper Desktop and release GPU VRAM cleanly to 0 MiB?')) return;
   try { await fetch('/pantheon/shutdown', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (e) {}
   try { window.close(); } catch (e) {}
   setTimeout(() => {
-    document.body.innerHTML = '<div style="margin:auto;text-align:center;color:#d98254;font-family:system-ui,sans-serif;padding:40px;"><h2 style="margin-bottom:8px;">Copper Desktop Stopped</h2><p style="color:#9a8b80;">RTX 5090 VRAM released cleanly to 0 MiB. You may close this window.</p></div>';
+    document.body.innerHTML = '<div style="margin:auto;text-align:center;color:#d98254;font-family:system-ui,sans-serif;padding:40px;"><h2 style="margin-bottom:8px;">Copper Desktop Stopped</h2><p style="color:#9a8b80;">GPU VRAM released cleanly to 0 MiB. You may close this window.</p></div>';
   }, 450);
 });
 
@@ -2850,7 +3103,7 @@ document.getElementById('btn-wake-now').addEventListener('click', async () => {
 });
 document.getElementById('btn-sleep-now').addEventListener('click', async () => {
   const force = document.getElementById('force-sleep-chk').checked;
-  if (!confirm('Put Copper to sleep now? Stops live chat model to free RTX 5090 VRAM and runs Branch C sleep (~5 min).')) return;
+  if (!confirm('Put Copper to sleep now? Stops live chat model to free GPU VRAM and runs Branch C sleep (~5 min).')) return;
   setGpuTaskButtonsDisabled(true);
   try {
     const r = await fetch('/pantheon/sleep', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ force }) });
@@ -2867,7 +3120,7 @@ document.getElementById('btn-sleep-now').addEventListener('click', async () => {
   }
 });
 document.getElementById('btn-visit-now').addEventListener('click', async () => {
-  if (!confirm('Send Copper on an uncaged AI CORNER visit? Stops live chat model to free RTX 5090 VRAM while she explores Library, Music, Art & 3D Space.')) return;
+  if (!confirm('Send Copper on an uncaged AI CORNER visit? Stops live chat model to free GPU VRAM while she explores Library, Music, Art & 3D Space.')) return;
   setGpuTaskButtonsDisabled(true);
   try {
     const r = await fetch('/pantheon/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
@@ -3105,7 +3358,7 @@ form.addEventListener('submit', async e => {
     const res = await fetch('/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'copper', messages: history, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(false) })
+      body: JSON.stringify({ model: 'copper', session_id: sessionId, messages: history, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(false) })
     });
     if (!res.ok) {
       let errMsg = 'HTTP ' + res.status;
@@ -3126,12 +3379,24 @@ form.addEventListener('submit', async e => {
     }
     if (buf.trim()) processSseBlock(buf);
     clearMainWait();
-    if (!fullReply) bubble.content.textContent = '(empty response)';
-    history.push({ role: 'assistant', content: fullReply, reasoning: fullReason, sources: webSources, tool_runs: toolRuns });
-    saveCurrentSession();
-    refreshStatus();
-    pollSparkForBubble(bubble, lastSeenSparkSeq);
-    if (ttsEnabled && fullReply) speakText(fullReply);
+    // Strip heavy base64 input_audio from in-memory history after the turn so subsequent turns stay fast!
+    const lastHistIdx = history.length - 1;
+    if (lastHistIdx >= 0 && Array.isArray(history[lastHistIdx].content)) {
+      history[lastHistIdx] = {
+        ...history[lastHistIdx],
+        content: history[lastHistIdx].content.map(p => (p && p.type === 'input_audio') ? { type: 'text', text: '[🎵 Audio clip]' } : p),
+      };
+    }
+    if (!fullReply) {
+      if (history.length && history[history.length - 1].role === 'user') history.pop();
+      bubble.content.textContent = '(empty response)';
+    } else {
+      history.push({ role: 'assistant', content: fullReply, reasoning: fullReason, sources: webSources, tool_runs: toolRuns });
+      saveCurrentSession();
+      refreshStatus();
+      pollSparkForBubble(bubble, lastSeenSparkSeq);
+      if (ttsEnabled) speakText(fullReply);
+    }
   } catch (err) {
     clearMainWait();
     if (!fullReply && history.length && history[history.length - 1].role === 'user') {

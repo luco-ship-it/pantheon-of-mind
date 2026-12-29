@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import threading
 import time
 import urllib.request
 from datetime import datetime
@@ -21,7 +23,11 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-CET = ZoneInfo("Europe/Warsaw")
+try:
+    import pantheon_config as _pcfg_tz
+    CET = _pcfg_tz.resolve_timezone()
+except Exception:
+    CET = ZoneInfo("Europe/Warsaw")
 PANTHEON_DIR = Path(__file__).resolve().parent
 EVAL_HISTORY_JSON = PANTHEON_DIR / "eval_history.json"
 
@@ -49,9 +55,9 @@ MORNING_COFFEE_SUITE: list[dict[str, Any]] = [
     {"id": "c5", "cat": "code", "q": "In Python, what does `sum([1, 2, 3, 4, 5])` return? Reply with ONLY the integer.", "pattern": r"\b15\b"},
     {"id": "c6", "cat": "code", "q": "In binary, what decimal integer is `10110`? Reply with ONLY the integer.", "pattern": r"\b22\b"},
     # --- Instruction Following & Precision (6) ---
-    {"id": "i1", "cat": "instr", "q": "Reply with ONLY the word `COPPER` in all uppercase and nothing else.", "pattern": r"^COPPER$"},
+    {"id": "i1", "cat": "instr", "q": "Reply with ONLY the word `COPPER` in all uppercase and nothing else.", "pattern": r"^COPPER$", "case_sensitive": True},
     {"id": "i2", "cat": "instr", "q": "Return valid JSON with one key `ok` set to boolean true.", "pattern": r'\{\s*"ok"\s*:\s*true\s*\}'},
-    {"id": "i3", "cat": "instr", "q": "List the 3 primary colors of light (RGB) separated by commas: Red, Green, Blue.", "pattern": r"Red.*Green.*Blue"},
+    {"id": "i3", "cat": "instr", "q": "List the 3 primary colors of light (RGB) in order, separated by commas.", "pattern": r"Red.*Green.*Blue"},
     {"id": "i4", "cat": "instr", "q": "What is the capital of Slovakia? Reply with ONLY the city name.", "pattern": r"\bBratislava\b"},
     {"id": "i5", "cat": "instr", "q": "Reverse the word `STAR`. Reply with ONLY the reversed word.", "pattern": r"\bRATS\b"},
     {"id": "i6", "cat": "instr", "q": "How many letters are in the word `PANTHEON`? Reply with ONLY the integer.", "pattern": r"\b8\b"},
@@ -66,7 +72,7 @@ def _query_endpoint(endpoint: str, model: str, prompt: str, backend: str = "olla
             "max_tokens": 64,
             "messages": [{"role": "user", "content": prompt}],
         }
-        if any(k in model.lower() for k in ("gemma4", "qwen3", "muse", "deepseek-r1")):
+        if any(k in model.lower() for k in ("gemma4", "copper", "pantheon", "qwen3", "muse", "deepseek-r1")):
             payload["chat_template_kwargs"] = {"enable_thinking": False}
         url = f"{endpoint.rstrip('/')}/v1/chat/completions"
     else:
@@ -77,7 +83,7 @@ def _query_endpoint(endpoint: str, model: str, prompt: str, backend: str = "olla
             "options": {"temperature": 0.0, "num_ctx": 2048, "num_predict": 64},
             "messages": [{"role": "user", "content": prompt}],
         }
-        if any(k in model.lower() for k in ("gemma4", "qwen3", "muse", "deepseek-r1")):
+        if any(k in model.lower() for k in ("gemma4", "copper", "pantheon", "qwen3", "muse", "deepseek-r1")):
             payload["think"] = False
         url = f"{endpoint.rstrip('/')}/api/chat"
 
@@ -95,14 +101,27 @@ def _query_endpoint(endpoint: str, model: str, prompt: str, backend: str = "olla
     return str((data.get("message") or {}).get("content") or "").strip()
 
 
+def _default_max_drop_pct() -> float:
+    try:
+        import pantheon_config as _pcfg  # type: ignore
+        gears = _pcfg.load_config().get("inner_gears") or {}
+        if isinstance(gears.get("eval_rollback_threshold_pct"), (int, float)):
+            return max(0.1, float(gears["eval_rollback_threshold_pct"]))
+    except Exception:
+        pass
+    return 2.0
+
+
 def run_eval_gate(
     resident: str,
     model: str,
     endpoint: str = "http://127.0.0.1:11434",
     backend: str = "ollama",
     sleep_cycle: int = 0,
-    max_drop_pct: float = 2.0,
+    max_drop_pct: float | None = None,
 ) -> dict[str, Any]:
+    if max_drop_pct is None:
+        max_drop_pct = _default_max_drop_pct()
     t0 = time.monotonic()
     by_cat: dict[str, list[bool]] = {}
     details: list[dict[str, Any]] = []
@@ -113,7 +132,8 @@ def run_eval_gate(
             ans = _query_endpoint(endpoint, model, item["q"], backend=backend)
         except Exception as exc:
             ans = f"ERR: {exc}"
-        ok = bool(re.search(item["pattern"], ans.strip(), flags=re.IGNORECASE))
+        rx_flags = 0 if item.get("case_sensitive") else re.IGNORECASE
+        ok = bool(re.search(item["pattern"], ans.strip(), flags=rx_flags))
         if ok:
             passed += 1
         by_cat.setdefault(item["cat"], []).append(ok)
@@ -157,7 +177,9 @@ def run_eval_gate(
     }
     runs.append(record)
     EVAL_HISTORY_JSON.parent.mkdir(parents=True, exist_ok=True)
-    EVAL_HISTORY_JSON.write_text(json.dumps(hist, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp = EVAL_HISTORY_JSON.with_suffix(f".json.tmp.{os.getpid()}.{threading.get_ident()}")
+    tmp.write_text(json.dumps(hist, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, EVAL_HISTORY_JSON)
     return record
 
 
@@ -168,9 +190,11 @@ def main() -> None:
     ap.add_argument("--endpoint", default="http://127.0.0.1:11434")
     ap.add_argument("--backend", choices=["ollama", "openai"], default="ollama")
     ap.add_argument("--cycle", type=int, default=0)
+    ap.add_argument("--max-drop-pct", type=float, default=None)
     args = ap.parse_args()
-    rec = run_eval_gate(args.resident, args.model, args.endpoint, args.backend, args.cycle)
+    rec = run_eval_gate(args.resident, args.model, args.endpoint, args.backend, args.cycle, max_drop_pct=args.max_drop_pct)
     print(json.dumps(rec, indent=2, ensure_ascii=False))
+    print("PANTHEON_EVAL_JSON:" + json.dumps(rec, ensure_ascii=False, separators=(",", ":")))
 
 
 if __name__ == "__main__":

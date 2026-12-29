@@ -48,7 +48,14 @@ import deep_checkup_50  # noqa: E402
 import eval_gate  # noqa: E402
 
 CET = ZoneInfo("Europe/Warsaw")
-LLAMA_SERVER = PANTHEON_DIR / "bin" / "llama-server.exe"
+LLAMA_SERVER = Path(
+    os.environ.get("PANTHEON_LLAMA_SERVER")
+    or (str(PANTHEON_DIR / "bin" / "llama-server.exe") if (PANTHEON_DIR / "bin" / "llama-server.exe").is_file() else "")
+    or (str(PANTHEON_DIR / "bin" / "llama-server") if (PANTHEON_DIR / "bin" / "llama-server").is_file() else "")
+    or shutil.which("llama-server")
+    or shutil.which("llama-server.exe")
+    or str(PANTHEON_DIR / "bin" / ("llama-server.exe" if os.name == "nt" else "llama-server"))
+)
 GEMMA4_BLOB = Path(os.environ.get("PANTHEON_MODEL_GGUF", str(Path.home() / ".ollama" / "models" / "blobs" / "gemma-4-26B-A4B.gguf")))
 EARS_DIR = Path(__file__).resolve().parent
 STAGE4B_MMPROJ = EARS_DIR / "copper_vision_audio_mmproj_stage4b.gguf"

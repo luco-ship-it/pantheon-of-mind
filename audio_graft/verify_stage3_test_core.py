@@ -21,6 +21,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -35,13 +36,18 @@ from zoneinfo import ZoneInfo
 import numpy as np
 from PIL import Image, ImageDraw
 
-PANTHEON_DIR = Path(__file__).resolve().parent.parent
+_REPO_PANTHEON = Path(__file__).resolve().parent.parent / "pantheon"
+PANTHEON_DIR = _REPO_PANTHEON if _REPO_PANTHEON.is_dir() else Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PANTHEON_DIR))
 import deep_checkup_50  # noqa: E402
 import eval_gate  # noqa: E402
 
 CET = ZoneInfo("Europe/Warsaw")
-LLAMA_SERVER = PANTHEON_DIR / "bin" / "llama-server.exe"
+LLAMA_SERVER = Path(
+    os.environ.get("PANTHEON_LLAMA_SERVER")
+    or shutil.which("llama-server")
+    or str(PANTHEON_DIR / "bin" / ("llama-server.exe" if os.name == "nt" else "llama-server"))
+)
 GEMMA4_BLOB = Path(os.environ.get("PANTHEON_MODEL_GGUF", str(Path.home() / ".ollama" / "models" / "blobs" / "gemma-4-26B-A4B.gguf")))
 STAGE3_MMPROJ = Path(__file__).resolve().parent / "copper_vision_audio_mmproj_stage3.gguf"
 OUT_JSON = Path(__file__).resolve().parent / "stage3_test_core_results.json"

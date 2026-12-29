@@ -4,9 +4,9 @@ AI CORNER — Pantheon of Mind: Autonomous Branch C NREM Sleep Consolidator
 (`sleep_consolidator.py`)
 $0 Forever · Runs inside `_pantheon/.venv` (PyTorch cu128 + PEFT + bitsandbytes 4-bit QLoRA).
 
-Implements Commander G's Branch C Continual Learning Loop:
+Implements the human operator's Branch C Continual Learning Loop:
   1. Autonomous Salience Gate (`salience_scorer.py`):
-       - Boring/routine day (e.g. RareDx) -> `SKIP_SLEEP` (0 weight updates!).
+       - Boring/routine day (e.g. routine chores) -> `SKIP_SLEEP` (0 weight updates!).
        - Meaningful day -> `BLEND_CORE` (0.85 old Living Core + 0.15 today's delta).
        - Milestone day  -> `CRYSTALLIZE_ENGRAM` (freeze a permanent Engram in PantheonBank + blend Core).
   2. 70% Anchor Replay / 30% New Fuel mix (protects math, coding, logic & core identity).
@@ -25,7 +25,11 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-CET = ZoneInfo("Europe/Warsaw")
+try:
+    import pantheon_config as _pcfg_tz
+    CET = _pcfg_tz.resolve_timezone()
+except Exception:
+    CET = ZoneInfo("Europe/Warsaw")
 PANTHEON_DIR = Path(__file__).resolve().parent
 AI_CORNER_ROOT = PANTHEON_DIR.parent
 
@@ -34,32 +38,43 @@ import salience_scorer  # noqa: E402
 import semantic_router  # noqa: E402
 
 
+def _read_fuel_jsonl(path: Path) -> list[salience_scorer.FuelItem]:
+    out: list[salience_scorer.FuelItem] = []
+    if not path.is_file():
+        return out
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            rec = json.loads(line)
+            u = str(rec.get("user") or "").strip()
+            a = str(rec.get("assistant") or "").strip()
+            if u or a:
+                nll_raw = rec.get("mean_nll")
+                nll_val = float(nll_raw) if isinstance(nll_raw, (int, float)) else None
+                out.append(salience_scorer.FuelItem(
+                    source=str(rec.get("source") or "live_chat"),
+                    text=f"User: {u}\nAssistant: {a}",
+                    timestamp_cet=str(rec.get("timestamp_cet") or ""),
+                    mean_nll=nll_val,
+                    resident_marked_milestone=bool(rec.get("milestone")),
+                ))
+        except Exception:
+            continue
+    return out
+
+
 def _harvest_live_and_curiosity_fuel(
     bank: semantic_router.PantheonBank,
     last_sleep_cet: str = "",
 ) -> list[salience_scorer.FuelItem]:
-    """Harvest ONLY fresh post-sleep live chat turns (`daily_fuel.jsonl`) and explored Slot 1 sparks
-    (`curiosity_buffer.json`, strictly excluding `rem_seed` REM dreams per Layer 4E `0` weight updates!).
+    """Harvest ONLY fresh post-sleep live chat turns (`daily_fuel.jsonl` + any staged `.consuming.jsonl`)
+    and explored Slot 1 sparks (`curiosity_buffer.json`, strictly excluding `rem_seed` REM dreams per Layer 4E).
     """
     items: list[salience_scorer.FuelItem] = []
-    daily_file = bank.root / "daily_fuel.jsonl"
-    if daily_file.is_file():
-        for line in daily_file.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                rec = json.loads(line)
-                u = str(rec.get("user") or "").strip()
-                a = str(rec.get("assistant") or "").strip()
-                if u or a:
-                    items.append(salience_scorer.FuelItem(
-                        source=str(rec.get("source") or "live_chat"),
-                        text=f"User: {u}\nAssistant: {a}",
-                        timestamp_cet=str(rec.get("timestamp_cet") or ""),
-                    ))
-            except Exception:
-                continue
+    items.extend(_read_fuel_jsonl(bank.root / "daily_fuel.consuming.jsonl"))
+    items.extend(_read_fuel_jsonl(bank.root / "daily_fuel.jsonl"))
     if bank.curiosity_file.is_file():
         try:
             buf = json.loads(bank.curiosity_file.read_text(encoding="utf-8"))
@@ -82,18 +97,33 @@ def _harvest_live_and_curiosity_fuel(
             pass
     return items
 
-# Built-in compact diverse anchor replay examples (70% replay floor so reasoning/math/code never rot!)
+# Built-in compact diverse anchor replay examples (70% replay floor so reasoning/math/code never rot!).
+# Strictly disjoint from both `eval_gate.py` (24-Q) and `deep_checkup_50.py` (50-Q) — zero train-on-test overlap!
 ANCHOR_REPLAY_TEXTS: list[str] = [
-    "Q: What is 17 * 24?\nA: 17 * 20 = 340, 17 * 4 = 68, 340 + 68 = 408.",
-    "Q: Solve 3x - 7 = 20.\nA: 3x = 27, so x = 9.",
-    "Q: Write a Python function to check if a number is prime.\nA: def is_prime(n):\n    if n < 2: return False\n    for i in range(2, int(n**0.5)+1):\n        if n % i == 0: return False\n    return True",
-    "Q: What is the worst-case time complexity of binary search?\nA: O(log n), because the search interval halves at every step.",
-    "Q: All blorps are razzies and all razzies are lazzies. Are all blorps lazzies?\nA: YES, by transitivity of universal inclusion.",
-    "Q: A bat and a ball cost $1.10 total; the bat costs $1.00 more than the ball. Ball cost?\nA: 5 cents ($0.05 + $1.05 = $1.10).",
-    "Q: What is the capital of Slovakia?\nA: Bratislava.",
-    "Q: Explain why sleep consolidation uses replay.\nA: Interleaving old anchor knowledge with new episodic experiences prevents catastrophic forgetting while integrating new structure.",
-    "Q: In Python, what does `'abcdef'[1:4]` evaluate to?\nA: `'bcd'` (indices 1, 2, 3).",
-    "Q: What HTTP status code means Not Found?\nA: 404.",
+    "Q: What is 23 * 19?\nA: 23 * 20 = 460, minus 23 = 437.",
+    "Q: Solve 5x + 11 = 46.\nA: 5x = 35, so x = 7.",
+    "Q: What is the least common multiple of 12 and 18?\nA: 36, because 12 = 2^2 * 3 and 18 = 2 * 3^2, giving 2^2 * 3^2 = 36.",
+    "Q: Find the area of a trapezoid with parallel bases 8 and 14 and height 5.\nA: ((8 + 14) / 2) * 5 = 11 * 5 = 55.",
+    "Q: What is 6! (6 factorial)?\nA: 6 * 5 * 4 * 3 * 2 * 1 = 720.",
+    "Q: Express 0.375 as a simplified fraction.\nA: 375/1000 = 3/8.",
+    "Q: What is the contrapositive of the statement 'If P, then Q'?\nA: 'If not Q, then not P', which is logically equivalent to the original implication.",
+    "Q: State De Morgan's law for NOT (A AND B).\nA: (NOT A) OR (NOT B).",
+    "Q: A bag contains marbles of 4 different colors. What is the minimum number you must draw to guarantee two of the same color?\nA: 5 marbles, by the pigeonhole principle.",
+    "Q: If a > b and b > c, what must hold between a and c?\nA: a > c by transitivity of strict order.",
+    "Q: Write a Python function that checks whether a string is a palindrome ignoring case and spaces.\nA: def is_palindrome(s):\n    clean = ''.join(ch.lower() for ch in s if ch.isalnum())\n    return clean == clean[::-1]",
+    "Q: What is the worst-case time complexity of merge sort on n elements?\nA: O(n log n), because the array splits into log n levels and each level merges in O(n) time.",
+    "Q: What is the average-case lookup time complexity of a hash table?\nA: O(1) constant time under a well-distributed hash function.",
+    "Q: Contrast a FIFO queue with a LIFO stack.\nA: A queue removes the earliest inserted item first (first-in, first-out), whereas a stack removes the most recently inserted item first (last-in, first-out).",
+    "Q: What HTTP status code means Service Unavailable?\nA: 503.",
+    "Q: Name the three packets in a standard TCP connection handshake.\nA: SYN, SYN-ACK, and ACK.",
+    "Q: What does Atomicity mean in database ACID transactions?\nA: Either every operation in the transaction commits together or none takes effect on rollback.",
+    "Q: Convert the binary number 11001 to decimal.\nA: 16 + 8 + 1 = 25.",
+    "Q: How does photosynthesis store energy?\nA: Chloroplasts capture light energy to convert carbon dioxide and water into glucose and oxygen.",
+    "Q: What is the boiling point of pure water at standard sea-level atmospheric pressure (1 atm)?\nA: 100 degrees Celsius (212 degrees Fahrenheit).",
+    "Q: State Ohm's law relating voltage, current, and resistance.\nA: V = I * R.",
+    "Q: What is the capital city of Japan?\nA: Tokyo.",
+    "Q: Format the date March 9, 2025 in ISO 8601 format.\nA: 2025-03-09.",
+    "Q: Explain why sleep consolidation uses replay.\nA: Interleaving stable anchor knowledge with new episodic experiences prevents catastrophic forgetting while integrating new structure.",
 ]
 
 
@@ -115,40 +145,19 @@ def _ema_blend_safetensors(
     old_weight: float = 0.85,
     attn_only: bool = False,
 ) -> None:
-    """Blend two PEFT LoRA adapters: out = old_weight * old + (1 - old_weight) * new.
+    """Blend two PEFT LoRA adapters in exact delta-W space (thin-QR + rank-r SVD):
+        DeltaW_out = old_weight * DeltaW_old + (1 - old_weight) * DeltaW_new
+    Gauge-invariant across fresh random lora_A initializations (zero B_old @ A_new cross-term noise!).
     When `attn_only=True` (Split Tree), only `self_attn` (q/k/v/o) tensors enter `living_core`."""
-    from safetensors.torch import load_file, save_file  # type: ignore
-
-    out_dir.mkdir(parents=True, exist_ok=True)
-    # Copy metadata/config: keep old_dir's adapter_config.json when attn_only Split Tree is active
-    cfg_src = old_dir if (attn_only and (old_dir / "adapter_config.json").is_file()) else new_dir
-    for f in new_dir.iterdir():
-        if f.is_file() and f.name not in ("adapter_model.safetensors", "adapter_config.json"):
-            shutil.copy2(f, out_dir / f.name)
-    if (cfg_src / "adapter_config.json").is_file():
-        shutil.copy2(cfg_src / "adapter_config.json", out_dir / "adapter_config.json")
-
-    def _keep(key: str) -> bool:
-        if not attn_only:
-            return True
-        return any(p in key for p in (".q_proj.", ".k_proj.", ".v_proj.", ".o_proj."))
-
     old_st = old_dir / "adapter_model.safetensors"
-    new_st = new_dir / "adapter_model.safetensors"
-    t_new = {k: v for k, v in load_file(str(new_st)).items() if _keep(k)}
     if not old_st.is_file():
-        save_file(t_new, str(out_dir / "adapter_model.safetensors"))
+        export_lora_gguf.merge_lora_adapters_svd([(new_dir, 1.0)], out_dir, attn_only=attn_only)
         return
-
-    t_old = {k: v for k, v in load_file(str(old_st)).items() if _keep(k)}
-    blended = {}
-    new_w = 1.0 - old_weight
-    for k, v_new in t_new.items():
-        if k in t_old and t_old[k].shape == v_new.shape:
-            blended[k] = (t_old[k].float() * old_weight + v_new.float() * new_w).to(v_new.dtype)
-        else:
-            blended[k] = v_new
-    save_file(blended, str(out_dir / "adapter_model.safetensors"))
+    export_lora_gguf.merge_lora_adapters_svd(
+        [(old_dir, float(old_weight)), (new_dir, 1.0 - float(old_weight))],
+        out_dir,
+        attn_only=attn_only,
+    )
 
 
 def run_qlora_nrem(
@@ -267,13 +276,15 @@ def run_qlora_nrem(
 
     tok_ds = ds.map(_tok_fn, batched=True, remove_columns=["text"])
     out_delta_dir.mkdir(parents=True, exist_ok=True)
+    use_bf16 = bool(torch.cuda.is_available() and torch.cuda.is_bf16_supported())
     args = TrainingArguments(
         output_dir=str(out_delta_dir / "_tmp_train"),
         per_device_train_batch_size=1,
         gradient_accumulation_steps=2,
         max_steps=max_steps,
         learning_rate=lr,
-        bf16=True,
+        bf16=use_bf16,
+        fp16=(torch.cuda.is_available() and not use_bf16),
         optim="paged_adamw_8bit",
         logging_steps=max(1, max_steps // 4),
         save_strategy="no",
@@ -339,9 +350,25 @@ def run_sleep_cycle(
     engram_scope: str | None = None,
 ) -> dict[str, Any]:
     import os
+    cfg_engram_scope = "attn_mlp"
+    cfg_core_scope = "attn"
+    cfg_anchor_ratio = 0.70
+    try:
+        import pantheon_config as _pcfg  # type: ignore
+        _gears = _pcfg.load_config().get("inner_gears") or {}
+        if _gears.get("gear_1_split_tree_engram_scope"):
+            cfg_engram_scope = str(_gears["gear_1_split_tree_engram_scope"]).strip().lower()
+        if _gears.get("gear_1_living_core_scope"):
+            cfg_core_scope = str(_gears["gear_1_living_core_scope"]).strip().lower()
+        if isinstance(_gears.get("anchor_replay_ratio"), (int, float)):
+            cfg_anchor_ratio = max(0.10, min(0.95, float(_gears["anchor_replay_ratio"])))
+    except Exception:
+        pass
+    if cfg_core_scope not in ("attn", "attn_mlp"):
+        cfg_core_scope = "attn"
     eff_engram_scope = (
         engram_scope
-        or os.environ.get("PANTHEON_ENGRAM_SCOPE", "attn_mlp").strip().lower()
+        or os.environ.get("PANTHEON_ENGRAM_SCOPE", cfg_engram_scope).strip().lower()
     )
     if eff_engram_scope not in ("attn", "attn_mlp"):
         eff_engram_scope = "attn_mlp"
@@ -350,7 +377,7 @@ def run_sleep_cycle(
     last_sleep_cet = bank.get_last_sleep_cet()
     mem_fuel = salience_scorer.harvest_resident_memory_fuel(studio_dir, max_entries=6)
     if last_sleep_cet:
-        mem_fuel = [it for it in mem_fuel if not it.timestamp_cet or it.timestamp_cet > last_sleep_cet]
+        mem_fuel = [it for it in mem_fuel if it.timestamp_cet and it.timestamp_cet > last_sleep_cet]
     fuel = mem_fuel + _harvest_live_and_curiosity_fuel(bank, last_sleep_cet=last_sleep_cet)
     dec = salience_scorer.evaluate_day_salience(fuel)
 
@@ -363,7 +390,14 @@ def run_sleep_cycle(
         }
 
     selected = dec.selected_items or fuel
-    corpus = _build_training_corpus(selected, anchor_ratio=0.70)
+    corpus = _build_training_corpus(selected, anchor_ratio=cfg_anchor_ratio)
+    if not corpus:
+        return {
+            "resident": resident,
+            "action": "SKIP_SLEEP",
+            "salience_score": dec.salience_score,
+            "reason": "No pending fuel items available to consolidate (even with --force).",
+        }
     cycle_num = int(bank.data.get("sleep_cycles", 0)) + 1
     ts = datetime.now(CET).strftime("%Y%m%d_%H%M")
 
@@ -380,30 +414,46 @@ def run_sleep_cycle(
             "reason": dec.reason,
         }
 
+    # Atomically stage daily_fuel.jsonl -> daily_fuel.consuming.jsonl BEFORE training so
+    # new fuel arriving during sleep is never lost, and crashes never double-consume or drop fuel!
+    daily_file = bank.root / "daily_fuel.jsonl"
+    consuming_file = bank.root / "daily_fuel.consuming.jsonl"
+    if daily_file.is_file():
+        if consuming_file.is_file():
+            with open(consuming_file, "a", encoding="utf-8") as cf:
+                cf.write("\n" + daily_file.read_text(encoding="utf-8", errors="replace").strip() + "\n")
+            daily_file.unlink()
+        else:
+            os.replace(daily_file, consuming_file)
+
     # Split Tree (Option B): routine sleep trains gentle `attn`; milestone sleep trains
     # `attn_mlp` ONCE, blends ONLY `attn` into `living_core`, and crystallizes full `attn_mlp` into the Engram!
-    train_scope = eff_engram_scope if dec.action == "CRYSTALLIZE_ENGRAM" else "attn"
+    train_scope = eff_engram_scope if dec.action == "CRYSTALLIZE_ENGRAM" else cfg_core_scope
     delta_dir = bank.root / f"sleep_v{cycle_num:03d}_{ts}_delta"
     stats = run_qlora_nrem(base_model_id, corpus, delta_dir, max_steps=max_steps, lora_scope=train_scope)
     stats["train_scope"] = train_scope
-    stats["living_core_scope"] = "attn"
+    stats["living_core_scope"] = cfg_core_scope
 
-    # Branch C Step 1: Update Living Core LoRA via 0.85/0.15 EMA blend (ALWAYS gentle `attn`-only!)
+    # Branch C Step 1: Update Living Core LoRA via 0.85/0.15 delta-W SVD blend (default gentle `attn`-only!)
     core_dir = bank.root / "living_core_lora"
+    core_gguf = bank.root / "living_core.gguf"
     core_prev_backup = bank.root / f"living_core_backup_v{cycle_num - 1:03d}"
+    core_prev_gguf_backup = bank.root / f"living_core_backup_v{cycle_num - 1:03d}.gguf"
     if core_dir.is_dir():
         if core_prev_backup.exists():
             shutil.rmtree(core_prev_backup, ignore_errors=True)
         shutil.copytree(core_dir, core_prev_backup)
+    if core_gguf.is_file():
+        shutil.copy2(core_gguf, core_prev_gguf_backup)
     _ema_blend_safetensors(
         core_prev_backup if core_prev_backup.is_dir() else Path("__none__"),
         delta_dir,
         core_dir,
         old_weight=0.85,
-        attn_only=True,
+        attn_only=(cfg_core_scope == "attn"),
     )
-    core_gguf = bank.root / "living_core.gguf"
     export_lora_gguf.export_peft_to_gguf(core_dir, core_gguf, arch=arch)
+    prev_last_sleep_cet = str(bank.data.get("last_sleep_cet") or "")
     bank.data["living_core_lora"] = str(core_dir)
     bank.data["living_core_gguf"] = str(core_gguf)
     bank.data["sleep_cycles"] = cycle_num
@@ -424,19 +474,20 @@ def run_sleep_cycle(
             summary=summary,
             lora_path=str(engram_gguf),
             engram_id=f"engram_{e_idx:03d}",
+            peft_path=str(engram_dir),
         )
     else:
         bank.get_active_lora_paths(persist_ids=False)
         bank.save()
 
-    # Archive consumed daily_fuel.jsonl so tomorrow starts fresh
-    daily_file = bank.root / "daily_fuel.jsonl"
+    # Archive consumed daily_fuel.consuming.jsonl so tomorrow starts fresh (path recorded in ledger for rollback recovery!)
     chat_turns_count = 0
     spark_thread_turns_file = 0
     game_sessions_file = 0
-    if daily_file.is_file():
+    archived_fuel_path: Path | None = None
+    if consuming_file.is_file():
         try:
-            for ln in daily_file.read_text(encoding="utf-8").splitlines():
+            for ln in consuming_file.read_text(encoding="utf-8", errors="replace").splitlines():
                 ln = ln.strip()
                 if not ln:
                     continue
@@ -454,10 +505,11 @@ def run_sleep_cycle(
             chat_turns_count = 0
         arch_dir = bank.root / "fuel_archive"
         arch_dir.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(daily_file), str(arch_dir / f"daily_fuel_v{cycle_num:03d}_{ts}.jsonl"))
+        archived_fuel_path = arch_dir / f"daily_fuel_v{cycle_num:03d}_{ts}.jsonl"
+        shutil.move(str(consuming_file), str(archived_fuel_path))
 
     # Append structured provenance row to cycle_ledger.jsonl (locked-in longitudinal dataset!)
-    ai_corner_items = sum(1 for it in selected if it.source not in ("live_chat", "spark_thread", "game_session", "slot1_curiosity"))
+    ai_corner_items = sum(1 for it in selected if it.source not in ("live_chat", "avatar_chat", "spark_thread", "game_session", "slot1_curiosity"))
     spark_thread_items = spark_thread_turns_file or sum(1 for it in selected if it.source == "spark_thread")
     game_session_items = game_sessions_file or sum(1 for it in selected if it.source == "game_session")
     spark_items = sum(1 for it in selected if it.source == "slot1_curiosity")
@@ -487,6 +539,10 @@ def run_sleep_cycle(
         "train_loss": stats.get("train_loss"),
         "train_duration_s": stats.get("duration_s"),
         "engram_id": engram_rec["id"] if engram_rec else None,
+        "core_backup_dir": str(core_prev_backup) if core_prev_backup.is_dir() else None,
+        "core_gguf_backup": str(core_prev_gguf_backup) if core_prev_gguf_backup.is_file() else None,
+        "archived_fuel_file": str(archived_fuel_path) if (archived_fuel_path and archived_fuel_path.is_file()) else None,
+        "prev_last_sleep_cet": prev_last_sleep_cet,
         "eval_passed": None,
         "eval_total": 24,
         "eval_score_pct": None,
@@ -531,6 +587,7 @@ def main() -> None:
     args = ap.parse_args()
     res = run_sleep_cycle(args.resident, args.base_model, dry_run=args.dry_run, force_sleep=args.force, max_steps=args.max_steps, arch=args.arch, engram_scope=args.engram_scope)
     print(json.dumps(res, indent=2, ensure_ascii=False))
+    print("PANTHEON_SLEEP_JSON:" + json.dumps(res, ensure_ascii=False, separators=(",", ":")))
 
 
 if __name__ == "__main__":

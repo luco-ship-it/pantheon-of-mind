@@ -17,7 +17,9 @@ Tests Gears 1 & 2 apples-to-apples on the EXACT SAME lived Plutus fuel:
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -28,10 +30,15 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 CET = ZoneInfo("Europe/Warsaw")
-PANTHEON_DIR = Path(__file__).resolve().parent
+_REPO_PANTHEON = Path(__file__).resolve().parent.parent / "pantheon"
+PANTHEON_DIR = _REPO_PANTHEON if _REPO_PANTHEON.is_dir() else Path(__file__).resolve().parent
 AI_CORNER_ROOT = PANTHEON_DIR.parent
-LLAMA_SERVER = PANTHEON_DIR / "bin" / "llama-server.exe"
-VENV_PY = PANTHEON_DIR / ".venv" / "Scripts" / "python.exe"
+LLAMA_SERVER = Path(
+    os.environ.get("PANTHEON_LLAMA_SERVER")
+    or shutil.which("llama-server")
+    or str(PANTHEON_DIR / "bin" / ("llama-server.exe" if os.name == "nt" else "llama-server"))
+)
+VENV_PY = Path(sys.executable)
 BASE_HF = "unsloth/Meta-Llama-3.1-8B-Instruct-bnb-4bit"
 
 sys.path.insert(0, str(PANTHEON_DIR))

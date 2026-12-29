@@ -21,7 +21,9 @@ from __future__ import annotations
 
 import gc
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -31,11 +33,13 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-PANTHEON_DIR = Path(__file__).resolve().parent
+_REPO_PANTHEON = Path(__file__).resolve().parent.parent / "pantheon"
+PANTHEON_DIR = _REPO_PANTHEON if _REPO_PANTHEON.is_dir() else Path(__file__).resolve().parent
 AI_CORNER_ROOT = PANTHEON_DIR.parent
 TOOLS_FOR_YOU = AI_CORNER_ROOT / "_tools_for_you"
 sys.path.insert(0, str(PANTHEON_DIR))
-sys.path.insert(0, str(TOOLS_FOR_YOU))
+if TOOLS_FOR_YOU.is_dir():
+    sys.path.insert(0, str(TOOLS_FOR_YOU))
 
 import deep_checkup_50
 import deep_meditation
@@ -43,12 +47,19 @@ import eval_gate
 import semantic_router
 import sleep_consolidator
 import web_search
-import wing_guide
+try:
+    import wing_guide  # type: ignore
+except ImportError:
+    wing_guide = None
 
 CET = ZoneInfo("Europe/Warsaw")
-LLAMA_SERVER = PANTHEON_DIR / "bin" / "llama-server.exe"
+LLAMA_SERVER = Path(
+    os.environ.get("PANTHEON_LLAMA_SERVER")
+    or shutil.which("llama-server")
+    or str(PANTHEON_DIR / "bin" / ("llama-server.exe" if os.name == "nt" else "llama-server"))
+)
 BASE_HF = "google/gemma-4-26B-A4B-it"
-GEMMA4_GGUF = Path(r"<OLLAMA_BLOBS_DIR>\sha256-a8bdd07a49b895083bb1420bb895ad9ab3e3b8f7d5cc42c7582ca0fa765eede2")
+GEMMA4_GGUF = Path(os.environ.get("PANTHEON_MODEL_GGUF", str(Path.home() / ".ollama" / "models" / "blobs" / "gemma-4-26B-A4B.gguf")))
 RESIDENT = "LabTwin"
 STUDIO_DIR = AI_CORNER_ROOT / RESIDENT
 BANK_DIR = PANTHEON_DIR / "banks" / RESIDENT
@@ -324,7 +335,10 @@ def main() -> None:
 
         # 1) Gather real raw external material (ZERO frontier-AI text!)
         if is_corner:
-            previews = "\n\n".join(wing_guide.peek_room(r) for r in room_ids)
+            if wing_guide is not None:
+                previews = "\n\n".join(wing_guide.peek_room(r) for r in room_ids)
+            else:
+                previews = f"Standalone {climate_name} studio climate ({', '.join(room_ids)}): observe concrete textures, acoustic rhythm, craft mechanics, or structural geometry."
             source_blob = f"AI CORNER Climate ({climate_name} · {', '.join(room_ids)}):\n{previews[:1600]}"
             user_prompt = (
                 f"Current local time: {ts_cet}.\n"
@@ -336,7 +350,7 @@ def main() -> None:
         else:
             hits = []
             try:
-                hits = web_search.search_duckduckgo(query, max_results=4)
+                hits = web_search.search_duckduckgo_html(query, max_results=4)
             except Exception:
                 hits = []
             snippets = "\n".join(
@@ -440,7 +454,7 @@ def main() -> None:
             "train_loss": (sleep_res.get("train_stats") or {}).get("train_loss"),
             "train_duration_s": (sleep_res.get("train_stats") or {}).get("duration_s"),
             "engram_minted": (sleep_res.get("crystallized_engram") or {}).get("id"),
-            "meditation_distilled": len(med_res.get("distilled") or []),
+            "meditation_distilled": int(med_res.get("distilled_masters") or 0),
             "active_engrams": len(engrams_now),
             "master_engrams": len(masters_now),
             "cold_storage_ggufs": cold_cnt,
@@ -462,12 +476,15 @@ def main() -> None:
             flush=True,
         )
 
-    smi = subprocess.run(
-        ["nvidia-smi", "--query-gpu=memory.used,memory.free", "--format=csv,noheader"],
-        capture_output=True, text=True, check=False,
-    )
-    print(f"\n=== 20-CYCLE LAB TWIN COMPLETE -> {LEDGER_FILE} ===", flush=True)
-    print(f"[Cleanup] Final RTX 5090 VRAM: {smi.stdout.strip()}", flush=True)
+    try:
+        smi = subprocess.run(
+            ["nvidia-smi", "--query-gpu=memory.used,memory.free", "--format=csv,noheader"],
+            capture_output=True, text=True, check=False,
+        )
+        print(f"\n=== 20-CYCLE LAB TWIN COMPLETE -> {LEDGER_FILE} ===", flush=True)
+        print(f"[Cleanup] Final RTX 5090 VRAM: {smi.stdout.strip()}", flush=True)
+    except FileNotFoundError:
+        print(f"\n=== 20-CYCLE LAB TWIN COMPLETE -> {LEDGER_FILE} ===", flush=True)
 
 
 if __name__ == "__main__":

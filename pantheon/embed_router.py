@@ -13,7 +13,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -27,37 +29,59 @@ DEFAULT_MIN_MARGIN = 0.015
 _LOCK = threading.Lock()
 _TOKENIZER: Any = None
 _MODEL: Any = None
-_LOAD_FAILED = False
+_LAST_FAIL_TS: float = 0.0
+_RETRY_COOLDOWN_S: float = 120.0
 
 
 def is_enabled() -> bool:
-    return os.environ.get("PANTHEON_DISABLE_SEMANTIC_EMBED", "").strip().lower() not in ("1", "true", "yes")
+    env_dis = os.environ.get("PANTHEON_DISABLE_SEMANTIC_EMBED", "").strip().lower()
+    if env_dis in ("1", "true", "yes"):
+        return False
+    if env_dis in ("0", "false", "no"):
+        return True
+    try:
+        import pantheon_config  # type: ignore
+        gears = pantheon_config.load_config().get("inner_gears") or {}
+        if "gear_3_multilingual_semantic_router" in gears:
+            return bool(gears["gear_3_multilingual_semantic_router"])
+    except Exception:
+        pass
+    return True
 
 
 def _ensure_loaded() -> bool:
-    global _TOKENIZER, _MODEL, _LOAD_FAILED
-    if not is_enabled() or _LOAD_FAILED:
+    global _TOKENIZER, _MODEL, _LAST_FAIL_TS
+    if not is_enabled():
         return False
     if _MODEL is not None:
         return True
+    if _LAST_FAIL_TS and (time.monotonic() - _LAST_FAIL_TS) < _RETRY_COOLDOWN_S:
+        return False
     with _LOCK:
         if _MODEL is not None:
             return True
-        if _LOAD_FAILED:
+        if _LAST_FAIL_TS and (time.monotonic() - _LAST_FAIL_TS) < _RETRY_COOLDOWN_S:
             return False
         try:
             import torch
             from transformers import AutoModel, AutoTokenizer
 
-            tok = AutoTokenizer.from_pretrained(MODEL_ID)
-            mdl = AutoModel.from_pretrained(MODEL_ID)
+            # Try strict local cache first (0 network stall on offline machines), fallback to hub if missing
+            try:
+                tok = AutoTokenizer.from_pretrained(MODEL_ID, local_files_only=True)
+                mdl = AutoModel.from_pretrained(MODEL_ID, local_files_only=True)
+            except Exception:
+                tok = AutoTokenizer.from_pretrained(MODEL_ID)
+                mdl = AutoModel.from_pretrained(MODEL_ID)
             mdl.to("cpu")
             mdl.eval()
             _TOKENIZER = tok
             _MODEL = mdl
+            _LAST_FAIL_TS = 0.0
             return True
-        except Exception:
-            _LOAD_FAILED = True
+        except Exception as exc:
+            _LAST_FAIL_TS = time.monotonic()
+            print(f"[embed_router] Failed to load {MODEL_ID} (will retry in {int(_RETRY_COOLDOWN_S)}s): {exc}", file=sys.stderr, flush=True)
             return False
 
 
@@ -65,20 +89,22 @@ def _mean_pool_normalize(texts: list[str]) -> list[list[float]]:
     import torch
     import torch.nn.functional as F
 
-    enc = _TOKENIZER(
-        texts,
-        padding=True,
-        truncation=True,
-        max_length=256,
-        return_tensors="pt",
-    )
-    with torch.no_grad():
-        out = _MODEL(**enc)
-        mask = enc["attention_mask"].unsqueeze(-1).expand(out.last_hidden_state.size()).float()
-        summed = (out.last_hidden_state * mask).sum(dim=1)
-        counts = mask.sum(dim=1).clamp(min=1e-9)
-        emb = F.normalize(summed / counts, p=2, dim=1)
-    return emb.cpu().tolist()
+    # Serialize Rust fast-tokenizer borrow & CPU forward pass under _LOCK (prevents `RuntimeError: Already borrowed`)
+    with _LOCK:
+        enc = _TOKENIZER(
+            texts,
+            padding=True,
+            truncation=True,
+            max_length=256,
+            return_tensors="pt",
+        )
+        with torch.no_grad():
+            out = _MODEL(**enc)
+            mask = enc["attention_mask"].unsqueeze(-1).expand(out.last_hidden_state.size()).float()
+            summed = (out.last_hidden_state * mask).sum(dim=1)
+            counts = mask.sum(dim=1).clamp(min=1e-9)
+            emb = F.normalize(summed / counts, p=2, dim=1)
+        return emb.cpu().tolist()
 
 
 def embed_query(text: str) -> list[float] | None:
@@ -154,7 +180,10 @@ def score_engrams_semantic(
         for eid, bh, vec in zip(missing_ids, missing_hashes, new_vecs):
             vectors[eid] = {"hash": bh, "vec": [round(v, 5) for v in vec]}
         try:
-            cache_file.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+            with _LOCK:
+                tmp = cache_file.with_suffix(f".json.tmp.{os.getpid()}.{threading.get_ident()}")
+                tmp.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+                os.replace(tmp, cache_file)
         except Exception:
             pass
 

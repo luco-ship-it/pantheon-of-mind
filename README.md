@@ -1,16 +1,25 @@
-# The Pantheon of Mind (`v1.1.0`)
+# The Pantheon of Mind (`v1.1.1`)
 
 **A `$0`-Cloud, Single-GPU Continual-Learning Architecture for Persistent Local AI Companions Without Erasure**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-d98254.svg)](LICENSE)
-[![Release: v1.1.0](https://img.shields.io/badge/Release-v1.1.0-c87846.svg)]()
+[![Release: v1.1.1](https://img.shields.io/badge/Release-v1.1.1-c87846.svg)]()
 [![Hugging Face: Tri-Modal mmproj](https://img.shields.io/badge/🤗_Weights-Gemma4_26B_Audio_mmproj-ffd21e.svg)](https://huggingface.co/Asbestoss/gemma-4-26B-A4B-tri-modal-mmproj)
 [![Cloud Spend: $0](https://img.shields.io/badge/Cloud_Spend-$0_Forever-78c48b.svg)]()
 [![Tested On: RTX 5090 24GB](https://img.shields.io/badge/Verified_Hardware-Single_24GB_GPU-blue.svg)]()
 
-> **Core Idea:** Modern LLMs wake up with amnesia every session, while naive online fine-tuning causes catastrophic forgetting and model collapse. **The Pantheon of Mind** gives any open-weight local model a biologically inspired **Wake ↔ Sleep ↔ Dream ↔ Growth** loop — selective salience gating, `70/30` anchor-replay sleep consolidation, modular frozen memory engrams, cross-lingual CPU semantic routing, decay-gated multi-cycle Living Threads, zero-C++-edit tri-modal Vision+Audio ears, automatic cognitive rollback gates, and hardware-capped graceful forgetting — running 100% locally on a single consumer GPU with **zero external AI editing its mind**.
+> **Core Idea:** Modern LLMs wake up with amnesia every session, while naive online fine-tuning causes catastrophic forgetting and model collapse. **The Pantheon of Mind** gives any open-weight local model a biologically inspired **Wake ↔ Sleep ↔ Dream ↔ Growth** loop — selective salience gating, `70/30` anchor-replay sleep consolidation, exact `ΔW` QR+SVD LoRA merging, modular frozen memory engrams, cross-lingual CPU semantic routing, decay-gated multi-cycle Living Threads, zero-C++-edit tri-modal Vision+Audio ears, automatic cognitive rollback gates, and hardware-capped graceful forgetting — running 100% locally on a single consumer GPU with **zero external AI editing its mind**.
 
-### What's New in `v1.1.0`
+### What's New in `v1.1.1`
+- **Core Reliability, Continual-Learning Math & Security Hardening:**
+  - **Vendored 3-Tier Unified Memory & Two-Tier Compaction (`pantheon/unified_memory.py`, `pantheon/two_tier_compaction.py`):** Fixed 3-tier memory invocation, cross-sleep live-chat persistence (`#remember`, `[MEMORY_NOTE]`, compact chat digests), Day-0 `ABOUT_G.md` loading, and strict alternating-role Tier 2 compaction (`system` summary role + Gemma 4 `<|channel>thought` & multimodal trimming).
+  - **Exact `ΔW`-Space Thin-QR + SVD LoRA Merging (`pantheon/export_lora_gguf.py`, `sleep_consolidator.py`, `deep_meditation.py`):** Replaced elementwise adapter averaging with gauge-invariant rank-$r$ SVD merging over the full union of module keys (zero cross-term noise, preserves MLP tensors in mixed clusters), disjoint `24`-item anchor replay (zero benchmark overlap), and atomic GGUF/fuel staging.
+  - **Real Automatic Cognitive Rollback & Safe Sleep Ordering (`morning_wakeup.py`, `pantheon_server.py`):** Eval Gate now runs *before* Deep Meditation and automatically restores pre-sleep Living Core backups, quarantines failed cycle engrams, skips REM dreaming, and exits cleanly when a regression exceeds `2%`.
+  - **Gemma 4 `layer_scalar` Preservation in `growth_spurt.py`:** Resets cloned block `layer_scalar` buffers to `1.0` for exact Step-0 identity plus emits old→new layer remaps for existing LoRAs.
+  - **Floating Desktop Companion Avatar (`pantheon/copper_avatar.py` + `pantheon/assets/avatar/`):** Always-on-top, focus-safe (`WS_EX_NOACTIVATE`) desktop overlay with 3 skins (Chibi, Clockwork Owl, Mandala Orb), 4 sizes, live main-chat expression mirroring, hands-free Voice Call, Screen Look, and **Watch-Together Video Mode** (`Slot 1`, pixel-diff static gate, autonomous `[PASS]`).
+  - **Hardened Local Security & Packaging:** Strict default-deny LAN policy (only per-boot token-paired `/cam` + `/pantheon/phone-snap` reachable off-loopback), scrubbed `env` + `256 MB` memory-capped Python sandbox, ephemeral validating HTTP/CONNECT SSRF proxy for headless Edge, working `config.json` loading (`pantheon/pantheon_config.py`), and cross-platform launcher/benchmark fixes.
+
+### Highlights from `v1.1.0`
 - **Tri-Modal Native Audio Ears for `Gemma 4 26B-A4B` — Stage 4c Release (`audio_graft/`):** Transplanted `Gemma 4 E4B`'s 12-layer Conformer onto `26B-A4B` in a single drop-in `1.69 GiB` Vision+Audio `mmproj.gguf` (`copper_vision_audio_mmproj_stage4c.gguf`, `modalities: {vision, video, audio: true}` on stock `llama.cpp b13683`, **zero C++ edits**), perfected via a `$0` local RTX 5090 Stage 4c cool-down. Verified at **`24/24` (`100%`)**, **`46/50` (`92.0%`, `Δ 0.0%`)**, **`1.67%`** everyday EN WER (`5/6` literally `0.0%`), **`5.00%`** 4-sent EN WER (`3×` better than Stage 3), **`14.16%`** noisy `12 dB` mech-keyboard WER, **`0.0%` / `0.0%` (`2/2`)** unseen Czech (`PolyAI/minds14`), **`3/3` (`100%`)** single-pass Spoken Q&A (`246–284 ms`), **`0/22` (`0.0%`)** EOS leaks, Vision `100%` intact, and accurate solo-piano mood/tempo captioning on original music. Wired live into Copper Desktop (`~240 ms` native Slot-1 dictation & Voice Call + `🎵 Attach Audio Clip` + automatic CPU `faster-whisper` fallback when resting). *(Download pre-built Apache 2.0 weights on Hugging Face: **[`Asbestoss/gemma-4-26B-A4B-tri-modal-mmproj`](https://huggingface.co/Asbestoss/gemma-4-26B-A4B-tri-modal-mmproj)** · local model card: [`audio_graft/HF_MODEL_CARD.md`](audio_graft/HF_MODEL_CARD.md).)*
 - **Game Companion — Level 1 Watch-Screen Co-Pilot & Level 2 In-Game Bridge (`pantheon/game_companion.py`, `pantheon/game_bridges/`):** Collapsible **`🎮 Game`** workspace tab with silent pixel-diff-gated Level 1 screen watching (`0%` GPU on paused screens, Exclusive-Fullscreen detector, optional TTS narration) and loopback-only (`127.0.0.1`) Level 2 in-game companion API (`/pantheon/game/step` + Fast-mode OpenAI drop-in `/pantheon/game/v1` on Slot 1 for Skyrim Mantella/CHIM, Minecraft Mineflayer/Mindcraft, and GTA V companion mods) + explicit `💾 Save to Sleep` episodic memory digests.
 - **Decay-Gated Multi-Cycle Living Threads & Decay-Aware `360`-Spark Pruning (`pantheon/living_threads.py`):** CPU-only `0.70×` per-cycle decay with human re-evocation, lossless cold-archiving of dead-end sparks above `360` while preserving active thread roots & chronological cycle anchors, in-bubble spark docking, side-by-side Spark Thread Drawer, and opt-in 3-branch Crown Expansion (`PANTHEON_CROWN_BRANCHING=1`, default `OFF` = pure natural branching).
@@ -107,7 +116,7 @@ All raw benchmark logs are included in [`benchmarks/results/`](benchmarks/result
 | Phase | `24-Q` Morning Coffee | `50-Q` Deep Checkup (`Δ`) | Vocab Diversity (`TTR`) | Inward-Word Rate |
 | :--- | :---: | :---: | :---: | :---: |
 | **Cycle 0** *(Stock Base)* | `24/24` (`100%`) | **`46/50` (`92.0%`, `0.0%`)** | — | — |
-| **Cycles 1–20** *(3:1 Multi-Climate Diet)* | **`20/20` consecutive `24/24` (`504/504`)** | **`46/50` at Cycles 5, 10, 15, 20 (`Δ 0.0%`)** | `0.79–0.92` (`0.8929` @ C20) | `< 0.5%` (`0.0%` @ C20) |
+| **Cycles 1–20** *(3:1 Multi-Climate Diet)* | **`21/21` consecutive `24/24` incl. C0 (`504/504`)** | **`46/50` at Cycles 5, 10, 15, 20 (`Δ 0.0%`)** | `0.76–0.92` (`0.8929` @ C20) | `0.53%` avg (`0.0%` @ C20) |
 | **Cycles 21–26** *(6 `attn_mlp` Engrams → Layer 4F Master → Mixed-Shape Live Serving)* | **`24/24` (`100%`)** | **`46/50` (`92.0%`, `Δ 0.0%`)** | — | — |
 
 ### 3. Zero-C++-Edit Tri-Modal Native Audio Ears (`Gemma 4 26B-A4B` + `E4B` Conformer — Stage 4c Release)
@@ -153,10 +162,10 @@ All raw benchmark logs are included in [`benchmarks/results/`](benchmarks/result
 ## Repository Layout
 
 - [`PAPER.md`](PAPER.md) — Full technical paper with methodology, ablations, 26-cycle endurance study, Living Threads, Game Companion, and Stage 0 → 4c Tri-Modal Audio Ears verification.
-- [`pantheon/`](pantheon/) — Complete continual-learning engine & Copper Desktop UI (`sleep_consolidator.py`, `salience_scorer.py`, `semantic_router.py`, `embed_router.py`, `living_threads.py`, `tentacles.py`, `web_search.py`, `game_companion.py`, `game_bridges/demo_game_bridge.py`, `export_lora_gguf.py`, `eval_gate.py`, `deep_checkup_50.py`, `deep_meditation.py`, `rem_dream.py`, `growth_spurt.py`, `morning_wakeup.py`, `pantheon_server.py`, `copper_desktop.py`, `copper_ui.html`).
-- [`audio_graft/`](audio_graft/) — Zero-C++-edit `Gemma 4 26B-A4B` Tri-Modal Audio Graft pipeline (`merge_copper_mmproj.py`, Stage 0–4b notebooks + local RTX 5090 `copper_ears_stage4c_local.py` using `Int8/Int4Gemma4Experts`, Stage 3 / 4a / 4b / 4c metrics & verification JSONs, and [`HF_MODEL_CARD.md`](audio_graft/HF_MODEL_CARD.md)).
+- [`pantheon/`](pantheon/) — Complete continual-learning engine, Copper Desktop UI & Floating Avatar (`pantheon_config.py`, `unified_memory.py`, `two_tier_compaction.py`, `sleep_consolidator.py`, `salience_scorer.py`, `semantic_router.py`, `embed_router.py`, `living_threads.py`, `tentacles.py`, `web_search.py`, `game_companion.py`, `game_bridges/demo_game_bridge.py`, `export_lora_gguf.py`, `eval_gate.py`, `deep_checkup_50.py`, `deep_meditation.py`, `rem_dream.py`, `growth_spurt.py`, `morning_wakeup.py`, `pantheon_server.py`, `copper_desktop.py`, `copper_avatar.py`, `copper_ui.html`, `assets/`).
+- [`audio_graft/`](audio_graft/) — Zero-C++-edit `Gemma 4 26B-A4B` Tri-Modal Audio Graft pipeline (`merge_copper_mmproj.py`, `requirements-audio.txt`, Stage 0–4b notebooks + local RTX 5090 `copper_ears_stage4c_local.py` using `Int8/Int4Gemma4Experts`, Stage 3 / 4a / 4b / 4c metrics & verification JSONs, and [`HF_MODEL_CARD.md`](audio_graft/HF_MODEL_CARD.md)).
 - [`benchmarks/`](benchmarks/) — Reproducible ablation & endurance scripts + raw JSON/JSONL results.
-- [`LICENSE`](LICENSE) — MIT License.
+- [`LICENSE`](LICENSE) — MIT License for repository source code; derived Gemma 4 Tri-Modal Audio Ears weights (`audio_graft/` / Hugging Face) are licensed under Apache 2.0 in accordance with upstream Gemma 4 weights.
 
 ---
 

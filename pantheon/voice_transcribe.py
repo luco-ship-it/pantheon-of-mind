@@ -10,30 +10,61 @@ import json
 import subprocess
 import sys
 import tempfile
+import wave
 from pathlib import Path
 
-import imageio_ffmpeg
-from faster_whisper import WhisperModel
-
 DOMAIN_PROMPT = (
-    "Copper, Margot, G, Pantheon of Mind, AI CORNER, LoRA, QLoRA, GGUF, Engram, "
-    "Gemma 4, RTX 5090, SCAR 18, Slovakia, Bratislava, RareDx, Slot 0, Slot 1."
+    "Copper, Pantheon of Mind, AI CORNER, LoRA, QLoRA, GGUF, Engram, "
+    "Gemma 4, Slot 0, Slot 1."
 )
 
 
-def transcribe_file(audio_path: Path, model_size: str = "small") -> dict:
-    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
-        wav_path = Path(tf.name)
+def _is_16k_mono_pcm16_wav(path: Path) -> bool:
     try:
-        conv = subprocess.run(
-            [ffmpeg, "-y", "-i", str(audio_path), "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav_path)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if conv.returncode != 0 or not wav_path.is_file() or wav_path.stat().st_size < 100:
-            return {"ok": False, "error": f"ffmpeg decode failed: {conv.stderr[-200:]}"}
+        with wave.open(str(path), "rb") as wf:
+            return (
+                wf.getnchannels() == 1
+                and wf.getsampwidth() == 2
+                and wf.getframerate() == 16000
+                and wf.getcomptype() == "NONE"
+                and wf.getnframes() > 0
+            )
+    except Exception:
+        return False
+
+
+def transcribe_file(audio_path: Path, model_size: str = "small") -> dict:
+    try:
+        from faster_whisper import WhisperModel
+    except Exception as exc:
+        return {"ok": False, "error": f"faster-whisper not installed: {exc}"}
+
+    wav_path: Path | None = None
+    created_tmp = False
+    try:
+        if _is_16k_mono_pcm16_wav(audio_path):
+            wav_path = audio_path
+        else:
+            try:
+                import imageio_ffmpeg
+                ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+            except Exception as exc:
+                return {"ok": False, "error": f"imageio-ffmpeg unavailable for non-WAV decode: {exc}"}
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
+                wav_path = Path(tf.name)
+                created_tmp = True
+            conv = subprocess.run(
+                [ffmpeg, "-y", "-i", str(audio_path), "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav_path)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=25,
+                check=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            if conv.returncode != 0 or not wav_path.is_file() or wav_path.stat().st_size < 100:
+                return {"ok": False, "error": f"ffmpeg decode failed: {(conv.stderr or '')[-200:]}"}
 
         model = WhisperModel(model_size, device="cpu", compute_type="int8")
         segments, info = model.transcribe(
@@ -49,11 +80,16 @@ def transcribe_file(audio_path: Path, model_size: str = "small") -> dict:
             "language": getattr(info, "language", "auto"),
             "duration_s": round(float(getattr(info, "duration", 0.0)), 2),
         }
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "error": "Audio decode timed out (25s limit)."}
+    except Exception as exc:
+        return {"ok": False, "error": f"Transcription error: {exc}"}
     finally:
-        try:
-            wav_path.unlink(missing_ok=True)
-        except Exception:
-            pass
+        if created_tmp and wav_path is not None:
+            try:
+                wav_path.unlink(missing_ok=True)
+            except Exception:
+                pass
 
 
 def main() -> None:
@@ -63,7 +99,10 @@ def main() -> None:
         print(json.dumps({"ok": False, "error": "Missing audio path"}))
         return
     size = sys.argv[2] if len(sys.argv) > 2 else "small"
-    res = transcribe_file(Path(sys.argv[1]), model_size=size)
+    try:
+        res = transcribe_file(Path(sys.argv[1]), model_size=size)
+    except Exception as exc:
+        res = {"ok": False, "error": str(exc)}
     print(json.dumps(res, ensure_ascii=False))
 
 

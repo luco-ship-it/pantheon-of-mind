@@ -39,7 +39,7 @@ You have **three clean options** — pick whichever feels most comfortable:
    cd pantheon-of-mind
    git init
    git add .
-   git commit -m "Initial release: Pantheon of Mind v1.0 (Gemma 4 26B-A4B + 26-cycle endurance)"
+   git commit -m "Release Pantheon of Mind v1.1.1"
    git branch -M main
    git remote add origin https://github.com/<YOUR_HANDLE>/pantheon-of-mind.git
    git push -u origin main

@@ -20,10 +20,13 @@ from __future__ import annotations
 
 import concurrent.futures
 import html as html_mod
+import http.client
 import ipaddress
 import json
 import re
 import socket
+import ssl
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -34,29 +37,96 @@ from zoneinfo import ZoneInfo
 _MAX_RSS_BYTES = 512_000
 
 
+def _resolve_safe_public_ips_host(host: str, port: int) -> list[str]:
+    """Validate host & port (80/443 only) and return strictly global public IPs (blocks loopback/private/CGNAT)."""
+    h = (host or "").strip().lower().strip("[]")
+    if not h or h in ("localhost", "localhost.localdomain") or h.endswith(".local"):
+        return []
+    if int(port) not in (80, 443):
+        return []
+    try:
+        infos = socket.getaddrinfo(h, int(port), type=socket.SOCK_STREAM)
+    except Exception:
+        return []
+    if not infos:
+        return []
+    safe_ips: list[str] = []
+    for info in infos:
+        ip_str = info[4][0]
+        try:
+            ip_obj = ipaddress.ip_address(ip_str)
+            chk = ip_obj.ipv4_mapped if (isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None) else ip_obj
+            if (
+                not chk.is_global
+                or chk.is_private
+                or chk.is_loopback
+                or chk.is_link_local
+                or chk.is_multicast
+                or chk.is_reserved
+                or chk.is_unspecified
+            ):
+                return []
+            if ip_str not in safe_ips:
+                safe_ips.append(ip_str)
+        except ValueError:
+            return []
+    return safe_ips
+
+
 def _is_safe_public_url(url: str) -> bool:
-    """Block loopback, private, and link-local addresses (anti-SSRF)."""
+    """Block non-global addresses and non-(80,443) ports before connecting."""
     try:
         parsed = urllib.parse.urlparse((url or "").strip())
         if parsed.scheme not in ("http", "https"):
             return False
         host = (parsed.hostname or "").strip().lower()
-        if not host or host in ("localhost", "localhost.localdomain") or host.endswith(".local"):
-            return False
-        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
-        if not infos:
-            return False
-        for info in infos:
-            ip_obj = ipaddress.ip_address(info[4][0])
-            if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_multicast or ip_obj.is_reserved or ip_obj.is_unspecified:
-                return False
-        return True
+        port = int(parsed.port or (443 if parsed.scheme == "https" else 80))
+        return bool(_resolve_safe_public_ips_host(host, port))
     except Exception:
         return False
 
 
+class _PinnedHTTPConnection(http.client.HTTPConnection):
+    """Anti-DNS-rebinding HTTPConnection: resolves, validates is_global, and connects directly to pinned IP."""
+
+    def connect(self) -> None:
+        ips = _resolve_safe_public_ips_host(self.host, int(self.port or 80))
+        if not ips:
+            raise urllib.error.URLError(f"Blocked non-public or disallowed target: {self.host}:{self.port}")
+        self.sock = socket.create_connection((ips[0], int(self.port or 80)), self.timeout, self.source_address)
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """Anti-DNS-rebinding HTTPSConnection: connects directly to validated IP while preserving TLS SNI."""
+
+    def connect(self) -> None:
+        ips = _resolve_safe_public_ips_host(self.host, int(self.port or 443))
+        if not ips:
+            raise urllib.error.URLError(f"Blocked non-public or disallowed target: {self.host}:{self.port}")
+        raw_sock = socket.create_connection((ips[0], int(self.port or 443)), self.timeout, self.source_address)
+        ctx = self._context if getattr(self, "_context", None) is not None else ssl.create_default_context()
+        try:
+            self.sock = ctx.wrap_socket(raw_sock, server_hostname=self.host)
+        except Exception:
+            try:
+                raw_sock.close()
+            except Exception:
+                pass
+            raise
+
+
+class _SafePinnedHTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_PinnedHTTPConnection, req)
+
+
+class _SafePinnedHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_PinnedHTTPSConnection, req, context=self._context)
+
+
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Pre-redirect SSRF guard: rejects redirects to private/loopback IPs BEFORE connecting."""
+    """Pre-redirect SSRF guard: rejects redirects to private/loopback IPs or bad ports BEFORE connecting."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not _is_safe_public_url(newurl):
@@ -64,7 +134,12 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-_SAFE_OPENER = urllib.request.build_opener(_SafeRedirectHandler())
+_SAFE_OPENER = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}),
+    _SafeRedirectHandler(),
+    _SafePinnedHTTPHandler(),
+    _SafePinnedHTTPSHandler(),
+)
 
 
 def _parse_rss_safe(xml_bytes: bytes) -> ET.Element:
@@ -74,7 +149,11 @@ def _parse_rss_safe(xml_bytes: bytes) -> ET.Element:
         raise ValueError("Rejected XML with DOCTYPE/ENTITY")
     return ET.fromstring(xml_bytes)
 
-CET = ZoneInfo("Europe/Warsaw")
+try:
+    import pantheon_config as _pcfg_tz
+    CET = _pcfg_tz.resolve_timezone()
+except Exception:
+    CET = ZoneInfo("Europe/Warsaw")
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -237,6 +316,7 @@ def rewrite_query_with_llm(
         "id_slot": 1,
         "temperature": 0.0,
         "max_tokens": 24,
+        "reasoning_budget": 0,
         "chat_template_kwargs": {"enable_thinking": False},
         "messages": [
             {
@@ -326,7 +406,7 @@ def search_bing_news_rss(query: str, max_results: int = 5) -> list[dict[str, str
     q = urllib.parse.quote_plus(query.strip())
     url = f"https://www.bing.com/news/search?q={q}&format=rss&setlang=en&cc=US"
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
-    with urllib.request.urlopen(req, timeout=7) as resp:
+    with _SAFE_OPENER.open(req, timeout=7) as resp:
         xml_bytes = resp.read(_MAX_RSS_BYTES)
 
     root = _parse_rss_safe(xml_bytes)
@@ -358,7 +438,7 @@ def search_google_news_rss(query: str = "", max_results: int = 5) -> list[dict[s
         url = "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en"
 
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=7) as resp:
+    with _SAFE_OPENER.open(req, timeout=7) as resp:
         xml_bytes = resp.read(_MAX_RSS_BYTES)
 
     root = _parse_rss_safe(xml_bytes)
@@ -384,7 +464,7 @@ def search_bing_web_rss(query: str, max_results: int = 5) -> list[dict[str, str]
     q = urllib.parse.quote_plus(query.strip())
     url = f"https://www.bing.com/search?q={q}&format=rss&setlang=en&cc=US"
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
-    with urllib.request.urlopen(req, timeout=7) as resp:
+    with _SAFE_OPENER.open(req, timeout=7) as resp:
         xml_bytes = resp.read(_MAX_RSS_BYTES)
 
     root = _parse_rss_safe(xml_bytes)
@@ -413,8 +493,8 @@ def search_duckduckgo_html(query: str, max_results: int = 5) -> list[dict[str, s
         headers={"User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=7) as resp:
-        page = resp.read().decode("utf-8", errors="ignore")
+    with _SAFE_OPENER.open(req, timeout=7) as resp:
+        page = resp.read(_MAX_RSS_BYTES).decode("utf-8", errors="ignore")
 
     results: list[dict[str, str]] = []
     blocks = re.findall(
@@ -438,12 +518,16 @@ def search_duckduckgo_html(query: str, max_results: int = 5) -> list[dict[str, s
     return results
 
 
+# Backwards-compatible alias for older callers
+search_duckduckgo = search_duckduckgo_html
+
+
 def search_wikipedia_summary(query: str) -> list[dict[str, str]]:
     """Fast $0 Wikipedia search + rich lead summary API."""
     q = urllib.parse.quote_plus(query.strip())
     url = f"https://en.wikipedia.org/w/api.php?action=opensearch&search={q}&limit=2&namespace=0&format=json"
     req = urllib.request.Request(url, headers={"User-Agent": WIKI_UA})
-    with urllib.request.urlopen(req, timeout=6) as resp:
+    with _SAFE_OPENER.open(req, timeout=6) as resp:
         arr = json.loads(resp.read().decode("utf-8"))
     titles = arr[1] if len(arr) > 1 else []
     descs = arr[2] if len(arr) > 2 else []
@@ -459,7 +543,7 @@ def search_wikipedia_summary(query: str) -> list[dict[str, str]]:
                     f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}",
                     headers={"User-Agent": WIKI_UA},
                 )
-                with urllib.request.urlopen(s_req, timeout=5) as s_resp:
+                with _SAFE_OPENER.open(s_req, timeout=5) as s_resp:
                     s_data = json.loads(s_resp.read().decode("utf-8"))
                 ext = str(s_data.get("extract") or "").strip()
                 if ext:
@@ -592,18 +676,23 @@ def fetch_live_context(
 
     ts = datetime.now(CET).strftime("%Y-%m-%d %H:%M CET")
 
-    # Mode 1: Direct URL pasted in chat -> read the full webpage cleanly!
+    # Mode 1: Direct URL pasted in chat -> read the full webpage cleanly (or fall back to web search on skipped domains)!
     if kind == "url":
         body = fetch_article_text(query, max_chars=2400, timeout=7)
-        if not body:
+        if body:
+            src = [{"title": query[:140], "snippet": body[:280], "url": query, "date": "", "source": "direct_url"}]
+            ctx = (
+                f"[LIVE WEBPAGE CONTENT · {ts} · url={query}]\n"
+                f"{body}\n"
+                "[Summarize and discuss this webpage calmly and accurately based on its actual text.]"
+            )
+            return ctx, src
+        # Fallback: if URL was on a JS-walled/skipped domain (e.g. x.com/youtube.com) or unreadable, search around the user's text!
+        non_url_text = _URL_RE.sub(" ", user_text or "").strip()
+        fallback_q = non_url_text if len(non_url_text) >= 6 else re.sub(r"^https?://(?:www\.)?", "", query).replace("/", " ")[:90]
+        kind, query = "web", fallback_q.strip()
+        if not query:
             return "", []
-        src = [{"title": query[:140], "snippet": body[:280], "url": query, "date": "", "source": "direct_url"}]
-        ctx = (
-            f"[LIVE WEBPAGE CONTENT · {ts} · url={query}]\n"
-            f"{body}\n"
-            "[Summarize and discuss this webpage calmly and accurately based on its actual text.]"
-        )
-        return ctx, src
 
     # Mode 2: Rewrite conversational queries using Slot-1 LLM + conversation history
     raw_low = (user_text or "").strip().lower()

@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import shutil
 import sys
 import urllib.request
 from datetime import datetime
@@ -24,18 +26,59 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-CET = ZoneInfo("Europe/Warsaw")
+try:
+    import pantheon_config as _pcfg_tz
+    CET = _pcfg_tz.resolve_timezone()
+except Exception:
+    CET = ZoneInfo("Europe/Warsaw")
 PANTHEON_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(PANTHEON_DIR))
 import semantic_router  # noqa: E402
 
 
 def _has_repetition_loop(text: str, window: int = 24) -> bool:
-    """Simple anti-loop guard: flags if a 24-char chunk repeats 3+ times."""
-    if len(text) < window * 3:
-        return False
-    tail = text[-window:]
-    return text.count(tail) >= 3
+    """Rolling anti-loop guard: flags if any 24-char slice OR 6-word n-gram repeats 3+ times anywhere in text."""
+    s = (text or "").strip()
+    if len(s) >= window * 3:
+        # Check stepped 24-char windows across the entire text (catches mid-text loops, not just tail!)
+        seen_chunks: dict[str, int] = {}
+        step = max(4, window // 3)
+        for i in range(0, len(s) - window + 1, step):
+            chunk = s[i:i + window]
+            if len(set(chunk.strip())) < 4:
+                continue
+            if s.count(chunk) >= 3:
+                return True
+            seen_chunks[chunk] = seen_chunks.get(chunk, 0) + 1
+    words = re.findall(r"[a-zA-Z0-9áäčďéíĺľňóôŕšťúýžěščřžýáíéúů']+", s.lower())
+    if len(words) >= 18:
+        ngram_counts: dict[tuple[str, ...], int] = {}
+        for i in range(len(words) - 5):
+            ng = tuple(words[i:i + 6])
+            ngram_counts[ng] = ngram_counts.get(ng, 0) + 1
+            if ngram_counts[ng] >= 3:
+                return True
+    return False
+
+
+def _trim_loop_preserving_question(text: str) -> str:
+    """Trim repetition loops while keeping earlier clean sentences and preserving a morning question if present."""
+    question = ""
+    for line in reversed(text.splitlines()):
+        ln = line.strip()
+        if "?" in ln and not _has_repetition_loop(ln):
+            question = ln
+            break
+    cut = text[:320]
+    for sep in (".", "!", "?"):
+        idx = cut.rfind(sep)
+        if idx > 80:
+            cut = cut[:idx + 1]
+            break
+    cut = cut.strip()
+    if question and question not in cut:
+        return f"{cut}\n{question}".strip()
+    return cut
 
 
 def _build_rem_seed(bank: semantic_router.PantheonBank) -> str:
@@ -113,7 +156,7 @@ def run_rem_dream(
     dream_text = str((((data.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
     loop_guarded = _has_repetition_loop(dream_text)
     if loop_guarded:
-        dream_text = dream_text[:280].rsplit(".", 1)[0] + "."
+        dream_text = _trim_loop_preserving_question(dream_text)
 
     # Extract trailing question if present
     question = ""
@@ -136,11 +179,18 @@ def run_rem_dream(
     history: list[dict[str, Any]] = []
     if dreams_file.is_file():
         try:
-            history = json.loads(dreams_file.read_text(encoding="utf-8"))
+            loaded = json.loads(dreams_file.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                history = loaded
         except Exception:
+            bak = dreams_file.with_suffix(f".corrupt.{datetime.now(CET).strftime('%Y%m%d_%H%M%S')}.bak")
+            try:
+                shutil.copy2(dreams_file, bak)
+            except Exception:
+                pass
             history = []
     history.append(rec)
-    dreams_file.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
+    semantic_router._atomic_write_text(dreams_file, json.dumps(history, indent=2, ensure_ascii=False))
 
     if question:
         bank.park_curiosity_spark(question[:180], partial_text=dream_text[:300], status="rem_seed")

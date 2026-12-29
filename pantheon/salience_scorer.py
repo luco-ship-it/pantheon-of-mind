@@ -4,7 +4,7 @@ AI CORNER — Pantheon of Mind: Autonomous Salience Scorer (`salience_scorer.py`
 $0 Forever · Zero External AI Judging · Pure Intrinsic Signal + Resident Milestones.
 
 Reads a resident's recent daily interactions / AI CORNER sessions and decides:
-  1. `SKIP_SLEEP` (0 weight updates!) if the day was routine/repetitive (e.g. RareDx chores,
+  1. `SKIP_SLEEP` (0 weight updates!) if the day was routine/repetitive (e.g. repetitive chores,
      boilerplate loops, low novelty) — logged only as a quiet note in `MEMORY.md`.
   2. `BLEND_CORE` (Branch A: update Living Core LoRA `0.85 * old + 0.15 * today`) for genuine
      meaningful conversations, reflections, and daily growth.
@@ -27,14 +27,21 @@ from zoneinfo import ZoneInfo
 CET = ZoneInfo("Europe/Warsaw")
 
 ROUTINE_PATTERNS = re.compile(
-    r"\b(raredx|completed \d+m .* slice|rc=0|anti_loop_guard|thinking process:)\b",
+    r"\b(completed \d+m .* slice|rc=0|anti_loop_guard|thinking process:)\b",
     re.IGNORECASE,
 )
 
 MILESTONE_PATTERNS = re.compile(
-    r"(finished=true|composed original|python-canvas \(polished\)|shared 3d commons|lock engaged|personal note:|milestone|engram|crystallize)",
+    r"(finished=true|composed original|python-canvas \(polished\)|shared 3d commons|lock engaged|\[milestone\])",
     re.IGNORECASE,
 )
+
+EXPLICIT_MILESTONE_RE = re.compile(
+    r"(\[milestone\]|#milestone\b)",
+    re.IGNORECASE,
+)
+
+_TS_PREFIX_RE = re.compile(r"(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})")
 
 
 @dataclass
@@ -73,7 +80,7 @@ def score_fuel_item(item: FuelItem) -> float:
 
     score = 0.0
     # 1. Intrinsic token surprise (if captured from llama-server logprobs)
-    if item.mean_nll is not None and item.mean_nll > 0:
+    if item.mean_nll is not None and item.mean_nll >= 0.0:
         # Sweet spot: NLL 1.2..3.8 = rich novel fuel; >6.0 is likely gibberish/noise
         if item.mean_nll <= 5.5:
             score += min(0.45, max(0.0, (item.mean_nll - 0.6) / 6.0))
@@ -89,7 +96,7 @@ def score_fuel_item(item: FuelItem) -> float:
     # Skip keyword-regex milestone auto-trigger on `game_session` so quest/HUD words never falsely freeze a permanent LoRA
     if item.source != "game_session" and MILESTONE_PATTERNS.search(txt):
         score += 0.30
-    if item.source in ("human_chat", "live_chat", "spark_thread", "game_session", "book_chapter", "music_abc", "studio_art", "reflection", "white_space"):
+    if item.source in ("human_chat", "live_chat", "avatar_chat", "spark_thread", "game_session", "book_chapter", "music_abc", "studio_art", "reflection", "white_space"):
         score += 0.18
 
     # 3. Resident's own explicit milestone flag
@@ -164,21 +171,33 @@ def evaluate_day_salience(
 
 
 def harvest_resident_memory_fuel(studio_dir: Path, max_entries: int = 4) -> list[FuelItem]:
-    """Harvest the most recent non-routine sections from a resident's MEMORY.md as candidate fuel."""
+    """Harvest the most recent non-routine episode sections from a resident's MEMORY.md as candidate fuel."""
     mem = studio_dir / "MEMORY.md"
     if not mem.is_file():
         return []
     raw = mem.read_text(encoding="utf-8", errors="replace")
     sections = re.split(r"(?m)^##\s+", raw)[1:]
+    # Strictly exclude persistent `## Core Summary` headers so they are never misread as fresh daily episodes!
+    episode_sections = [
+        sec for sec in sections
+        if sec.strip() and not sec.strip().splitlines()[0].strip().lower().startswith("core summary")
+    ]
     items: list[FuelItem] = []
-    for sec in sections[-max_entries:]:
+    for sec in episode_sections[-max_entries:]:
         lines = sec.strip().splitlines()
-        ts = lines[0].strip() if lines else ""
+        heading = lines[0].strip() if lines else ""
         body = "\n".join(lines[1:]).strip()
         if not body:
             continue
-        is_milestone = bool(MILESTONE_PATTERNS.search(body))
-        items.append(FuelItem(source="reflection", text=body, timestamp_cet=ts, resident_marked_milestone=False if ROUTINE_PATTERNS.search(ts) else is_milestone))
+        m_ts = _TS_PREFIX_RE.search(heading)
+        ts_norm = f"{m_ts.group(1)} CET" if m_ts else ""
+        is_explicit_milestone = bool(EXPLICIT_MILESTONE_RE.search(body))
+        items.append(FuelItem(
+            source="reflection",
+            text=body,
+            timestamp_cet=ts_norm,
+            resident_marked_milestone=False if ROUTINE_PATTERNS.search(heading) else is_explicit_milestone,
+        ))
     return items
 
 

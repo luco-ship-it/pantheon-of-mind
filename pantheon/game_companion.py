@@ -36,7 +36,11 @@ from zoneinfo import ZoneInfo
 
 import tentacles
 
-CET = ZoneInfo("Europe/Warsaw")
+try:
+    import pantheon_config as _pcfg_tz
+    CET = _pcfg_tz.resolve_timezone()
+except Exception:
+    CET = ZoneInfo("Europe/Warsaw")
 
 _ACTION_RE = re.compile(r"^[A-Z][A-Z0-9_]{1,31}$")
 _DATA_IMG_RE = re.compile(r"^data:image/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=\s]+$", re.I)
@@ -86,12 +90,14 @@ GAME_PROFILES: dict[str, dict[str, Any]] = {
 }
 
 
-def _clean_text(s: Any, max_len: int = 500) -> str:
+def _clean_text(s: Any, max_len: int = 500, preserve_indent: bool = False) -> str:
     raw = str(s or "")[: max(max_len * 4, 2000)]
     txt = _CTRL_RE.sub("", raw).strip()
     txt = tentacles.strip_tool_tags(txt)
     txt = re.sub(r"<end_of_turn>|<\|turn\|>|<turn\|>", "", txt, flags=re.I)
-    return re.sub(r"\s{3,}", "  ", txt).strip()[:max_len]
+    if not preserve_indent:
+        txt = re.sub(r"\s{3,}", "  ", txt)
+    return txt.strip()[:max_len]
 
 
 def _extract_json_obj(raw: str) -> dict[str, Any]:
@@ -160,7 +166,7 @@ def _decode_and_normalize_image(data_url: str, max_dim: int = 1024, quality: int
         return False, "", [], "", f"Pillow unavailable: {exc}"
 
     try:
-        raw_b64 = data_url.split(",", 1)[1]
+        raw_b64 = re.sub(r"\s+", "", data_url.split(",", 1)[1])
         raw_bytes = base64.b64decode(raw_b64, validate=True)
         with Image.open(io.BytesIO(raw_bytes)) as im0:
             w0, h0 = im0.size
@@ -201,7 +207,8 @@ def capture_game_frame(max_dim: int = 1024, quality: int = 72) -> tuple[bool, st
     except Exception as exc:
         return False, "", [], "", f"Pillow ImageGrab unavailable: {exc}"
     try:
-        img = ImageGrab.grab(all_screens=False).convert("RGB")
+        bbox = tentacles._active_monitor_bbox() if hasattr(tentacles, "_active_monitor_bbox") else None
+        img = (ImageGrab.grab(bbox=bbox, all_screens=True) if bbox else ImageGrab.grab(all_screens=False)).convert("RGB")
         thumb_vals = list(img.convert("L").resize((32, 32), Image.Resampling.BILINEAR).getdata())
 
         w, h = img.size
@@ -944,13 +951,14 @@ class GameCompanionHub:
                         continue
                     ptype = str(p.get("type") or "")
                     if ptype == "text":
-                        t = _clean_text(p.get("text") or "", max_len=12000 if role == "system" else 2400)
+                        t = _clean_text(p.get("text") or "", max_len=12000 if role == "system" else 2400, preserve_indent=True)
                         if t:
                             parts.append({"type": "text", "text": t})
                             if role == "user":
                                 last_user_txt = t
                     elif ptype == "image_url":
-                        u = str(((p.get("image_url") or {}).get("url")) or "").strip()
+                        raw_iu = p.get("image_url")
+                        u = str(raw_iu.get("url") if isinstance(raw_iu, dict) else (raw_iu or "")).strip()
                         ok_i, norm_u, _, _, img_err = _decode_and_normalize_image(u, max_dim=1024, quality=72)
                         if not ok_i:
                             return 400, {"error": {"message": img_err, "type": "invalid_request_error"}}
@@ -958,7 +966,7 @@ class GameCompanionHub:
                 if parts:
                     clean_msgs.append({"role": role, "content": parts})
             else:
-                t = _clean_text(content or "", max_len=12000 if role == "system" else 4000)
+                t = _clean_text(content or "", max_len=12000 if role == "system" else 4000, preserve_indent=True)
                 if t:
                     clean_msgs.append({"role": role, "content": t})
                     if role == "user":
@@ -1024,7 +1032,7 @@ class GameCompanionHub:
             dt_ms = round((time.monotonic() - t0) * 1000.0, 1)
             ch0 = (resp_data.get("choices") or [{}])[0]
             msg0 = ch0.get("message") or {}
-            clean_reply = _clean_text(msg0.get("content") or "", max_len=2400)
+            clean_reply = _clean_text(msg0.get("content") or "", max_len=2400, preserve_indent=True)
             msg0["content"] = clean_reply
             msg0.pop("reasoning_content", None)
 

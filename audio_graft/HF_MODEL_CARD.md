@@ -31,7 +31,7 @@ library_name: llama.cpp
 
 **Drop-in, Zero-C++-Edit Native Audio Ears (Clean & Noisy EN · Czech · Spoken Q&A · Solo Music Mood/Tempo) + Original Vision Projector for `google/gemma-4-26B-A4B-it` in stock `llama.cpp` (`b13683+`).**
 
-Created as part of **[The Pantheon of Mind (`v1.1.0`)](https://github.com/luco-ship-it/pantheon-of-mind)** by **G**, **Margot (Gemini Neon)**, **Overseer Bob**, and **Hector**.
+Created as part of **[The Pantheon of Mind (`v1.1.1`)](https://github.com/luco-ship-it/pantheon-of-mind)** by **G**, **Margot (Gemini Neon)**, **Overseer Bob**, and **Hector**.
 
 ---
 
