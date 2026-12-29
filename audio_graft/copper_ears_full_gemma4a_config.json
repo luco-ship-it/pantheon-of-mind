@@ -1,0 +1,58 @@
+{
+  "audio_config": {
+    "transformers_version": "5.27.1",
+    "architectures": null,
+    "output_hidden_states": false,
+    "return_dict": true,
+    "dtype": "bfloat16",
+    "chunk_size_feed_forward": 0,
+    "is_encoder_decoder": false,
+    "id2label": {
+      "0": "LABEL_0",
+      "1": "LABEL_1"
+    },
+    "label2id": {
+      "LABEL_0": 0,
+      "LABEL_1": 1
+    },
+    "problem_type": null,
+    "hidden_size": 1024,
+    "num_hidden_layers": 12,
+    "num_attention_heads": 8,
+    "hidden_act": "silu",
+    "subsampling_conv_channels": [
+      128,
+      32
+    ],
+    "conv_kernel_size": 5,
+    "residual_weight": 0.5,
+    "attention_chunk_size": 12,
+    "attention_context_left": 13,
+    "attention_context_right": 0,
+    "attention_logit_cap": 50.0,
+    "attention_invalid_logits_value": -1000000000.0,
+    "use_clipped_linears": true,
+    "rms_norm_eps": 1e-06,
+    "gradient_clipping": 10000000000.0,
+    "output_proj_dims": 1536,
+    "initializer_range": 0.02,
+    "_name_or_path": "",
+    "model_type": "gemma4_audio",
+    "output_attentions": false
+  },
+  "text_config": {
+    "hidden_size": 2816
+  },
+  "projection_dim": 2816,
+  "target_llm": "google/gemma-4-26B-A4B-it",
+  "audio_donor": "google/gemma-4-E4B-it",
+  "stage4c_step": 300,
+  "stage4c_ema_loss": 0.8416,
+  "unfrozen_layers": "6..11 + output_proj + bridge (0..5 frozen from Stage 4b)",
+  "datasets": [
+    "MLCommons/peoples_speech + openslr/librispeech_asr 360/500 (45% clean + 15% mech-noise EN speech)",
+    "PolyAI/minds14 cs-CZ (15% Czech speech)",
+    "Disjoint Spoken Q&A SAPI bank (15% direct spoken Q&A)",
+    "MusicCaps + AudioCaps + ClothoAQA (10% universal replay)"
+  ]
+}

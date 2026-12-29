@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
+import threading
 import urllib.request
 from datetime import datetime
 from pathlib import Path
@@ -20,6 +22,15 @@ from zoneinfo import ZoneInfo
 CET = ZoneInfo("Europe/Warsaw")
 PANTHEON_DIR = Path(__file__).resolve().parent
 BANKS_DIR = PANTHEON_DIR / "banks"
+_CURIOSITY_LOCK = threading.Lock()
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    """Crash-safe atomic UTF-8 file write (`tmp -> os.replace`)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}.{threading.get_ident()}")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def _tokenize(text: str) -> list[str]:
@@ -56,7 +67,69 @@ class PantheonBank:
 
     def save(self) -> None:
         self.data["updated_cet"] = datetime.now(CET).strftime("%Y-%m-%d %H:%M CET")
-        self.bank_file.write_text(json.dumps(self.data, indent=2, ensure_ascii=False), encoding="utf-8")
+        _atomic_write_text(self.bank_file, json.dumps(self.data, indent=2, ensure_ascii=False))
+
+    def get_last_sleep_cet(self) -> str:
+        """Return the true last sleep timestamp (never overwritten by route_query())."""
+        explicit = str(self.data.get("last_sleep_cet") or "").strip()
+        if explicit:
+            return explicit
+        ledger = self.root / "cycle_ledger.jsonl"
+        if ledger.is_file():
+            try:
+                lines = [ln.strip() for ln in ledger.read_text(encoding="utf-8").splitlines() if ln.strip()]
+                if lines:
+                    ts = str(json.loads(lines[-1]).get("timestamp_cet") or "").strip()
+                    if ts:
+                        return ts
+            except Exception:
+                pass
+        return ""
+
+    def next_engram_index(self) -> int:
+        """Compute monotonically increasing engram index across active bank, root dir, and cold_storage/."""
+        max_idx = 0
+        for eg in self.data.get("engrams") or []:
+            for cand in [str(eg.get("id") or "")] + [str(x) for x in (eg.get("distilled_from") or [])]:
+                m = re.match(r"engram_(\d+)", cand)
+                if m:
+                    max_idx = max(max_idx, int(m.group(1)))
+        for d in (self.root, self.root / "cold_storage"):
+            if d.is_dir():
+                for p in d.iterdir():
+                    m = re.match(r"engram_(\d+)", p.name)
+                    if m:
+                        max_idx = max(max_idx, int(m.group(1)))
+        return max_idx + 1
+
+    def get_active_lora_paths(self, persist_ids: bool = True) -> list[str]:
+        """Return exact ordered `--lora` list: [living_core.gguf (ID 0), active engrams/masters (IDs 1..N)].
+        Synchronizes `adapter_id` in lockstep with `engram_bank.json` so llama-server and router never drift!
+        """
+        paths: list[str] = []
+        core = Path(str(self.data.get("living_core_gguf") or (self.root / "living_core.gguf")))
+        if not core.is_file():
+            core = self.root / "living_core.gguf"
+        if core.is_file():
+            paths.append(str(core))
+
+        changed = False
+        next_id = 1 if paths else 0
+        for eg in self.data.get("engrams") or []:
+            lp = Path(str(eg.get("lora_path") or ""))
+            if lp.is_file():
+                if eg.get("adapter_id") != next_id:
+                    eg["adapter_id"] = next_id
+                    changed = True
+                paths.append(str(lp))
+                next_id += 1
+            else:
+                if eg.get("adapter_id") != 0:
+                    eg["adapter_id"] = 0
+                    changed = True
+        if changed and persist_ids:
+            self.save()
+        return paths
 
     def register_engram(
         self,
@@ -65,10 +138,12 @@ class PantheonBank:
         summary: str,
         lora_path: str,
         adapter_id: int | None = None,
+        engram_id: str | None = None,
     ) -> dict[str, Any]:
         engrams: list[dict[str, Any]] = self.data.setdefault("engrams", [])
+        eid = engram_id or f"engram_{self.next_engram_index():03d}"
         rec = {
-            "id": f"engram_{len(engrams) + 1:03d}",
+            "id": eid,
             "adapter_id": adapter_id if adapter_id is not None else len(engrams) + 1,
             "title": title,
             "created_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
@@ -78,6 +153,7 @@ class PantheonBank:
             "trigger_count": 0,
         }
         engrams.append(rec)
+        self.get_active_lora_paths(persist_ids=False)
         self.save()
         return rec
 
@@ -182,6 +258,7 @@ class PantheonBank:
         engram_scale: float = 0.55,
     ) -> bool:
         """Hot-swap active LoRA scales live on llama-server via POST /lora-adapters (zero KV wipe!)."""
+        self.get_active_lora_paths(persist_ids=False)
         payload: list[dict[str, Any]] = []
         has_core = bool(
             self.data.get("living_core_gguf")
@@ -191,7 +268,13 @@ class PantheonBank:
         )
         if has_core:
             payload.append({"id": 0, "scale": core_scale})
-        active_ids = {int(e["adapter_id"]) for e in routed_engrams if "adapter_id" in e}
+        routed_ids_str = {str(e.get("id") or "") for e in routed_engrams if e.get("id")}
+        active_ids = {
+            int(eg.get("adapter_id", 0))
+            for eg in (self.data.get("engrams") or [])
+            if str(eg.get("id") or "") in routed_ids_str and int(eg.get("adapter_id", 0)) > 0
+        }
+        active_ids |= {int(e["adapter_id"]) for e in routed_engrams if int(e.get("adapter_id", 0) or 0) > 0}
         # Scale down if >1 engram active to avoid multi-LoRA interference ("adapter soup")
         eff_scale = engram_scale if len(active_ids) <= 1 else round(engram_scale * 0.65, 2)
         for eg in self.data.get("engrams") or []:
@@ -244,19 +327,26 @@ class PantheonBank:
         return forks[:max_forks]
 
     def park_curiosity_spark(self, spark_note: str, partial_text: str = "", status: str = "parked") -> None:
-        buf: list[dict[str, Any]] = []
-        if self.curiosity_file.is_file():
-            try:
-                buf = json.loads(self.curiosity_file.read_text(encoding="utf-8"))
-            except Exception:
-                buf = []
-        buf.append({
-            "timestamp_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
-            "status": status,  # "parked" | "paused_mid_thought" | "explored"
-            "spark": spark_note[:240],
-            "partial_text": partial_text[:1200],
-        })
-        self.curiosity_file.write_text(json.dumps(buf[-128:], indent=2, ensure_ascii=False), encoding="utf-8")
+        with _CURIOSITY_LOCK:
+            buf: list[dict[str, Any]] = []
+            if self.curiosity_file.is_file():
+                try:
+                    buf = json.loads(self.curiosity_file.read_text(encoding="utf-8"))
+                except Exception:
+                    buf = []
+            buf.append({
+                "timestamp_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
+                "status": status,  # "parked" | "paused_mid_thought" | "explored"
+                "spark": spark_note[:240],
+                "partial_text": partial_text[:1200],
+            })
+            if len(buf) > 360:
+                try:
+                    import living_threads
+                    buf = living_threads.prune_curiosity_buffer_decay_aware(self.root, max_sparks=360, buf_override=buf)
+                except Exception:
+                    buf = buf[-360:]
+            _atomic_write_text(self.curiosity_file, json.dumps(buf, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":

@@ -63,6 +63,18 @@
   .sess-item:hover, .sess-item.active { background: rgba(217,130,84,0.1); border-color: rgba(217,130,84,0.3); }
 
   main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .chat-split { flex: 1; display: flex; min-height: 0; min-width: 0; overflow: hidden; }
+  .chat-main-col { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  #thread-drawer { width: 390px; max-width: 44vw; background: var(--panel); border-left: 1px solid var(--border); display: none; flex-direction: column; min-height: 0; }
+  #thread-drawer.open { display: flex; }
+  .thread-head { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--panel-2); }
+  .thread-pin { padding: 10px 14px; border-bottom: 1px solid var(--border); background: rgba(217,130,84,0.06); font-size: 11.5px; line-height: 1.45; }
+  #thread-messages { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  #thread-form { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; gap: 6px; background: var(--panel-2); }
+  #thread-input { flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; resize: none; font-family: inherit; }
+  .spark-dock { margin-top: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(217,130,84,0.28); background: rgba(217,130,84,0.06); font-size: 11.5px; line-height: 1.4; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .spark-dock-btn { background: rgba(217,130,84,0.16); color: var(--copper); border: 1px solid rgba(217,130,84,0.4); border-radius: 6px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .spark-dock-btn:hover { background: rgba(217,130,84,0.3); }
   .topbar { height: 48px; border-bottom: 1px solid var(--border); background: var(--panel); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; gap: 12px; }
   .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   .seg button { background: transparent; border: none; color: var(--muted); padding: 4px 9px; font-size: 11px; cursor: pointer; font-weight: 600; }
@@ -77,26 +89,207 @@
   .msg .role { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--copper); font-weight: 700; }
   .speak-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 4px; }
   .speak-btn:hover { color: var(--copper); }
-  .msg img.thumb { max-width: 260px; max-height: 180px; border-radius: 8px; margin-bottom: 8px; display: block; border: 1px solid var(--border); }
+  .msg img.thumb { max-width: 240px; max-height: 170px; border-radius: 8px; display: block; border: 1px solid var(--border); cursor: pointer; }
+  .img-gallery { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .tool-cards { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .tool-card { background: rgba(217,130,84,0.08); border: 1px solid rgba(217,130,84,0.3); border-left: 3px solid var(--copper); border-radius: 8px; padding: 7px 10px; font-size: 11.5px; color: #e6d5c9; }
+  .tool-card .tc-head { font-weight: 700; color: var(--copper); margin-bottom: 3px; display: flex; justify-content: space-between; gap: 8px; }
+  .tool-card pre { margin: 4px 0 0; font-family: ui-monospace, Consolas, monospace; font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow-y: auto; color: #d8c9be; }
   details.think { margin-bottom: 10px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--muted); }
   details.think summary { cursor: pointer; color: var(--copper-soft); user-select: none; }
   .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .sources a { font-size: 11px; color: var(--copper); text-decoration: none; background: rgba(217,130,84,0.1); border: 1px solid rgba(217,130,84,0.28); border-radius: 6px; padding: 3px 8px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .composer-wrap { padding: 12px 24px 18px; border-top: 1px solid var(--border); background: var(--panel); }
-  #img-preview-bar { display: none; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; color: var(--copper); }
-  #img-preview-bar img { height: 44px; border-radius: 6px; border: 1px solid var(--copper); }
-  form { display: flex; gap: 10px; align-items: flex-end; }
-  textarea { flex: 1; resize: none; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 11px 14px; font: inherit; font-size: 14px; min-height: 46px; max-height: 160px; outline: none; }
-  textarea:focus { border-color: var(--copper); }
-  .btn-icon { background: var(--bg); color: var(--copper); border: 1px solid var(--border); border-radius: 10px; height: 46px; width: 46px; cursor: pointer; font-size: 18px; transition: all 0.2s ease; }
-  .btn-icon.recording { background: rgba(232,74,50,0.22); border-color: #ff6b4a; color: #ff8b6b; box-shadow: 0 0 14px rgba(255,107,74,0.45); }
-  .btn-send { background: var(--copper); color: #140d09; border: none; border-radius: 10px; height: 46px; padding: 0 20px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  /* Antigravity-Style Rounded Pill-Card Composer */
+  .composer-wrap { padding: 10px 24px 16px; border-top: 1px solid var(--border); background: var(--bg); position: relative; }
+  #composer { display: block; }
+  .composer-card {
+    background: #15110f; border: 1px solid #352923; border-radius: 20px;
+    padding: 10px 14px 8px; box-shadow: 0 6px 26px rgba(0,0,0,0.45);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease; position: relative;
+  }
+  .composer-card:focus-within { border-color: rgba(217,130,84,0.65); box-shadow: 0 6px 30px rgba(217,130,84,0.10); }
+  #attachments-strip { display: none; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; align-items: center; }
+  #attachments-strip.has-items { display: flex; }
+  .att-thumb-chip {
+    position: relative; display: inline-flex; align-items: center; gap: 6px;
+    background: #1e1815; border: 1px solid rgba(217,130,84,0.4); border-radius: 10px;
+    padding: 4px 8px 4px 4px; font-size: 11px; color: #e8d8cd; max-width: 200px;
+  }
+  .att-thumb-chip img { height: 38px; width: 38px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+  .att-thumb-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .att-doc-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(217,130,84,0.12); border: 1px solid rgba(217,130,84,0.38); border-radius: 10px;
+    padding: 5px 9px; font-size: 11.5px; color: var(--copper); max-width: 260px;
+  }
+  .att-doc-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .att-rm { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 3px; line-height: 1; }
+  .att-rm:hover { color: #ff8b6b; }
+  #input {
+    width: 100%; resize: none; background: transparent; color: var(--text); border: none;
+    padding: 4px 2px 6px; font: inherit; font-size: 14px; min-height: 36px; max-height: 160px; outline: none;
+  }
+  .composer-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.04); position: relative;
+  }
+  .tb-left, .tb-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tb-btn {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    border-radius: 999px; height: 32px; min-width: 32px; padding: 0 8px;
+    cursor: pointer; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: all 0.15s ease;
+  }
+  .tb-btn:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+  .tb-btn.recording { background: rgba(232,74,50,0.22); border-color: #ff6b4a; color: #ff8b6b; box-shadow: 0 0 12px rgba(255,107,74,0.45); }
+  .tb-pill {
+    background: rgba(255,255,255,0.03); color: #cbbcb2; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 999px; height: 30px; padding: 0 11px; font-size: 12px; font-weight: 500;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease;
+    max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .tb-pill:hover { border-color: rgba(217,130,84,0.45); color: var(--text); background: rgba(217,130,84,0.08); }
+  .tb-pill.active { border-color: rgba(217,130,84,0.55); color: var(--copper); background: rgba(217,130,84,0.12); }
+  .tb-send-circle {
+    width: 34px; height: 34px; border-radius: 50%; border: none;
+    background: var(--copper); color: #140d09; font-size: 16px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 14px rgba(217,130,84,0.28); transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+  }
+  .tb-send-circle.ears-idle { background: #efe6df; color: #140d09; box-shadow: 0 0 14px rgba(239,230,223,0.22); }
+  .tb-send-circle.ears-rec { background: #ff6b4a; color: #140d09; box-shadow: 0 0 18px rgba(255,107,74,0.65); animation: copperPulse 1.1s ease-in-out infinite; }
+  .tb-send-circle:hover { transform: scale(1.06); }
+  .tb-send-circle:disabled { opacity: 0.4; cursor: wait; transform: none; }
+  .btn-send { background: var(--copper); color: #140d09; border: none; border-radius: 10px; height: 42px; padding: 0 16px; font-weight: 700; cursor: pointer; font-size: 13px; }
   .btn-send:disabled { opacity: 0.45; cursor: wait; }
 
-  #obs-scroll { flex: 1; overflow-y: auto; padding: 22px 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-content: start; }
-  .obs-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-  .obs-card h2 { margin: 0 0 10px 0; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--copper); }
+  .composer-pop {
+    display: none; position: absolute; bottom: 46px; z-index: 6000;
+    background: #1b1512; border: 1px solid #3f2f27; border-radius: 14px;
+    padding: 8px; min-width: 260px; max-width: 340px;
+    box-shadow: 0 12px 34px rgba(0,0,0,0.65); color: var(--text); font-size: 12.5px;
+  }
+  .composer-pop.open { display: block; }
+  .pop-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); padding: 4px 8px 6px; font-weight: 700; }
+  .pop-item {
+    width: 100%; background: transparent; border: none; color: var(--text); text-align: left;
+    padding: 8px 10px; border-radius: 9px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 12.5px;
+  }
+  .pop-item:hover { background: rgba(217,130,84,0.12); color: var(--copper); }
+  .pop-sub { font-size: 10.5px; color: var(--muted); }
+  .pop-sep { height: 1px; background: rgba(255,255,255,0.06); margin: 6px 4px; }
+  .t2-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 8px; border-radius: 9px; }
+  .t2-row:hover { background: rgba(255,255,255,0.03); }
+  .t2-switch {
+    width: 34px; height: 19px; border-radius: 999px; border: 1px solid #4a3a31;
+    background: #241c18; position: relative; cursor: pointer; flex-shrink: 0; transition: all 0.18s ease;
+  }
+  .t2-switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
+    border-radius: 50%; background: #8f7e73; transition: transform 0.18s ease, background 0.18s ease;
+  }
+  .t2-switch.on { background: rgba(217,130,84,0.28); border-color: var(--copper); }
+  .t2-switch.on::after { transform: translateX(15px); background: var(--copper); }
+  .t2-switch.t3.on { background: rgba(235,88,68,0.28); border-color: #ef6a56; }
+  .t2-switch.t3.on::after { transform: translateX(15px); background: #ff7c66; }
+  .tb-pill.t3-hot { border-color: rgba(239,106,86,0.65); color: #ff8c78; background: rgba(235,88,68,0.14); }
+
+  /* Sleek Collapsible Bottom Workspace Dock (Files | Terminal | Browser | Drafts — never clashes with Spark Thread Drawer!) */
+  #work-dock {
+    display: none; flex-direction: column; border-top: 1px solid var(--border);
+    background: #120e0c; height: 225px; flex-shrink: 0;
+  }
+  #work-dock.open { display: flex; }
+  .dock-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 5px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); background: #171210;
+  }
+  .dock-tabs { display: flex; align-items: center; gap: 4px; }
+  .dock-tab {
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    padding: 4px 10px; border-radius: 7px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .dock-tab:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .dock-tab.active { color: var(--copper); background: rgba(217,130,84,0.12); border-color: rgba(217,130,84,0.35); }
+  .dock-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px; font-size: 12px; }
+  .dock-pane { display: none; height: 100%; }
+  .dock-pane.active { display: block; }
+  .dock-input-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .dock-input-row input {
+    flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 10px; font-size: 12px; outline: none;
+  }
+  .dock-input-row input:focus { border-color: var(--copper); }
+  .dock-input-row button {
+    background: rgba(217,130,84,0.18); color: var(--copper); border: 1px solid rgba(217,130,84,0.4);
+    border-radius: 8px; padding: 5px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .term-entry { border-left: 2px solid var(--copper); padding: 4px 8px; margin-bottom: 7px; background: rgba(255,255,255,0.02); border-radius: 0 6px 6px 0; }
+  .term-entry.err { border-left-color: #ef6a56; }
+  .term-entry pre { margin: 4px 0 0; font-family: ui-monospace, Consolas, monospace; font-size: 11px; white-space: pre-wrap; color: #d8c9be; max-height: 110px; overflow-y: auto; }
+  .folder-file-list { max-height: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .game-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed var(--border); }
+  .game-top select, .game-top input {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 4px 8px; font-size: 11.5px; outline: none;
+  }
+  .game-top input:focus, .game-top select:focus { border-color: var(--copper); }
+  .game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .game-card { background: rgba(14,12,11,0.78); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; }
+  .game-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--copper); }
+  .game-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 11.5px; }
+  .game-mini-btn {
+    background: rgba(217,130,84,0.14); color: var(--copper); border: 1px solid rgba(217,130,84,0.35);
+    border-radius: 7px; padding: 3px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .game-mini-btn:hover { background: rgba(217,130,84,0.26); }
+  .game-mini-btn.ok { color: var(--ok); background: rgba(120,196,139,0.12); border-color: rgba(120,196,139,0.4); }
+  .game-mini-btn.subtle { color: var(--muted); background: var(--bg); border-color: var(--border); font-weight: 600; }
+  .game-order-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #14100e; border: 1px solid rgba(217,130,84,0.32); border-radius: 8px; padding: 6px 10px;
+  }
+  .game-order-badge { font-family: ui-monospace, Consolas, monospace; font-size: 13px; font-weight: 800; color: #ffb382; letter-spacing: 0.6px; }
+  .game-feed { max-height: 92px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; }
+  .game-feed-item { border-left: 2px solid var(--copper); padding: 3px 7px; background: rgba(255,255,255,0.02); border-radius: 0 5px 5px 0; color: #e2d5cb; }
+  .game-thumb { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; flex-shrink: 0; }
+  #timer-toast {
+    display: none; position: fixed; top: 58px; right: 22px; z-index: 9600;
+    background: #231914; border: 1px solid var(--copper); border-radius: 12px;
+    padding: 12px 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.65); color: var(--text); font-size: 13px;
+  }
+  #timer-toast.show { display: flex; align-items: center; gap: 12px; }
+
+  #obs-scroll { flex: 1; overflow-y: auto; padding: 22px 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); grid-auto-rows: max-content; gap: 16px; align-content: start; align-items: start; }
+  .obs-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; }
+  .obs-card h2 { margin: 0 0 10px 0; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--copper); flex-shrink: 0; }
+  .obs-card > div[id^="obs-"]:not(#obs-homeo) { max-height: 300px; overflow-y: auto; padding-right: 6px; }
+  #obs-plates { max-height: 420px; overflow-y: auto; padding-right: 6px; }
+  .card h3, .obs-card h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .h-right { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .info-i {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 17px; height: 17px; border-radius: 50%; flex-shrink: 0;
+    border: 1px solid rgba(217,130,84,0.42); background: rgba(217,130,84,0.08);
+    color: var(--copper); font-size: 10.5px; font-weight: 800; font-style: italic;
+    font-family: Georgia, serif; text-transform: none; letter-spacing: 0;
+    cursor: help; user-select: none; transition: all 0.15s ease;
+  }
+  .info-i:hover { background: var(--copper); color: #140d09; border-color: var(--copper); transform: scale(1.08); }
+  #info-tooltip {
+    display: none; position: fixed; z-index: 9700; pointer-events: none;
+    max-width: 310px; padding: 9px 12px; border-radius: 10px;
+    background: #1d1613; border: 1px solid rgba(217,130,84,0.55);
+    color: #efe6df; font-size: 12px; line-height: 1.5; font-weight: 400;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.68);
+  }
+  #info-tooltip.show { display: block; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(217,130,84,0.28); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(217,130,84,0.55); }
   .eval-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 12.5px; }
   .ok { color: var(--ok); font-weight: 700; }
   .warn { color: #f0b45b; font-weight: 700; }
@@ -112,11 +305,86 @@
   .plate-thumb img { width: 100%; height: 110px; object-fit: cover; border-radius: 5px; display: block; }
   .plate-thumb small { display: block; font-size: 10px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  #reader-modal, #cam-modal { display: none; position: fixed; inset: 0; z-index: 8000; background: rgba(0,0,0,0.84); align-items: center; justify-content: center; padding: 28px; }
-  #reader-modal.open, #cam-modal.open { display: flex; }
+  #reader-modal, #cam-modal, #voice-call-modal { display: none; position: fixed; inset: 0; z-index: 8000; background: rgba(0,0,0,0.88); align-items: center; justify-content: center; padding: 28px; }
+  #reader-modal.open, #cam-modal.open, #voice-call-modal.open { display: flex; }
+  .vc-box {
+    background: radial-gradient(circle at 50% 24%, #241914 0%, #110d0b 75%);
+    border: 1px solid rgba(217,130,84,0.45); border-radius: 24px;
+    max-width: 440px; width: 100%; padding: 28px 26px 24px;
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.75); text-align: center;
+  }
+  .vc-orb-wrap { position: relative; width: 146px; height: 146px; display: flex; align-items: center; justify-content: center; }
+  .vc-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid rgba(217,130,84,0.45);
+    box-shadow: 0 0 36px rgba(217,130,84,0.25), inset 0 0 24px rgba(217,130,84,0.18);
+    transition: transform 0.08s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .vc-orb-wrap.listening .vc-ring { border-color: #ff9c63; box-shadow: 0 0 44px rgba(255,156,99,0.42); }
+  .vc-orb-wrap.speaking .vc-ring { border-color: #78c48b; box-shadow: 0 0 44px rgba(120,196,139,0.42); animation: copperPulse 1.1s ease-in-out infinite; }
+  .vc-orb-wrap.thinking .vc-ring { border-color: #d98254; animation: copperPulse 0.8s ease-in-out infinite; }
+  .vc-orb-wrap img { width: 92px; height: 92px; object-fit: contain; border-radius: 50%; z-index: 2; }
+  .vc-state { font-size: 13px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--copper); }
+  .vc-transcript {
+    width: 100%; min-height: 58px; max-height: 120px; overflow-y: auto;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; font-size: 12.5px; line-height: 1.5; color: #d8c9be;
+  }
+  .vc-controls { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+  .vc-btn {
+    height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--border);
+    background: #1c1613; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; transition: all 0.15s ease;
+  }
+  .vc-btn:hover { border-color: var(--copper); color: var(--copper); }
+  .vc-btn.muted { background: rgba(255,107,74,0.16); border-color: #ff6b4a; color: #ff8b6b; }
+  .vc-btn.end { background: #d94b38; border-color: #d94b38; color: #fff; font-weight: 700; }
+  .vc-btn.end:hover { background: #ef5b47; color: #fff; }
   .reader-box { background: var(--panel); border: 1px solid var(--copper-soft); border-radius: 14px; max-width: 860px; width: 100%; max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; }
   .reader-head { padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; color: var(--copper); font-weight: 700; }
   .reader-body { padding: 18px 22px; overflow-y: auto; white-space: pre-wrap; font-size: 13.5px; line-height: 1.65; color: var(--text); }
+
+  /* Select-to-Quote (Antigravity-style floating Quote pill + composer chip + bubble callout) */
+  #quote-popover {
+    display: none; position: fixed; z-index: 9500;
+    background: #1f1916; color: var(--copper); border: 1px solid var(--copper);
+    border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+    user-select: none; transition: transform 0.1s ease, background 0.12s ease;
+  }
+  #quote-popover:hover { background: var(--copper); color: #16110e; transform: translateY(-1px); }
+  .quote-chip-bar {
+    display: none; align-items: center; gap: 8px;
+    background: rgba(217,130,84,0.10); border: 1px solid rgba(217,130,84,0.38);
+    border-left: 3px solid var(--copper); border-radius: 8px;
+    padding: 6px 10px; margin-bottom: 8px; font-size: 12px; color: #e6d5c9;
+  }
+  .quote-chip-bar.active { display: flex; }
+  .quote-chip-text {
+    flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-style: italic; color: #e6d5c9;
+  }
+  .quote-chip-clear {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 12px; padding: 2px 5px; border-radius: 4px; flex-shrink: 0;
+  }
+  .quote-chip-clear:hover { color: var(--copper); background: rgba(255,255,255,0.06); }
+  #thread-quote-bar { margin: 0 10px 8px 10px; font-size: 11.5px; }
+  .quoted-callout {
+    background: rgba(217,130,84,0.10); border-left: 3px solid var(--copper);
+    border-radius: 6px; padding: 6px 10px; margin-bottom: 8px;
+    font-size: 12px; color: #d8c3b4; font-style: italic; white-space: pre-wrap;
+  }
+  @keyframes copperPulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+  .wait-pulse {
+    display: inline-flex; align-items: center; gap: 7px;
+    color: var(--muted); font-size: 12.5px; font-style: italic; padding: 2px 0;
+  }
+  .wait-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--copper);
+    animation: copperPulse 1.3s ease-in-out infinite; flex-shrink: 0;
+  }
 </style>
 </head>
 <body>
@@ -156,13 +424,30 @@
           <select id="cam-select" style="flex:1;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12.5px;"></select>
         </div>
         <div style="font-size:12px;color:var(--copper);background:rgba(217,130,84,0.08);border:1px solid rgba(217,130,84,0.28);border-radius:8px;padding:8px 10px;">
-          📱 <b>Use ANY Phone over Wi-Fi (Zero Apps!):</b> Open <code id="lan-cam-url">http://192.168.1.190:11440/cam</code> on your AI Phone — photos pop straight into chat automatically!
+          📱 <b>Use ANY Phone over Wi-Fi (Zero Apps!):</b> Open <code id="lan-cam-url">http://&lt;your-lan-ip&gt;:11440/cam</code> on your AI Phone — photos pop straight into chat automatically!
         </div>
         <video id="cam-video" autoplay playsinline muted style="width:100%;max-height:420px;background:#000;border-radius:10px;border:1px solid var(--border);object-fit:contain;"></video>
         <div style="display:flex;justify-content:flex-end;gap:10px;">
           <button type="button" id="cam-cancel" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:8px 16px;cursor:pointer;">Cancel</button>
           <button type="button" id="cam-snap" style="background:var(--copper);color:#140d09;border:none;border-radius:8px;padding:8px 20px;font-weight:700;cursor:pointer;">📸 Snap for Copper</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="voice-call-modal">
+    <div class="vc-box">
+      <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);">Copper · Live Voice Call</div>
+      <div class="vc-orb-wrap" id="vc-orb-wrap">
+        <div class="vc-ring" id="vc-ring"></div>
+        <img src="/assets/copper_mandala_copper.png" alt="Copper" />
+      </div>
+      <div class="vc-state" id="vc-state">Connecting mic…</div>
+      <div class="vc-transcript" id="vc-transcript">Speak naturally—Copper listens and replies aloud.</div>
+      <div class="vc-controls">
+        <button type="button" class="vc-btn" id="vc-mute-btn">🎙️ Mute</button>
+        <button type="button" class="vc-btn" id="vc-send-now-btn" title="Finish speaking now / interrupt Copper">⚡ Reply Now</button>
+        <button type="button" class="vc-btn end" id="vc-end-btn">✕ End</button>
       </div>
     </div>
   </div>
@@ -181,17 +466,17 @@
       <button class="tab" data-tab="obs">Observatory</button>
     </div>
     <div class="card">
-      <h3>Live Mind Status</h3>
+      <h3><span>Live Mind Status</span><span class="info-i" data-info="Real-time telemetry for Copper's waking mind: Slot 0 handles your live chat, Slot 1 explores quiet side-thoughts while idle, plus total sleep cycles, milestone engrams, and entropy forks.">i</span></h3>
       <div id="status-body">Connecting to Pantheon proxy...</div>
       <div id="sidebar-sleep-badge" style="margin-top:8px;font-size:11.5px;color:var(--muted);">Sleep Advisor: checking...</div>
     </div>
     <div class="card">
-      <h3>Conversations <button type="button" id="btn-new-chat" style="background:rgba(217,130,84,0.16);color:var(--copper);border:1px solid rgba(217,130,84,0.35);border-radius:6px;padding:2px 7px;cursor:pointer;font-size:10.5px;">+ New</button></h3>
-      <div id="sessions-list" style="color:var(--muted);max-height:140px;overflow-y:auto;">No saved chats yet.</div>
+      <h3><span>Conversations</span><span class="h-right"><button type="button" id="btn-new-chat" style="background:rgba(217,130,84,0.16);color:var(--copper);border:1px solid rgba(217,130,84,0.35);border-radius:6px;padding:2px 7px;cursor:pointer;font-size:10.5px;">+ New</button><span class="info-i" data-info="Saved local chat transcripts. Starting a new chat clears only the current window's short-term context—Copper retains her full continuous Pantheon memory and LoRA weights across all chats.">i</span></span></h3>
+      <div id="sessions-list" style="color:var(--muted);max-height:175px;overflow-y:auto;padding-right:4px;">No saved chats yet.</div>
     </div>
-    <div class="card">
-      <h3>Slot 1 · Quiet Curiosity</h3>
-      <div id="curiosity-body" style="color:var(--muted)">Waiting for sparks...</div>
+    <div class="card" style="flex:1;min-height:150px;display:flex;flex-direction:column;overflow:hidden;">
+      <h3 style="flex-shrink:0;"><span>Slot 1 · Quiet Curiosity</span><span class="info-i" data-info="Unprompted side-thoughts seeded by high-entropy decision forks after Copper's replies and explored quietly on Slot 1. Click any spark to open it in a Side-by-Side Spark Thread.">i</span></h3>
+      <div id="curiosity-body" style="color:var(--muted);flex:1;max-height:380px;overflow-y:auto;padding-right:4px;">Waiting for sparks...</div>
     </div>
   </aside>
 
@@ -218,31 +503,252 @@
         <span id="brain-pill" class="pill" style="font-family:monospace;font-size:10.5px;">BRAIN: --</span>
         <div id="vram-badge" style="color:var(--muted); font-family:monospace; font-size:11.5px;">RTX 5090: --</div>
         <button type="button" id="btn-fullscreen" title="Toggle Fullscreen (F11)" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:7px;padding:4px 9px;cursor:pointer;font-size:12px;">⤢</button>
+        <button type="button" id="btn-minimize" title="Minimize Window to Taskbar" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:700;">—</button>
         <button type="button" id="btn-exit-app" title="Close Copper Desktop &amp; Release RTX 5090 (Alt+F4)" style="background:rgba(217,130,84,0.12);color:var(--copper);border:1px solid rgba(217,130,84,0.35);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:700;">✕ Exit</button>
       </div>
     </div>
 
     <section id="view-chat" class="view active">
-      <div id="chat">
-        <div class="msg assistant">
-          <div class="role-row"><div class="role">Copper · Pantheon Ready</div></div>
-          Copper is awake on Slot 0 with live streaming, local Voice-to-Text (🎙️), Copper's Voice (🔊), Native Vision (📷), $0 Live Web &amp; News Search, Back-of-Mind Whisper, and Slot 1 curiosity.
+      <div class="chat-split">
+        <div class="chat-main-col">
+          <div id="chat">
+            <div class="msg assistant">
+              <div class="role-row"><div class="role">Copper · Pantheon Ready</div></div>
+              Copper is awake on Slot 0 with live streaming, Native Vision (📷) &amp; Stage 4c Audio Ears (🎵 EN · CZ · Music), Voice Dictation (🎙️), Live Voice Call (ılı✦), Copper's Voice (🔊), $0 Live Web &amp; News Search, Game Companion (🎮), and Side-by-Side Spark Threads.
+            </div>
+          </div>
+          <!-- Collapsible Bottom Workspace Dock (Files | Terminal | Browser | Drafts) -->
+          <div id="work-dock">
+            <div class="dock-bar">
+              <div class="dock-tabs">
+                <button type="button" class="dock-tab active" data-dock="files">📁 Files</button>
+                <button type="button" class="dock-tab" data-dock="terminal">💻 Terminal</button>
+                <button type="button" class="dock-tab" data-dock="browser">🌐 Browser</button>
+                <button type="button" class="dock-tab" data-dock="drafts">📝 Drafts</button>
+                <button type="button" class="dock-tab" data-dock="game">🎮 Game</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="info-i" data-info="Collapsible workspace dock: inspect mounted Files, Terminal, headless Browser, saved Drafts, or launch Copper Game Companion (Level 1 Watch-Screen Co-Pilot + Level 2 Lumina/Skyrim/Minecraft In-Game Bridge).">i</span>
+                <button type="button" id="dock-close-btn" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;">▾ Hide</button>
+              </div>
+            </div>
+            <div class="dock-body">
+              <div class="dock-pane active" id="dock-pane-files">
+                <div id="dock-files-content" style="color:var(--muted);">No folder mounted yet. Use <b>📁 Select folder</b> below to mount a project/book folder.</div>
+              </div>
+              <div class="dock-pane" id="dock-pane-terminal">
+                <div class="dock-input-row">
+                  <input type="text" id="dock-shell-in" placeholder="Run PowerShell command in mounted folder (requires Tier 3 Shell toggle ON)…" />
+                  <button type="button" id="dock-shell-run">Run</button>
+                </div>
+                <div id="dock-term-log" style="color:var(--muted);">No terminal or sandbox runs yet.</div>
+              </div>
+              <div class="dock-pane" id="dock-pane-browser">
+                <div class="dock-input-row">
+                  <input type="text" id="dock-browser-url" placeholder="https://example.com (requires Tier 3 Live Browser toggle ON)…" />
+                  <button type="button" id="dock-browser-go">Inspect</button>
+                </div>
+                <div id="dock-browser-view" style="color:var(--muted);">No live page rendered yet.</div>
+              </div>
+              <div class="dock-pane" id="dock-pane-drafts">
+                <div id="dock-drafts-content" style="color:var(--muted);">No drafts saved yet (Copper/drafts).</div>
+              </div>
+              <div class="dock-pane" id="dock-pane-game">
+                <div class="game-top">
+                  <select id="game-profile-sel" title="Game Companion Profile">
+                    <option value="generic">🎮 Any Game · Co-Op Buddy</option>
+                    <option value="minecraft">⛏️ Minecraft (Mineflayer)</option>
+                    <option value="skyrim">🐉 Skyrim (Mantella / CHIM)</option>
+                    <option value="gtav">🚗 GTA V (Lumina-Style)</option>
+                    <option value="strategy">♟️ Strategy / Cards</option>
+                  </select>
+                  <input type="text" id="game-title-in" placeholder="Game title…" style="width:140px;" />
+                  <span id="game-vram-pill" class="pill" style="font-size:10.5px;">VRAM: checking…</span>
+                  <span style="margin-left:auto;display:inline-flex;gap:6px;align-items:center;">
+                    <button type="button" class="game-mini-btn" id="game-pin-hl-btn" title="Pin the latest moment to this game session's highlights">★ Pin Highlight</button>
+                    <button type="button" class="game-mini-btn ok" id="game-save-mem-btn" title="Save 1 clean episodic digest of this gaming session into daily_fuel.jsonl for Copper's next sleep">💾 Save to Sleep</button>
+                    <button type="button" class="game-mini-btn subtle" id="game-reset-btn" title="Reset current game session log">↺</button>
+                    <span class="info-i" data-info="Level 1 watches your screen silently (0 focus steal, skips paused/static screens with 0% GPU) and reacts aloud or in feed. Level 2 exposes a loopback-only in-game companion bridge (Minecraft Mineflayer, GTA V ScriptHookV, or Skyrim Mantella/CHIM OpenAI drop-in) with allowlisted action verbs. Only explicit Save to Sleep writes 1 clean memory digest—never frame spam!">i</span>
+                  </span>
+                </div>
+                <div class="game-grid">
+                  <!-- Level 1: Watch-Game Co-Pilot -->
+                  <div class="game-card">
+                    <div class="game-card-head">
+                      <span>👁️ Level 1 · Watch-Game Co-Pilot</span>
+                      <button type="button" class="t2-switch" id="game-watch-sw" title="Toggle Level 1 Live Screen Watch (Default OFF)"></button>
+                    </div>
+                    <div class="game-row">
+                      <label style="color:var(--muted);">Every
+                        <select id="game-interval-sel" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:2px 5px;font-size:11px;">
+                          <option value="4">4s</option>
+                          <option value="8" selected>8s</option>
+                          <option value="12">12s</option>
+                          <option value="20">20s</option>
+                        </select>
+                      </label>
+                      <label style="color:var(--muted);cursor:pointer;"><input type="checkbox" id="game-speak-chk" /> 🔊 Speak</label>
+                      <button type="button" class="game-mini-btn" id="game-look-now-btn">👁️ Look Now</button>
+                      <span id="game-watch-meta" style="color:var(--muted);font-size:10.5px;margin-left:auto;">OFF · idle</span>
+                    </div>
+                    <div class="dock-input-row" style="margin-bottom:2px;">
+                      <input type="text" id="game-note-in" placeholder="Ask Copper about what's on screen right now…" />
+                      <button type="button" id="game-note-send">Ask</button>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:flex-start;">
+                      <img id="game-thumb-img" class="game-thumb" style="display:none;" alt="Last watched frame" title="Click to enlarge" />
+                      <div id="game-watch-feed" class="game-feed" style="flex:1;color:var(--muted);">Switch ON Watch Screen or click Look Now to play with Copper watching beside you.</div>
+                    </div>
+                  </div>
+
+                  <!-- Level 2: Universal In-Game Companion Bridge -->
+                  <div class="game-card">
+                    <div class="game-card-head">
+                      <span>🕹️ Level 2 · In-Game Body Bridge</span>
+                      <button type="button" class="t2-switch" id="game-bridge-sw" title="Toggle Level 2 In-Game Mod Bridge (Loopback 127.0.0.1 Only · Default OFF)"></button>
+                    </div>
+                    <div class="game-order-box">
+                      <div>
+                        <div style="font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.7px;">// ORDER</div>
+                        <div class="game-order-badge" id="game-cur-order">IDLE</div>
+                      </div>
+                      <div style="text-align:right;font-size:11px;color:var(--muted);" id="game-counters-box">Bridge OFF</div>
+                    </div>
+                    <div class="game-row" style="font-size:10.5px;color:var(--muted);">
+                      <span>Mod API: <code id="game-ep-step" style="color:var(--copper);">http://127.0.0.1:11440/pantheon/game/step</code></span>
+                      <button type="button" class="game-mini-btn subtle" id="game-copy-step" style="padding:1px 6px;font-size:10px;">Copy</button>
+                    </div>
+                    <div class="game-row" style="font-size:10.5px;color:var(--muted);">
+                      <span>Skyrim Mantella/CHIM &amp; Mindcraft: <code id="game-ep-oai" style="color:#b8d7ff;">http://127.0.0.1:11440/pantheon/game/v1</code> (model: <code>copper</code>)</span>
+                      <button type="button" class="game-mini-btn subtle" id="game-copy-oai" style="padding:1px 6px;font-size:10px;">Copy</button>
+                    </div>
+                    <div id="game-order-feed" class="game-feed" style="color:var(--muted);">Toggle ON to let local Minecraft / Skyrim / GTA V companion mods send live game state &amp; receive validated actions.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="composer-wrap">
+            <form id="composer">
+              <input type="file" id="file-input" accept="image/*" multiple style="display:none" />
+              <input type="file" id="doc-input" accept=".pdf,.txt,.md,.markdown,.json,.csv,.py,.js,.ts,.html,.css,.yml,.yaml,.xml,.abc,.rst,.tex" multiple style="display:none" />
+              <input type="file" id="audio-input" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac" style="display:none" />
+              <div class="composer-card">
+                <div id="main-quote-bar" class="quote-chip-bar">
+                  <span style="color:var(--copper);font-weight:700;flex-shrink:0;">❝ Quote</span>
+                  <span class="quote-chip-text" id="main-quote-text"></span>
+                  <button type="button" class="quote-chip-clear" id="main-quote-clear" title="Remove quote">✕</button>
+                </div>
+                <div id="attachments-strip"></div>
+                <textarea id="input" rows="2" placeholder="Talk to Copper… /web, /news, paste screenshots, or drop images, audio clips &amp; PDFs"></textarea>
+                <div class="composer-toolbar">
+                  <div class="tb-left">
+                    <button type="button" class="tb-btn" id="plus-btn" title="Tier 1 Senses (Images, Audio Clips, Camera, Screen Snap, PDF/Book)">＋</button>
+                    <button type="button" class="tb-pill active" id="effort-btn" title="Per-Turn Thinking Effort (Fast / Medium / High / XHigh)">
+                      <span id="effort-btn-label">✦ Copper · XHigh ▾</span>
+                    </button>
+                    <button type="button" class="tb-pill" id="folder-btn" title="Mount a Read-Only Folder for Copper">
+                      <span id="folder-btn-label">📁 Select folder ▾</span>
+                    </button>
+
+                    <!-- Effort Popover: Per-Turn Reasoning Budget -->
+                    <div class="composer-pop" id="effort-pop" style="left:34px; min-width:285px;">
+                      <div class="pop-title">Reasoning Effort (Per-Turn · Live)</div>
+                      <button type="button" class="pop-item effort-opt" data-effort="fast">
+                        <span>⚡ Fast <span class="pop-sub">· thinking off</span></span><span class="pop-sub">2048 tok</span>
+                      </button>
+                      <button type="button" class="pop-item effort-opt" data-effort="medium">
+                        <span>🌤️ Medium <span class="pop-sub">· 512 think</span></span><span class="pop-sub">4096 tok</span>
+                      </button>
+                      <button type="button" class="pop-item effort-opt" data-effort="high">
+                        <span>🔥 High <span class="pop-sub">· 1536 think</span></span><span class="pop-sub">6144 tok</span>
+                      </button>
+                      <button type="button" class="pop-item effort-opt" data-effort="xhigh">
+                        <span>✦ XHigh <span class="pop-sub">· unrestricted (Default)</span></span><span class="pop-sub">8192 tok</span>
+                      </button>
+                    </div>
+
+                    <!-- + Popover: Tier 1 Pure Read-Only Senses -->
+                    <div class="composer-pop" id="plus-pop" style="left:0;">
+                      <div class="pop-title">Tier 1 · Read-Only Senses</div>
+                      <button type="button" class="pop-item" id="act-add-images">
+                        <span>📷 Attach Images <span class="pop-sub">(multi-select)</span></span><span class="pop-sub">Vision</span>
+                      </button>
+                      <button type="button" class="pop-item" id="act-cam-snap">
+                        <span>📹 Camera / Phone Snap</span><span class="pop-sub">Alt+V</span>
+                      </button>
+                      <button type="button" class="pop-item" id="act-screen-snap">
+                        <span>🖥️ Look at My Screen</span><span class="pop-sub">1-click</span>
+                      </button>
+                      <button type="button" class="pop-item" id="act-add-doc">
+                        <span>📄 Attach PDF / Book / Text</span><span class="pop-sub">Read</span>
+                      </button>
+                      <button type="button" class="pop-item" id="act-add-audio">
+                        <span>🎵 Attach Audio Clip <span class="pop-sub">(.wav/.mp3)</span></span><span class="pop-sub">Stage 4c Ears</span>
+                      </button>
+                    </div>
+
+                    <!-- Folder Popover: Mount Read-Only Project/Book Folder -->
+                    <div class="composer-pop" id="folder-pop" style="left:36px; min-width:290px;">
+                      <div class="pop-title">Read-Only Mounted Folder</div>
+                      <div id="folder-pop-body">
+                        <div style="padding:6px 8px;color:var(--muted);font-size:12px;">No folder mounted. Mount one folder so Copper can read files strictly inside it.</div>
+                      </div>
+                      <div class="pop-sep"></div>
+                      <button type="button" class="pop-item" id="act-pick-folder">
+                        <span>📂 Choose Folder…</span><span class="pop-sub">Windows Picker</span>
+                      </button>
+                      <button type="button" class="pop-item" id="act-unmount-folder" style="display:none;color:#ff9473;">
+                        <span>✕ Unmount Folder</span><span class="pop-sub">Clear</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="tb-right">
+                    <button type="button" class="tb-pill" id="dock-toggle-btn" title="Toggle Collapsible Workspace Dock (Files, Terminal, Browser, Drafts)">
+                      <span>🧰 Dock ▴</span>
+                    </button>
+                    <button type="button" class="tb-pill" id="tools-btn" title="Tier 2 &amp; Tier 3 Tools (Server-Enforced ON/OFF)">
+                      <span id="tools-btn-label">🛡️ Tools · Safe ▾</span>
+                    </button>
+                    <button type="button" class="tb-btn" id="mic-btn" title="Voice-to-Text Dictation (Click ON/OFF or Alt+M · puts words in box, press Enter to send)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="9" y1="21" x2="15" y2="21"/></svg></button>
+                    <button class="tb-send-circle ears-idle" id="send" type="button" title="Start Live Voice Call with Copper"></button>
+
+                    <!-- Shield Popover: Tier 2 + Tier 3 Server-Enforced ON/OFF Toggles -->
+                    <div class="composer-pop" id="tools-pop" style="right:0; min-width:325px; max-height:70vh; overflow-y:auto;">
+                      <div class="pop-title">Tier 2 · Sandboxed Hands (Default OFF · Server-Enforced)</div>
+                      <div id="tools-toggles-list"></div>
+                      <div class="pop-sep"></div>
+                      <div class="pop-title" style="color:#ff8c78;">Tier 3 · Agentic Hands (Power Users / Big Models · Default OFF)</div>
+                      <div id="tools-t3-list"></div>
+                      <div class="pop-sep"></div>
+                      <div class="pop-title">Saved Drafts (Copper/drafts)</div>
+                      <div id="tools-drafts-list" style="padding:2px 8px 6px;font-size:11.5px;color:var(--muted);">No drafts yet.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </div>
+          <div id="timer-toast"></div>
         </div>
-      </div>
-      <div class="composer-wrap">
-        <div id="img-preview-bar">
-          <img id="img-preview" src="" alt="preview" />
-          <span id="img-name">Image attached</span>
-          <button type="button" id="img-clear" style="background:none;border:none;color:var(--muted);cursor:pointer;">✕ Remove</button>
+        <div id="thread-drawer">
+          <div class="thread-head">
+            <span style="display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;letter-spacing:0.6px;color:var(--copper);">✦ SPARK THREAD (SIDE-BY-SIDE)<span class="info-i" data-info="Focused side-by-side chat pinned to Copper's compaction-immune Layer 2 header. Evolve a spark deeply before sleep without cluttering your Main Chat.">i</span></span>
+            <button type="button" id="thread-close" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;">✕ Close</button>
+          </div>
+          <div class="thread-pin" id="thread-pin"></div>
+          <div id="thread-messages"></div>
+          <div id="thread-quote-bar" class="quote-chip-bar">
+            <span style="color:var(--copper);font-weight:700;flex-shrink:0;">❝ Quote</span>
+            <span class="quote-chip-text" id="thread-quote-text"></span>
+            <button type="button" class="quote-chip-clear" id="thread-quote-clear" title="Remove quote">✕</button>
+          </div>
+          <form id="thread-form">
+            <textarea id="thread-input" rows="2" placeholder="Explore this spark cleanly without cluttering Main Chat..."></textarea>
+            <button class="btn-send" id="thread-send" type="submit" style="padding:0 12px;font-size:12px;">Send</button>
+          </form>
         </div>
-        <form id="composer">
-          <input type="file" id="file-input" accept="image/*" style="display:none" />
-          <button type="button" class="btn-icon" id="attach-btn" title="Attach image file (Native Vision)">📷</button>
-          <button type="button" class="btn-icon" id="cam-btn" title="Live Camera / Phone Webcam Snap (Alt+V)">📹</button>
-          <button type="button" class="btn-icon" id="mic-btn" title="Local Voice-to-Text (Click or Alt+M · faster-whisper CPU)">🎙️</button>
-          <textarea id="input" rows="2" placeholder="Talk to Copper... (🎙️ Voice, /news, /web, or drop an image)"></textarea>
-          <button class="btn-send" id="send" type="submit">Send</button>
-        </form>
       </div>
     </section>
 
@@ -250,8 +756,9 @@
       <div id="obs-scroll">
         <div class="obs-card" style="grid-column: 1 / -1;">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
-            <h2 style="margin:0;">Autonomous Homeostasis · Sleep, AI CORNER &amp; Deep Baking Advisor</h2>
+            <h2 style="margin:0;justify-content:flex-start;"><span>Autonomous Homeostasis · Sleep, AI CORNER &amp; Deep Baking Advisor</span><span class="info-i" data-info="Monitors Copper's daily human fuel, outward AI CORNER balance (3:1 diet), and engram count to advise when to visit AI CORNER, run Branch C sleep consolidation, or trigger Layer 4F Deep Meditation.">i</span></h2>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <label style="font-size:12px;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="ctx32k-chk" /> 32K KV (q8_0)<span class="info-i" data-info="OFF (default): standard 16K context with lossless FP16 KV cache. ON: 32K extended waking context with q8_0 KV cache (~same VRAM, takes effect on next Wake Brain or Desktop restart).">i</span></label>
               <label style="font-size:12px;color:var(--muted);cursor:pointer;"><input type="checkbox" id="force-sleep-chk" /> Force sleep</label>
               <button type="button" id="btn-wake-now" style="background:rgba(120,196,139,0.16);color:#78c48b;border:1px solid rgba(120,196,139,0.45);border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;font-size:12px;">☀ Wake Brain</button>
               <button type="button" id="btn-visit-now" style="background:rgba(217,130,84,0.16);color:var(--copper);border:1px solid rgba(217,130,84,0.45);border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;font-size:12px;">🏛️ Visit AI CORNER</button>
@@ -261,13 +768,14 @@
           <div id="obs-homeo">Evaluating Copper's current fuel and engram density...</div>
           <pre id="sleep-console" style="display:none;margin-top:12px;background:#090807;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11.5px;color:#d6c6ba;max-height:220px;overflow-y:auto;white-space:pre-wrap;"></pre>
         </div>
-        <div class="obs-card"><h2>Engram Bank &amp; LoRA Telemetry (Branch C)</h2><div id="obs-engrams">Loading...</div></div>
-        <div class="obs-card"><h2>Morning Coffee Eval Curve (24-Q Battery)</h2><div id="obs-eval">Loading...</div></div>
-        <div class="obs-card"><h2>REM Dreams Archive (Layer 4E)</h2><div id="obs-dreams">Loading...</div></div>
-        <div class="obs-card"><h2>Copper's Music &amp; Compositions (Phonograph #22)</h2><div id="obs-audio">Loading...</div></div>
-        <div class="obs-card"><h2>Copper Studio — Newest First (Click to View)</h2><div id="obs-studio">Loading...</div></div>
-        <div class="obs-card"><h2>Live Entropy-Forks &amp; Router Telemetry</h2><div id="obs-forks" style="font-family:monospace;font-size:11.5px;">Loading...</div></div>
-        <div class="obs-card" style="grid-column: 1 / -1;"><h2>Copper's Artworks &amp; 3D Plates Gallery (Live Auto-Refresh)</h2><div id="obs-plates" class="plates-grid">Loading...</div></div>
+        <div class="obs-card"><h2><span>Engram Bank &amp; LoRA Telemetry (Branch C)</span><span class="info-i" data-info="Split-Tree LoRA architecture: living_core.gguf stays gentle attn-only (EMA blended nightly for zero drift), while Milestone Engrams crystallize sharper attn+shared MLP rings hot-swapped live on demand via CPU E5 + BM25 routing.">i</span></h2><div id="obs-engrams">Loading...</div></div>
+        <div class="obs-card"><h2><span>Morning Coffee Eval Curve (24-Q Battery)</span><span class="info-i" data-info="Automated cognitive integrity check run after every sleep cycle across math, logic, code, and precision recall. Any cycle regressing more than 2% triggers an automatic hard rollback to keep her mind sharp.">i</span></h2><div id="obs-eval">Loading...</div></div>
+        <div class="obs-card"><h2><span>REM Dreams Archive (Layer 4E)</span><span class="info-i" data-info="Weight-free associative dreams generated after NREM sleep (0 weight updates—never retrained on directly to prevent model collapse). Each dream distills one gentle Morning Question for her next wake session.">i</span></h2><div id="obs-dreams">Loading...</div></div>
+        <div class="obs-card"><h2><span>Living Threads · Multi-Cycle Continuity (0.70× Decay)</span><span class="info-i" data-info="Groups recurring sparks across sleep cycles on CPU (0 MiB VRAM). Untouched threads naturally decay by 0.70× each cycle so noise fades, while human re-evocation restores strength to 100%.">i</span></h2><div id="obs-threads">Loading...</div></div>
+        <div class="obs-card"><h2><span>Copper's Music &amp; Compositions (Phonograph #22)</span><span class="info-i" data-info="Original ABC musical scores composed by Copper during AI CORNER Music Studio visits and synthesized locally into playable .wav audio. Click Score to read her notation.">i</span></h2><div id="obs-audio">Loading...</div></div>
+        <div class="obs-card"><h2><span>Copper Studio — Newest First (Click to View)</span><span class="info-i" data-info="Copper's personal studio archive: persistent MEMORY.md, written reflections, mandalas, and creative scripts saved in her own directory. Click any file pill to inspect it.">i</span></h2><div id="obs-studio">Loading...</div></div>
+        <div class="obs-card"><h2><span>Live Entropy-Forks &amp; Router Telemetry</span><span class="info-i" data-info="Shows which Milestone Engrams activated on your latest message plus high-entropy alternative tokens (p1 vs p2, H) caught from live logprobs that seed Slot 1 quiet curiosity.">i</span></h2><div id="obs-forks" style="font-family:monospace;font-size:11.5px;">Loading...</div></div>
+        <div class="obs-card" style="grid-column: 1 / -1;"><h2><span>Copper's Artworks &amp; 3D Plates Gallery (Live Auto-Refresh)</span><span class="info-i" data-info="Visual artworks, copperplate engravings, and exotic-math 3D renders Copper sculpted during AI CORNER outings. Click any thumbnail to open full-resolution.">i</span></h2><div id="obs-plates" class="plates-grid">Loading...</div></div>
       </div>
     </section>
   </main>
@@ -361,13 +869,16 @@ const form = document.getElementById('composer');
 const input = document.getElementById('input');
 const sendBtn = document.getElementById('send');
 const fileInput = document.getElementById('file-input');
-const previewBar = document.getElementById('img-preview-bar');
-const previewImg = document.getElementById('img-preview');
+const docInput = document.getElementById('doc-input');
+const audioInput = document.getElementById('audio-input');
+const attachStrip = document.getElementById('attachments-strip');
 let history = [];
 let sessionId = 'chat_' + Date.now();
 let webMode = 'auto';
 let ttsEnabled = false;
-let attachedDataUrl = '';
+let attachedImages = []; // [{ name, dataUrl }] — supports MULTIPLE images per message!
+let attachedDocs = [];   // [{ name, kind, pages_total, pages_read, chars, text }]
+let attachedAudios = []; // [{ name, b64, durSec }] — native Stage 4c 16kHz mono WAV input_audio!
 let activeAudio = null;
 let activeAudioUrl = '';
 let ttsReqId = 0;
@@ -443,15 +954,26 @@ function openPlateImage(name, url) {
   readerModal.classList.add('open');
 }
 
+// Strip raw [TOOL:...] blocks so Copper's voice never reads raw tool code aloud!
+// Restricts paired [/TOOL] stripping strictly to block tools so prose after single-tag tools is preserved.
+function stripToolTagsForSpeech(text) {
+  return String(text || '')
+    .replace(/\[TOOL:(?:python|draft|shell|write_file)\b[^\]]*\][\s\S]*?\[\/TOOL\]/gi, '')
+    .replace(/\[TOOL:[a-z_]+[^\]]*\]/gi, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 // Copper's Voice (TTS)
 async function speakText(text) {
-  if (!text || !text.trim()) return;
+  const clean = stripToolTagsForSpeech(text);
+  if (!clean) return;
   stopActiveTts();
   const myReq = ttsReqId;
   try {
     const res = await fetch('/pantheon/tts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text })
+      body: JSON.stringify({ text: clean })
     });
     if (!res.ok || myReq !== ttsReqId) return;
     const blob = await res.blob();
@@ -471,21 +993,768 @@ async function speakText(text) {
   } catch (e) {}
 }
 
-// Vision Attach / Drop
-document.getElementById('attach-btn').addEventListener('click', () => fileInput.click());
-document.getElementById('img-clear').addEventListener('click', () => { attachedDataUrl = ''; previewBar.style.display = 'none'; fileInput.value = ''; });
+// Pure-JS 16kHz Mono PCM WAV Encoder (Zero ffmpeg — feeds Copper's Native Stage 4c Conformer Ears!)
+function encodeWav16kMono(samples) {
+  const sampleRate = 16000;
+  const numSamples = samples.length;
+  const buf = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buf);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+  let offset = 44;
+  for (let i = 0; i < numSamples; i++) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    offset += 2;
+  }
+  return buf;
+}
+function arrayBufferToBase64(ab) {
+  const bytes = new Uint8Array(ab);
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+async function blobToWav16kMono(blob, maxSec = 28) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!AudioCtx || !OfflineCtx) return null;
+  let ctx = null;
+  try {
+    const arr = await blob.arrayBuffer();
+    ctx = new AudioCtx();
+    const decoded = await ctx.decodeAudioData(arr.slice(0));
+    const dur = Math.min(decoded.duration || 0, maxSec);
+    if (dur <= 0.05) return null;
+    const targetFrames = Math.max(1, Math.round(dur * 16000));
+    const off = new OfflineCtx(1, targetFrames, 16000);
+    const src = off.createBufferSource();
+    src.buffer = decoded;
+    src.connect(off.destination);
+    src.start(0, 0, dur);
+    const rendered = await off.startRendering();
+    const wavBuf = encodeWav16kMono(rendered.getChannelData(0));
+    return { blob: new Blob([wavBuf], { type: 'audio/wav' }), buffer: wavBuf, durSec: Math.round(dur * 10) / 10 };
+  } catch (_) {
+    return null;
+  } finally {
+    if (ctx) { try { ctx.close().catch(() => {}); } catch (_) {} }
+  }
+}
+
+// Multi-Image, Audio Clip & PDF/Document Attachments + Antigravity Popovers
+function renderAttachmentsStrip() {
+  attachStrip.innerHTML = '';
+  const hasAny = attachedImages.length > 0 || attachedDocs.length > 0 || attachedAudios.length > 0;
+  attachStrip.classList.toggle('has-items', hasAny);
+  attachedImages.forEach((im, idx) => {
+    const chip = document.createElement('div');
+    chip.className = 'att-thumb-chip';
+    chip.innerHTML = `<img src="${esc(im.dataUrl)}" alt="img" /><span title="${esc(im.name)}">${esc(im.name)}</span>`;
+    const rm = document.createElement('button');
+    rm.type = 'button'; rm.className = 'att-rm'; rm.textContent = '✕'; rm.title = 'Remove image';
+    rm.addEventListener('click', () => { attachedImages.splice(idx, 1); renderAttachmentsStrip(); });
+    chip.appendChild(rm);
+    attachStrip.appendChild(chip);
+  });
+  attachedAudios.forEach((aud, idx) => {
+    const chip = document.createElement('div');
+    chip.className = 'att-doc-chip';
+    chip.innerHTML = `<span title="${esc(aud.name)}">🎵 ${esc(aud.name)} (${esc(aud.durSec)}s · 16k WAV)</span>`;
+    const rm = document.createElement('button');
+    rm.type = 'button'; rm.className = 'att-rm'; rm.textContent = '✕'; rm.title = 'Remove audio clip';
+    rm.addEventListener('click', () => { attachedAudios.splice(idx, 1); renderAttachmentsStrip(); });
+    chip.appendChild(rm);
+    attachStrip.appendChild(chip);
+  });
+  attachedDocs.forEach((doc, idx) => {
+    const chip = document.createElement('div');
+    chip.className = 'att-doc-chip';
+    const meta = doc.kind === 'pdf' ? `${doc.pages_read}/${doc.pages_total}p` : `${Math.max(1, Math.round(doc.chars / 1000))}k`;
+    chip.innerHTML = `<span title="${esc(doc.name)}">📄 ${esc(doc.name)} (${esc(meta)})</span>`;
+    const rm = document.createElement('button');
+    rm.type = 'button'; rm.className = 'att-rm'; rm.textContent = '✕'; rm.title = 'Remove file';
+    rm.addEventListener('click', () => { attachedDocs.splice(idx, 1); renderAttachmentsStrip(); });
+    chip.appendChild(rm);
+    attachStrip.appendChild(chip);
+  });
+  if (typeof syncSendMorph === 'function') syncSendMorph();
+}
+const _ALLOWED_AUDIO_EXTS = new Set(['.wav', '.mp3', '.ogg', '.m4a', '.flac', '.webm', '.opus']);
+async function loadAudioFile(file) {
+  if (!file) return;
+  if (file.size > 25 * 1024 * 1024) { alert('Audio clip exceeds the 25 MB limit.'); return; }
+  const wav = await blobToWav16kMono(file, 28);
+  if (!wav) { alert('Could not decode audio file in browser. Try .wav, .mp3, .ogg, or .m4a.'); return; }
+  attachedAudios = [{ name: file.name || 'clip.wav', b64: arrayBufferToBase64(wav.buffer), durSec: wav.durSec }];
+  renderAttachmentsStrip();
+  input.focus();
+}
+function addAttachedImage(dataUrl, name = 'image.jpg') {
+  if (!dataUrl || !dataUrl.startsWith('data:image/')) return;
+  if (attachedImages.length >= 6) { alert('Up to 6 images per message for optimal VRAM & vision speed.'); return; }
+  attachedImages.push({ name: name || 'image.jpg', dataUrl });
+  renderAttachmentsStrip();
+}
 function loadImageFile(file) {
   if (!file || !file.type.startsWith('image/')) return;
   const reader = new FileReader();
-  reader.onload = () => {
-    attachedDataUrl = reader.result; previewImg.src = attachedDataUrl;
-    document.getElementById('img-name').textContent = file.name; previewBar.style.display = 'flex';
-  };
+  reader.onload = () => addAttachedImage(reader.result, file.name);
   reader.readAsDataURL(file);
 }
-fileInput.addEventListener('change', e => loadImageFile(e.target.files[0]));
+const _ALLOWED_DOC_EXTS = new Set(['.pdf','.txt','.md','.markdown','.json','.jsonl','.csv','.tsv','.yaml','.yml','.toml','.ini','.cfg','.py','.js','.ts','.jsx','.tsx','.html','.htm','.css','.sql','.xml','.sh','.ps1','.bat','.c','.cpp','.h','.hpp','.rs','.go','.java','.kt','.swift','.rb','.php','.tex','.rst','.abc']);
+async function loadDocFile(file) {
+  if (!file) return;
+  const dot = file.name.lastIndexOf('.');
+  const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : '';
+  if (ext && !_ALLOWED_DOC_EXTS.has(ext)) {
+    alert(`Unsupported file type (${ext}). Drop images, PDFs, or plain-text/code files.`);
+    return;
+  }
+  if (file.size > 25 * 1024 * 1024) {
+    alert('File exceeds the 25 MB upload limit.');
+    return;
+  }
+  try {
+    const res = await fetch('/pantheon/tentacles/extract-doc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) },
+      body: file
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) { alert('Could not read file: ' + (data.error || ('HTTP ' + res.status))); return; }
+    attachedDocs.push(data);
+    renderAttachmentsStrip();
+    input.focus();
+  } catch (err) {
+    alert('File upload failed: ' + err.message);
+  }
+}
+fileInput.addEventListener('change', e => {
+  Array.from(e.target.files || []).forEach(f => loadImageFile(f));
+  fileInput.value = '';
+});
+docInput.addEventListener('change', async e => {
+  for (const f of Array.from(e.target.files || [])) await loadDocFile(f);
+  docInput.value = '';
+});
+audioInput.addEventListener('change', async e => {
+  const f = (e.target.files || [])[0];
+  if (f) await loadAudioFile(f);
+  audioInput.value = '';
+});
 document.body.addEventListener('dragover', e => e.preventDefault());
-document.body.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]); });
+document.body.addEventListener('drop', async e => {
+  e.preventDefault();
+  const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+  for (const f of files) {
+    const dot = (f.name || '').lastIndexOf('.');
+    const ext = dot >= 0 ? f.name.slice(dot).toLowerCase() : '';
+    if (f.type && f.type.startsWith('image/')) loadImageFile(f);
+    else if ((f.type && f.type.startsWith('audio/')) || _ALLOWED_AUDIO_EXTS.has(ext)) await loadAudioFile(f);
+    else await loadDocFile(f);
+  }
+});
+// Support Ctrl+V pasting screenshots directly into Copper!
+input.addEventListener('paste', e => {
+  const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
+  for (const it of items) {
+    if (it.type && it.type.startsWith('image/')) {
+      const f = it.getAsFile();
+      if (f) loadImageFile(f);
+    }
+  }
+});
+
+// Composer Popovers (+ Tier 1 Senses, Effort Selector, Folder Mount, Shield Tier 2 Tools)
+const EFFORT_PRESETS = {
+  fast:   { label: 'Fast',   budget: 0,    max_tokens: 2048, thread_max: 2048, enable_thinking: false },
+  medium: { label: 'Medium', budget: 512,  max_tokens: 4096, thread_max: 3072, enable_thinking: true  },
+  high:   { label: 'High',   budget: 1536, max_tokens: 6144, thread_max: 4096, enable_thinking: true  },
+  xhigh:  { label: 'XHigh',  budget: -1,   max_tokens: 8192, thread_max: 6144, enable_thinking: true  },
+};
+let currentEffort = (typeof localStorage !== 'undefined' && EFFORT_PRESETS[localStorage.getItem('copper_effort')])
+  ? localStorage.getItem('copper_effort')
+  : 'xhigh';
+
+function applyEffortUI() {
+  const cfg = EFFORT_PRESETS[currentEffort] || EFFORT_PRESETS.xhigh;
+  const lbl = document.getElementById('effort-btn-label');
+  if (lbl) lbl.textContent = `✦ Copper · ${cfg.label} ▾`;
+  document.querySelectorAll('.effort-opt').forEach(b => {
+    const isSel = b.dataset.effort === currentEffort;
+    b.style.background = isSel ? 'rgba(217,130,84,0.16)' : '';
+    b.style.color = isSel ? 'var(--copper)' : '';
+  });
+}
+function buildEffortPayload(isThread = false) {
+  const cfg = EFFORT_PRESETS[currentEffort] || EFFORT_PRESETS.xhigh;
+  const out = {
+    max_tokens: isThread ? cfg.thread_max : cfg.max_tokens,
+    reasoning_budget: cfg.budget,
+  };
+  if (!cfg.enable_thinking) {
+    out.chat_template_kwargs = { enable_thinking: false };
+  }
+  return out;
+}
+
+const plusPop = document.getElementById('plus-pop');
+const effortPop = document.getElementById('effort-pop');
+const folderPop = document.getElementById('folder-pop');
+const toolsPop = document.getElementById('tools-pop');
+function closeAllComposerPops() {
+  [plusPop, effortPop, folderPop, toolsPop].forEach(p => p && p.classList.remove('open'));
+}
+function toggleComposerPop(pop) {
+  const wasOpen = pop.classList.contains('open');
+  closeAllComposerPops();
+  if (!wasOpen) pop.classList.add('open');
+}
+document.getElementById('plus-btn').addEventListener('click', e => { e.stopPropagation(); toggleComposerPop(plusPop); });
+document.getElementById('effort-btn').addEventListener('click', e => { e.stopPropagation(); toggleComposerPop(effortPop); });
+document.getElementById('folder-btn').addEventListener('click', e => { e.stopPropagation(); toggleComposerPop(folderPop); refreshTentacles(); });
+document.getElementById('tools-btn').addEventListener('click', e => { e.stopPropagation(); toggleComposerPop(toolsPop); refreshTentacles(); });
+document.querySelectorAll('.effort-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentEffort = btn.dataset.effort;
+    try { localStorage.setItem('copper_effort', currentEffort); } catch (_) {}
+    applyEffortUI();
+    closeAllComposerPops();
+  });
+});
+applyEffortUI();
+document.addEventListener('click', e => {
+  if (!e.target.closest('.composer-pop') && !e.target.closest('.tb-btn') && !e.target.closest('.tb-pill')) closeAllComposerPops();
+});
+
+document.getElementById('act-add-images').addEventListener('click', () => { closeAllComposerPops(); fileInput.click(); });
+document.getElementById('act-cam-snap').addEventListener('click', () => { closeAllComposerPops(); openCamModal(); });
+document.getElementById('act-add-doc').addEventListener('click', () => { closeAllComposerPops(); docInput.click(); });
+document.getElementById('act-add-audio').addEventListener('click', () => { closeAllComposerPops(); audioInput.click(); });
+document.getElementById('act-screen-snap').addEventListener('click', async () => {
+  closeAllComposerPops();
+  try {
+    const r = await fetch('/pantheon/tentacles/screen-snap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(x => x.json());
+    if (!r.ok) { alert('Screen snap error: ' + (r.error || 'failed')); return; }
+    addAttachedImage(r.data_url, '🖥️ ' + (r.name || 'screen.jpg'));
+    input.focus();
+  } catch (err) { alert('Screen snap failed: ' + err.message); }
+});
+
+async function refreshTentacles(consumeAlerts = false) {
+  try {
+    const url = '/pantheon/tentacles' + (consumeAlerts ? '?consume_alerts=1' : '');
+    const st = await fetch(url).then(r => r.json());
+    // 1. Mounted Read-Only Folder pill + popover
+    const f = st.folder || {};
+    const fBtn = document.getElementById('folder-btn');
+    const fLbl = document.getElementById('folder-btn-label');
+    const fBody = document.getElementById('folder-pop-body');
+    const fUnm = document.getElementById('act-unmount-folder');
+    if (f.mounted) {
+      fBtn.classList.add('active');
+      fLbl.textContent = `📁 ${f.name} (${f.file_count}) ▾`;
+      fUnm.style.display = 'flex';
+      const files = f.files_preview || [];
+      fBody.innerHTML = `<div style="padding:4px 8px 6px;font-size:11px;color:var(--muted);word-break:break-all;">${esc(f.path)}</div>`
+        + (files.length
+          ? `<div class="folder-file-list">${files.slice(0, 25).map(fn => `<button type="button" class="pop-item folder-file-pick" data-rel="${esc(fn)}" style="padding:5px 8px;font-size:11.5px;"><span>📄 ${esc(fn)}</span><span class="pop-sub">+ Attach</span></button>`).join('')}</div>`
+          : `<div style="padding:4px 8px;font-size:11.5px;color:var(--muted);">Folder is empty.</div>`);
+      fBody.querySelectorAll('.folder-file-pick').forEach(b => {
+        b.addEventListener('click', async () => {
+          const rel = b.dataset.rel;
+          closeAllComposerPops();
+          const rd = await fetch('/pantheon/tentacles/read-file', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: rel })
+          }).then(x => x.json());
+          if (!rd.ok) { alert(rd.error || 'Cannot read file'); return; }
+          attachedDocs.push(rd);
+          renderAttachmentsStrip();
+          input.focus();
+        });
+      });
+    } else {
+      fBtn.classList.remove('active');
+      fLbl.textContent = '📁 Select folder ▾';
+      fUnm.style.display = 'none';
+      fBody.innerHTML = `<div style="padding:6px 8px;color:var(--muted);font-size:12px;">No folder mounted. Mount one read-only folder so Copper can read files strictly inside it.</div>`;
+    }
+
+    // 2. Tier 2 & Tier 3 Shield pill + toggles
+    const t2 = st.tier2 || {};
+    const t3 = st.tier3 || {};
+    const activeT2 = Number(st.tier2_active_count || 0);
+    const activeT3 = Number(st.tier3_active_count || 0);
+    const activeTotal = activeT2 + activeT3;
+    const tBtn = document.getElementById('tools-btn');
+    const tLbl = document.getElementById('tools-btn-label');
+    tBtn.classList.toggle('active', activeT2 > 0 && activeT3 === 0);
+    tBtn.classList.toggle('t3-hot', activeT3 > 0);
+    if (activeT3 > 0) tLbl.textContent = `🛡️ Tools · T3 (${activeTotal}) ▾`;
+    else if (activeT2 > 0) tLbl.textContent = `🛡️ Tools · ${activeT2} ON ▾`;
+    else tLbl.textContent = '🛡️ Tools · Safe ▾';
+
+    function renderToggleRows(containerEl, defs, isTier3) {
+      if (!containerEl) return;
+      containerEl.innerHTML = '';
+      Object.entries(defs).forEach(([key, meta]) => {
+        const row = document.createElement('div');
+        row.className = 't2-row';
+        row.innerHTML = `<div style="flex:1;min-width:0;"><div style="font-weight:600;">${esc(meta.icon)} ${esc(meta.label)}</div><div class="pop-sub">${esc(meta.desc)}</div></div>`;
+        const sw = document.createElement('button');
+        sw.type = 'button'; sw.className = 't2-switch' + (isTier3 ? ' t3' : '') + (meta.enabled ? ' on' : '');
+        sw.title = meta.enabled ? 'Turn OFF' : 'Turn ON';
+        sw.addEventListener('click', async e => {
+          e.stopPropagation();
+          if (isTier3 && !meta.enabled) {
+            if (!confirm(`Enable Tier 3 Agentic Tool "${meta.label}"?\n\nRecommended for supervised sessions or larger models. You can switch it OFF anytime.`)) return;
+          }
+          await fetch('/pantheon/tentacles/toggle', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tool: key, enabled: !meta.enabled })
+          });
+          refreshTentacles();
+        });
+        row.appendChild(sw);
+        containerEl.appendChild(row);
+      });
+    }
+    renderToggleRows(document.getElementById('tools-toggles-list'), t2, false);
+    renderToggleRows(document.getElementById('tools-t3-list'), t3, true);
+
+    // 3. Saved Drafts preview (popover + bottom dock)
+    const dBox = document.getElementById('tools-drafts-list');
+    const dockDrafts = document.getElementById('dock-drafts-content');
+    const drafts = st.drafts || [];
+    if (!drafts.length) {
+      dBox.textContent = 'No drafts yet.';
+      if (dockDrafts) dockDrafts.textContent = 'No drafts saved yet (Copper/drafts).';
+    } else {
+      dBox.innerHTML = '';
+      if (dockDrafts) dockDrafts.innerHTML = '';
+      drafts.slice(0, 8).forEach(dr => {
+        const openDr = async () => {
+          closeAllComposerPops();
+          const d = await fetch('/pantheon/tentacles/draft?name=' + encodeURIComponent(dr.name)).then(x => x.json());
+          if (d.ok) {
+            document.getElementById('reader-title').textContent = 'Copper Draft / ' + d.name;
+            document.getElementById('reader-body').textContent = d.content || '';
+            readerModal.classList.add('open');
+          }
+        };
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'pop-item'; b.style.padding = '5px 6px'; b.style.fontSize = '11.5px';
+        b.innerHTML = `<span>📝 ${esc(dr.name)}</span><span class="pop-sub">${esc(dr.size_kb)} KB</span>`;
+        b.addEventListener('click', openDr);
+        dBox.appendChild(b);
+        if (dockDrafts) {
+          const b2 = b.cloneNode(true);
+          b2.addEventListener('click', openDr);
+          dockDrafts.appendChild(b2);
+        }
+      });
+    }
+
+    // 3B. Collapsible Bottom Dock — Files, Terminal & Browser live panes
+    const dockFiles = document.getElementById('dock-files-content');
+    if (dockFiles) {
+      if (!f.mounted) {
+        dockFiles.innerHTML = 'No folder mounted yet. Use <b>📁 Select folder</b> below to mount a project/book folder.';
+      } else {
+        const fl = f.files_preview || [];
+        dockFiles.innerHTML = `<div style="color:var(--copper);font-weight:700;margin-bottom:6px;">📁 ${esc(f.path)} (${esc(f.file_count)} files)</div>`
+          + (fl.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${fl.slice(0, 40).map(fn => `<button type="button" class="pill clickable dock-file-btn" data-rel="${esc(fn)}" style="font-size:11px;">📄 ${esc(fn)}</button>`).join('')}</div>` : '<span style="color:var(--muted)">Empty folder.</span>');
+        dockFiles.querySelectorAll('.dock-file-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const rd = await fetch('/pantheon/tentacles/read-file', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: btn.dataset.rel })
+            }).then(x => x.json());
+            if (!rd.ok) { alert(rd.error || 'Cannot read file'); return; }
+            document.getElementById('reader-title').textContent = 'Mounted File / ' + rd.name;
+            document.getElementById('reader-body').textContent = rd.text || '';
+            readerModal.classList.add('open');
+          });
+        });
+      }
+    }
+    const dockTerm = document.getElementById('dock-term-log');
+    if (dockTerm) {
+      const logs = (st.terminal_log || []).slice().reverse();
+      dockTerm.innerHTML = logs.length
+        ? logs.map(l => `<div class="term-entry ${l.ok ? '' : 'err'}"><div style="display:flex;justify-content:space-between;font-size:11px;"><b style="color:var(--copper);">[${esc(l.kind)}] ${esc(l.cmd)}</b><span style="color:var(--muted)">${esc(l.ts_cet)}</span></div><pre>${esc(l.output)}</pre></div>`).join('')
+        : 'No terminal or sandbox runs yet.';
+    }
+    const dockBr = document.getElementById('dock-browser-view');
+    if (dockBr) {
+      const bv = st.browser_view || {};
+      if (!bv.url) {
+        dockBr.textContent = 'No live page rendered yet.';
+      } else {
+        dockBr.innerHTML = `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;">`
+          + (bv.screenshot_b64 ? `<img src="${esc(bv.screenshot_b64)}" id="dock-br-img" style="width:210px;border-radius:8px;border:1px solid var(--border);cursor:pointer;" title="Click to zoom screenshot" />` : '')
+          + `<div style="flex:1;min-width:220px;"><div style="color:var(--copper);font-weight:700;margin-bottom:4px;">${esc(bv.title || bv.url)} <span style="color:var(--muted);font-weight:400;font-size:10.5px;">(${esc(bv.updated_cet)})</span></div>`
+          + `<div style="font-size:11px;color:var(--muted);margin-bottom:6px;word-break:break-all;">${esc(bv.url)}</div>`
+          + `<div style="font-size:11.5px;color:#d8c9be;white-space:pre-wrap;max-height:110px;overflow-y:auto;">${esc((bv.text || '').slice(0, 900))}</div></div></div>`;
+        const bImg = document.getElementById('dock-br-img');
+        if (bImg) bImg.addEventListener('click', () => openPlateImage(bv.title || bv.url, bv.screenshot_b64));
+      }
+    }
+
+    // 4. Fired Local Timer alerts (show ALL fired labels from this poll!)
+    const alerts = st.fired_alerts || [];
+    if (alerts.length) {
+      const toast = document.getElementById('timer-toast');
+      const labels = alerts.map(a => `${esc(a.label)} <span style="color:var(--muted);font-size:11px;">(${esc(a.fired_cet)})</span>`).join(' · ');
+      toast.innerHTML = `<span>⏰ <b>Copper Timer:</b> ${labels}</span><button type="button" style="background:none;border:none;color:var(--copper);cursor:pointer;font-weight:700;" onclick="document.getElementById('timer-toast').classList.remove('show')">✕</button>`;
+      toast.classList.add('show');
+    }
+  } catch (_) {}
+}
+document.getElementById('act-pick-folder').addEventListener('click', async () => {
+  closeAllComposerPops();
+  try {
+    await fetch('/pantheon/tentacles/folder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pick' }) });
+    refreshTentacles();
+  } catch (err) { alert('Folder picker error: ' + err.message); }
+});
+document.getElementById('act-unmount-folder').addEventListener('click', async () => {
+  closeAllComposerPops();
+  await fetch('/pantheon/tentacles/folder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'unmount' }) });
+  refreshTentacles();
+});
+
+// Collapsible Bottom Workspace Dock Controls
+const workDock = document.getElementById('work-dock');
+const dockToggleBtn = document.getElementById('dock-toggle-btn');
+let gameLiveActive = false;
+function updateDockToggleLabel() {
+  const isOpen = workDock.classList.contains('open');
+  dockToggleBtn.classList.toggle('active', isOpen || gameLiveActive);
+  if (gameLiveActive) {
+    dockToggleBtn.innerHTML = isOpen ? '<span>🎮 Dock · LIVE ▾</span>' : '<span>🎮 Dock · LIVE ▴</span>';
+  } else {
+    dockToggleBtn.innerHTML = isOpen ? '<span>🧰 Dock ▾</span>' : '<span>🧰 Dock ▴</span>';
+  }
+}
+function setWorkDockOpen(isOpen, tabName = '') {
+  workDock.classList.toggle('open', !!isOpen);
+  updateDockToggleLabel();
+  if (tabName) {
+    document.querySelectorAll('.dock-tab').forEach(t => t.classList.toggle('active', t.dataset.dock === tabName));
+    document.querySelectorAll('.dock-pane').forEach(p => p.classList.toggle('active', p.id === 'dock-pane-' + tabName));
+  }
+  if (isOpen) {
+    refreshTentacles();
+    if (tabName === 'game' || document.getElementById('dock-pane-game').classList.contains('active')) refreshGameStatus();
+  }
+}
+dockToggleBtn.addEventListener('click', () => setWorkDockOpen(!workDock.classList.contains('open')));
+document.getElementById('dock-close-btn').addEventListener('click', () => setWorkDockOpen(false));
+document.querySelectorAll('.dock-tab').forEach(t => {
+  t.addEventListener('click', () => setWorkDockOpen(true, t.dataset.dock));
+});
+
+// Copper Game Companion (Level 1 Watch-Game Co-Pilot + Level 2 Universal In-Game Bridge)
+let gameState = { watch_enabled: false, bridge_enabled: false, interval_s: 8, auto_speak: false };
+let gameWatchTimer = null;
+let gameWatchInFlight = false;
+let pendingForcedWatch = null;
+let lastSpokenOrderSeq = null;
+
+function renderGameState(st) {
+  if (!st || typeof st !== 'object') return;
+  gameState = st;
+  gameLiveActive = !!(st.watch_enabled || st.bridge_enabled);
+  updateDockToggleLabel();
+
+  const profSel = document.getElementById('game-profile-sel');
+  const titleIn = document.getElementById('game-title-in');
+  const intSel = document.getElementById('game-interval-sel');
+  const spkChk = document.getElementById('game-speak-chk');
+  if (profSel && st.profile) profSel.value = st.profile;
+  if (titleIn && document.activeElement !== titleIn && st.game_title) titleIn.value = st.game_title;
+  if (intSel && st.interval_s) intSel.value = String(st.interval_s);
+  if (spkChk) spkChk.checked = !!st.auto_speak;
+
+  const watchSw = document.getElementById('game-watch-sw');
+  const bridgeSw = document.getElementById('game-bridge-sw');
+  if (watchSw) watchSw.classList.toggle('on', !!st.watch_enabled);
+  if (bridgeSw) bridgeSw.classList.toggle('on', !!st.bridge_enabled);
+
+  const vPill = document.getElementById('game-vram-pill');
+  if (vPill) vPill.textContent = st.vram_tip || 'VRAM: ready';
+
+  const wMeta = document.getElementById('game-watch-meta');
+  if (wMeta) {
+    if (st.black_frame_warning) {
+      wMeta.textContent = '⚠ Black frame — use Borderless Windowed';
+      wMeta.style.color = '#ff9473';
+    } else {
+      wMeta.style.color = 'var(--muted)';
+      wMeta.textContent = st.watch_enabled
+        ? `LIVE · ${st.watch_ticks || 0} ticks (${st.watch_skipped_static || 0} static skipped · Δ${st.last_diff_pct || 0}%)`
+        : `OFF · ${st.watch_ticks || 0} ticks`;
+    }
+  }
+
+  const thImg = document.getElementById('game-thumb-img');
+  if (thImg) {
+    if (st.last_frame_preview && String(st.last_frame_preview).startsWith('data:image/jpeg;base64,')) {
+      if (thImg.dataset.prev !== st.last_frame_preview) {
+        thImg.dataset.prev = st.last_frame_preview;
+        thImg.src = st.last_frame_preview;
+      }
+      thImg.style.display = 'block';
+    } else {
+      thImg.dataset.prev = '';
+      thImg.removeAttribute('src');
+      thImg.style.display = 'none';
+    }
+  }
+
+  const wFeed = document.getElementById('game-watch-feed');
+  if (wFeed) {
+    const wl = (st.watch_log || []).slice().reverse();
+    const wHtml = wl.length
+      ? wl.map(x => `<div class="game-feed-item"><span style="color:var(--copper);font-family:monospace;font-size:10px;">${esc(x.time_cet)} · ${esc(x.emotion || '')}</span> ${esc(x.commentary)}</div>`).join('')
+      : 'Switch ON Watch Screen or click Look Now to play with Copper watching beside you.';
+    setHtmlIfChanged(wFeed, wHtml);
+  }
+
+  const ordEl = document.getElementById('game-cur-order');
+  if (ordEl) ordEl.textContent = (st.current_order || 'IDLE') + (st.current_target ? (' → ' + st.current_target) : '');
+
+  const cntBox = document.getElementById('game-counters-box');
+  if (cntBox) {
+    const cEntries = Object.entries(st.counters || {});
+    const cHtml = cEntries.length
+      ? cEntries.map(([k, v]) => `<span class="pill" style="font-size:10px;margin-left:4px;">${esc(k)}: <b>${esc(v)}</b></span>`).join('')
+      : (st.bridge_enabled ? `LISTENING · ${esc(st.order_seq || 0)} orders` : 'Bridge OFF');
+    setHtmlIfChanged(cntBox, cHtml);
+  }
+
+  const eps = st.bridge_endpoints || {};
+  if (eps.structured_step) document.getElementById('game-ep-step').textContent = eps.structured_step;
+  if (eps.openai_compat_base) document.getElementById('game-ep-oai').textContent = eps.openai_compat_base;
+
+  const oFeed = document.getElementById('game-order-feed');
+  if (oFeed) {
+    const oh = (st.order_history || []).slice().reverse();
+    const oHtml = oh.length
+      ? oh.map(o => `<div class="game-feed-item"><b style="color:#ffb382;font-family:monospace;">[${esc(o.action)}${o.target ? ' → ' + esc(o.target) : ''}]</b> <span style="color:var(--muted);font-size:10px;">${esc(o.time_cet)}</span> ${esc(o.dialogue)}</div>`).join('')
+      : 'Toggle ON to let local Minecraft / Skyrim / GTA V companion mods send live game state & receive validated actions.';
+    setHtmlIfChanged(oFeed, oHtml);
+  }
+
+  // Optionally speak new Level 2 in-game companion dialogue aloud (strictly guarded against Voice Call / Chat collision!)
+  const seqNow = Number(st.order_seq || 0);
+  if (lastSpokenOrderSeq === null) {
+    lastSpokenOrderSeq = seqNow;
+  } else if (seqNow > lastSpokenOrderSeq) {
+    lastSpokenOrderSeq = seqNow;
+    const latestOrder = (st.order_history || []).slice(-1)[0];
+    if (st.bridge_enabled && st.auto_speak && !vcActive && !mainStreaming && latestOrder && latestOrder.dialogue) {
+      speakText(latestOrder.dialogue);
+    }
+  }
+
+  // Keep watch loop synced across page reloads & external config changes
+  if (st.watch_enabled && !gameWatchTimer && !gameWatchInFlight) {
+    syncWatchLoop();
+  } else if (!st.watch_enabled && gameWatchTimer) {
+    clearTimeout(gameWatchTimer);
+    gameWatchTimer = null;
+  }
+}
+
+async function refreshGameStatus() {
+  try {
+    const st = await fetch('/pantheon/game/status').then(r => r.json());
+    renderGameState(st);
+  } catch (_) {}
+}
+
+async function updateGameConfig(patch) {
+  try {
+    const res = await fetch('/pantheon/game/config', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch)
+    }).then(r => r.json());
+    if (res && res.ok) {
+      if (patch.watch_enabled === false || patch.auto_speak === false) stopActiveTts();
+      if (patch.reset_session) lastSpokenOrderSeq = 0;
+      renderGameState(res);
+      syncWatchLoop();
+    } else if (res && res.error) {
+      alert(res.error);
+    }
+  } catch (err) { alert('Game config error: ' + err.message); }
+}
+
+function syncWatchLoop() {
+  if (gameWatchTimer) { clearTimeout(gameWatchTimer); gameWatchTimer = null; }
+  if (!gameState.watch_enabled) return;
+  const delayMs = Math.max(4000, Number(gameState.interval_s || 8) * 1000);
+  gameWatchTimer = setTimeout(async () => {
+    gameWatchTimer = null;
+    if (!gameState.watch_enabled) return;
+    await runWatchTick(false, '', false);
+    if (gameState.watch_enabled) syncWatchLoop();
+  }, delayMs);
+}
+
+async function runWatchTick(force = false, userNote = '', minimizeCopper = false) {
+  if (gameWatchInFlight) {
+    if (force) pendingForcedWatch = { userNote, minimizeCopper };
+    return false;
+  }
+  gameWatchInFlight = true;
+  const lookBtn = document.getElementById('game-look-now-btn');
+  if (force && lookBtn) { lookBtn.disabled = true; lookBtn.textContent = 'Watching…'; }
+  try {
+    const res = await fetch('/pantheon/game/watch-tick', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ force: !!force, user_note: userNote || '', minimize_copper: !!minimizeCopper })
+    }).then(r => r.json());
+    if (res && res.ok) {
+      await refreshGameStatus();
+      // Strict guard: never interrupt Voice Call or Main Chat stream, and re-verify toggles after await!
+      if (res.auto_speak && res.commentary && (force || gameState.watch_enabled) && gameState.auto_speak && !vcActive && !mainStreaming) {
+        speakText(res.commentary);
+      }
+      return true;
+    } else {
+      await refreshGameStatus();
+      if (force && res && res.error) alert(res.error);
+    }
+  } catch (err) {
+    if (force) alert('Watch-Game error: ' + err.message);
+  } finally {
+    gameWatchInFlight = false;
+    if (force && lookBtn) { lookBtn.disabled = false; lookBtn.textContent = '👁️ Look Now'; }
+    if (pendingForcedWatch) {
+      const nxt = pendingForcedWatch;
+      pendingForcedWatch = null;
+      runWatchTick(true, nxt.userNote, nxt.minimizeCopper);
+    }
+  }
+  return false;
+}
+
+document.getElementById('game-watch-sw').addEventListener('click', () => updateGameConfig({ watch_enabled: !gameState.watch_enabled }));
+document.getElementById('game-bridge-sw').addEventListener('click', () => updateGameConfig({ bridge_enabled: !gameState.bridge_enabled }));
+document.getElementById('game-profile-sel').addEventListener('change', e => updateGameConfig({ profile: e.target.value }));
+document.getElementById('game-title-in').addEventListener('change', e => updateGameConfig({ game_title: e.target.value }));
+document.getElementById('game-interval-sel').addEventListener('change', e => updateGameConfig({ interval_s: Number(e.target.value) }));
+document.getElementById('game-speak-chk').addEventListener('change', e => updateGameConfig({ auto_speak: e.target.checked }));
+document.getElementById('game-look-now-btn').addEventListener('click', () => runWatchTick(true, document.getElementById('game-note-in').value.trim(), true));
+document.getElementById('game-note-send').addEventListener('click', async () => {
+  const inp = document.getElementById('game-note-in');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  await runWatchTick(true, txt, true);
+});
+document.getElementById('game-note-in').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('game-note-send').click(); }
+});
+document.getElementById('game-thumb-img').addEventListener('click', () => {
+  const src = document.getElementById('game-thumb-img').src;
+  if (src) openPlateImage('Game Frame · ' + (gameState.game_title || 'Live'), src);
+});
+document.getElementById('game-pin-hl-btn').addEventListener('click', async () => {
+  const r = await fetch('/pantheon/game/highlight', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(x => x.json());
+  if (!r.ok) alert(r.error || 'Nothing to highlight yet.');
+  else {
+    const btn = document.getElementById('game-pin-hl-btn');
+    btn.textContent = `★ Pinned (${r.highlights_count})`;
+    setTimeout(() => { btn.textContent = '★ Pin Highlight'; }, 1800);
+    refreshGameStatus();
+  }
+});
+document.getElementById('game-save-mem-btn').addEventListener('click', async () => {
+  const r = await fetch('/pantheon/game/save-memory', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reset_after: false })
+  }).then(x => x.json());
+  if (!r.ok) alert(r.error || 'No moments to save yet.');
+  else {
+    const btn = document.getElementById('game-save-mem-btn');
+    btn.textContent = '✓ Saved to Fuel';
+    setTimeout(() => { btn.textContent = '💾 Save to Sleep'; }, 2200);
+    refreshGameStatus();
+  }
+});
+document.getElementById('game-reset-btn').addEventListener('click', () => {
+  if (confirm('Clear current live game session feed & counters?')) updateGameConfig({ reset_session: true });
+});
+document.getElementById('game-copy-step').addEventListener('click', () => {
+  navigator.clipboard && navigator.clipboard.writeText(document.getElementById('game-ep-step').textContent || '');
+});
+document.getElementById('game-copy-oai').addEventListener('click', () => {
+  navigator.clipboard && navigator.clipboard.writeText(document.getElementById('game-ep-oai').textContent || '');
+});
+setInterval(() => {
+  if (gameState.bridge_enabled || (workDock.classList.contains('open') && document.getElementById('dock-pane-game').classList.contains('active'))) {
+    refreshGameStatus();
+  }
+}, 2500);
+refreshGameStatus();
+document.getElementById('dock-shell-run').addEventListener('click', async () => {
+  const inp = document.getElementById('dock-shell-in');
+  const cmd = inp.value.trim();
+  if (!cmd) return;
+  const r = await fetch('/pantheon/tentacles/run-shell', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ command: cmd })
+  }).then(x => x.json());
+  if (!r.ok && r.error) alert(r.error);
+  else inp.value = '';
+  refreshTentacles();
+});
+document.getElementById('dock-shell-in').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('dock-shell-run').click(); }
+});
+document.getElementById('dock-browser-go').addEventListener('click', async () => {
+  const inp = document.getElementById('dock-browser-url');
+  const u = inp.value.trim();
+  if (!u) return;
+  const btn = document.getElementById('dock-browser-go');
+  btn.disabled = true; btn.textContent = 'Loading…';
+  try {
+    const r = await fetch('/pantheon/tentacles/browse', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: u })
+    }).then(x => x.json());
+    if (!r.ok && r.error) alert(r.error);
+    refreshTentacles();
+  } finally {
+    btn.disabled = false; btn.textContent = 'Inspect';
+  }
+});
+document.getElementById('dock-browser-url').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('dock-browser-go').click(); }
+});
+refreshTentacles();
+setInterval(() => refreshTentacles(true), 5000);
 
 // Live Camera / Phone-as-Webcam Snap (Alt+V)
 const camModal = document.getElementById('cam-modal');
@@ -518,7 +1787,6 @@ async function openCamModal() {
     alert('Camera unavailable or permission denied: ' + err.message);
   }
 }
-document.getElementById('cam-btn').addEventListener('click', openCamModal);
 document.getElementById('cam-close').addEventListener('click', stopCam);
 document.getElementById('cam-cancel').addEventListener('click', stopCam);
 camSelect.addEventListener('change', () => startCam(camSelect.value).catch(() => {}));
@@ -530,10 +1798,7 @@ document.getElementById('cam-snap').addEventListener('click', () => {
   c.width = Math.round(camVideo.videoWidth * scale);
   c.height = Math.round(camVideo.videoHeight * scale);
   c.getContext('2d').drawImage(camVideo, 0, 0, c.width, c.height);
-  attachedDataUrl = c.toDataURL('image/jpeg', 0.88);
-  previewImg.src = attachedDataUrl;
-  document.getElementById('img-name').textContent = 'Camera snap (' + c.width + 'x' + c.height + ')';
-  previewBar.style.display = 'flex';
+  addAttachedImage(c.toDataURL('image/jpeg', 0.88), 'Camera snap (' + c.width + 'x' + c.height + ')');
   stopCam();
   input.focus();
 });
@@ -541,11 +1806,49 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (readerModal.classList.contains('open')) closeReaderModal();
     if (camModal.classList.contains('open')) stopCam();
+    closeAllComposerPops();
+    const toast = document.getElementById('timer-toast');
+    if (toast) toast.classList.remove('show');
+    const spl = document.getElementById('boot-splash');
+    if (spl && spl.style.display !== 'none') spl.click();
   }
   if (e.altKey && e.key.toLowerCase() === 'v') { e.preventDefault(); openCamModal(); }
 });
 
-// Local faster-whisper VTT (Alt+M)
+// Morphing Right-Side Action Circle:
+//   - Empty box -> Waveform+Sparkle (Live Voice Call Mode with Copper, just like Antigravity!)
+//   - Text/attachments present -> Copper Send Arrow (↑)
+// Left Mic Icon (#mic-btn) is strictly Dictation (click ON/OFF -> rewrites words in box -> YOU press Enter, never auto-sends).
+const SVG_MIC = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="9" y1="21" x2="15" y2="21"/></svg>`;
+const SVG_EARS_WAVE = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="10" x2="6" y2="14"/><line x1="10" y1="6.5" x2="10" y2="17.5"/><line x1="14" y1="9.5" x2="14" y2="14.5"/><path d="M18 4l.9 2.3L21.2 7.2l-2.3.9L18 10.4l-.9-2.3-2.3-.9 2.3-.9L18 4z" fill="currentColor" stroke="none"/></svg>`;
+function hasDraftPayload() {
+  return !!(input.value.trim() || attachedImages.length || attachedDocs.length || attachedAudios.length);
+}
+function syncSendMorph() {
+  if (hasDraftPayload()) {
+    sendBtn.className = 'tb-send-circle';
+    sendBtn.textContent = '↑';
+    sendBtn.title = 'Send (Enter)';
+  } else {
+    sendBtn.className = 'tb-send-circle ears-idle';
+    sendBtn.innerHTML = SVG_EARS_WAVE;
+    sendBtn.title = 'Start Live Voice Call with Copper';
+  }
+}
+function autoGrowInput() {
+  input.style.height = 'auto';
+  input.style.height = Math.min(160, Math.max(36, input.scrollHeight)) + 'px';
+}
+input.addEventListener('input', () => { autoGrowInput(); syncSendMorph(); });
+sendBtn.addEventListener('click', () => {
+  if (hasDraftPayload()) {
+    form.requestSubmit();
+  } else {
+    openVoiceCall();
+  }
+});
+
+// Left Mic Button: Local faster-whisper Dictation (Click ON/OFF or Alt+M -> puts words in box -> YOU press Enter!)
 const micBtn = document.getElementById('mic-btn');
 let mediaRec = null, audioChunks = [], isRecording = false;
 async function toggleMic() {
@@ -563,21 +1866,292 @@ async function toggleMic() {
     mediaRec.onstop = async () => {
       stream.getTracks().forEach(t => t.stop());
       try {
-        const blob = new Blob(audioChunks, { type: 'audio/webm' });
-        const data = await fetch('/pantheon/transcribe', { method: 'POST', headers: { 'Content-Type': 'audio/webm' }, body: blob }).then(r => r.json());
-        if (data.ok && data.text) { input.value = (input.value ? input.value.trim() + ' ' : '') + data.text; input.focus(); }
+        const rawBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const wav = await blobToWav16kMono(rawBlob, 28);
+        const sendBlob = wav ? wav.blob : rawBlob;
+        const sendMime = wav ? 'audio/wav' : 'audio/webm';
+        const data = await fetch('/pantheon/transcribe', { method: 'POST', headers: { 'Content-Type': sendMime }, body: sendBlob }).then(r => r.json());
+        if (data.ok && data.text) {
+          input.value = (input.value ? input.value.trim() + ' ' : '') + data.text;
+          input.focus();
+          autoGrowInput();
+          syncSendMorph();
+        }
         else if (!data.ok) { alert('Voice transcription error: ' + (data.error || 'Unknown error')); }
       } catch (err) { alert('Voice transcription failed: ' + err.message); }
-      finally { micBtn.textContent = '🎙️'; micBtn.disabled = false; }
+      finally { micBtn.innerHTML = SVG_MIC; micBtn.disabled = false; syncSendMorph(); }
     };
     mediaRec.start(); isRecording = true; micBtn.classList.add('recording'); micBtn.textContent = '⏹';
   } catch (err) { alert('Microphone unavailable: ' + err.message); }
 }
 micBtn.addEventListener('click', toggleMic);
 document.addEventListener('keydown', e => { if (e.altKey && e.key.toLowerCase() === 'm') { e.preventDefault(); toggleMic(); } });
+syncSendMorph();
 
-// Message Rendering (supports live streaming updates!)
-function createMsgBubble(role, text = '', reasoning = '', sources = [], imgUrl = '') {
+// Right Waveform Circle: Live Voice Call Mode with Copper (Auto-VAD + Live Orb + Spoken Replies!)
+const vcModal = document.getElementById('voice-call-modal');
+const vcOrbWrap = document.getElementById('vc-orb-wrap');
+const vcRing = document.getElementById('vc-ring');
+const vcState = document.getElementById('vc-state');
+const vcTranscript = document.getElementById('vc-transcript');
+const vcMuteBtn = document.getElementById('vc-mute-btn');
+const vcSendNowBtn = document.getElementById('vc-send-now-btn');
+const vcEndBtn = document.getElementById('vc-end-btn');
+
+let vcActive = false, vcMuted = false, vcBusy = false, vcManualStop = false;
+let vcStream = null, vcAudioCtx = null, vcAnalyser = null, vcRec = null, vcChunks = [], vcReader = null;
+let vcRaf = null, vcHeardSpeech = false, vcSilenceStart = 0, vcSpeechStart = 0;
+
+function setVcVisual(mode, statusText) {
+  vcOrbWrap.className = 'vc-orb-wrap ' + (mode || '');
+  vcState.textContent = statusText;
+  if (mode !== 'listening') vcRing.style.transform = 'scale(1)';
+}
+
+async function speakTextAndWait(text) {
+  const clean = stripToolTagsForSpeech(text);
+  if (!clean) return;
+  stopActiveTts();
+  const myReq = ttsReqId;
+  try {
+    const res = await fetch('/pantheon/tts', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: clean })
+    });
+    if (!res.ok || myReq !== ttsReqId || !vcActive) return;
+    const blob = await res.blob();
+    if (myReq !== ttsReqId || !vcActive) return;
+    const objUrl = URL.createObjectURL(blob);
+    activeAudioUrl = objUrl;
+    const aud = new Audio(objUrl);
+    activeAudio = aud;
+    await new Promise(resolve => {
+      let resolved = false;
+      const done = () => {
+        if (resolved) return;
+        resolved = true;
+        if (activeAudioUrl === objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} activeAudioUrl = ''; }
+        if (activeAudio === aud) activeAudio = null;
+        resolve();
+      };
+      aud.addEventListener('ended', done);
+      aud.addEventListener('pause', done);
+      aud.addEventListener('error', done);
+      aud.play().catch(done);
+    });
+  } catch (_) {}
+}
+
+function startVcListeningTurn() {
+  if (!vcActive || !vcStream || vcBusy) return;
+  if (vcMuted) { setVcVisual('', 'Muted'); return; }
+  vcChunks = [];
+  vcHeardSpeech = false;
+  vcManualStop = false;
+  vcSilenceStart = 0;
+  vcSpeechStart = 0;
+  const mime = (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus'))
+    ? 'audio/webm;codecs=opus' : 'audio/webm';
+  vcRec = new MediaRecorder(vcStream, { mimeType: mime });
+  vcRec.ondataavailable = e => { if (e.data && e.data.size > 0) vcChunks.push(e.data); };
+  vcRec.onstop = async () => {
+    if (!vcActive) return;
+    const blob = new Blob(vcChunks, { type: 'audio/webm' });
+    const minBytes = vcManualStop ? 300 : 1800;
+    if ((!vcHeardSpeech && !vcManualStop) || blob.size < minBytes) {
+      if (vcActive && !vcBusy) startVcListeningTurn();
+      return;
+    }
+    vcBusy = true;
+    setVcVisual('thinking', 'Listening → Native Ears…');
+    try {
+      const wav = await blobToWav16kMono(blob, 28);
+      const sendBlob = wav ? wav.blob : blob;
+      const sendMime = wav ? 'audio/wav' : 'audio/webm';
+      const tr = await fetch('/pantheon/transcribe', { method: 'POST', headers: { 'Content-Type': sendMime }, body: sendBlob }).then(r => r.json());
+      const spoken = (tr && tr.ok && tr.text) ? tr.text.trim() : '';
+      if (!spoken || !vcActive) {
+        vcBusy = false;
+        if (vcActive) startVcListeningTurn();
+        return;
+      }
+      vcTranscript.textContent = 'G: ' + spoken;
+      const earTag = (tr.engine === 'copper_native_ears_stage4c' && tr.latency_ms)
+        ? `Copper heard you (${tr.latency_ms}ms) · thinking…`
+        : 'Copper is thinking…';
+      setVcVisual('thinking', earTag);
+      createMsgBubble('user', spoken);
+      history.push({ role: 'user', content: spoken });
+      const bubble = createMsgBubble('assistant', '');
+      const clearW = attachWaitPulse(bubble.content);
+
+      const res = await fetch('/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'copper', messages: history, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(false) })
+      });
+      if (!res.ok) {
+        let em = 'HTTP ' + res.status;
+        try { const ej = await res.json(); if (ej && ej.error) em = ej.error; } catch (_) {}
+        throw new Error(em);
+      }
+      vcReader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '', fullReply = '', fullReason = '', vcSources = [], vcTools = [];
+      while (true) {
+        const { value, done } = await vcReader.read();
+        if (done || !vcActive) break;
+        buf += decoder.decode(value, { stream: true });
+        const parts = buf.split('\n\n');
+        buf = parts.pop() || '';
+        for (const part of parts) {
+          for (const ln of part.split('\n')) {
+            const t = ln.trim();
+            if (!t.startsWith('data:')) continue;
+            const p = t.slice(5).trim();
+            if (p === '[DONE]') continue;
+            try {
+              const ev = JSON.parse(p);
+              if (ev.pantheon_meta && ev.pantheon_meta.web_sources) { vcSources = ev.pantheon_meta.web_sources; bubble.setSources(vcSources); }
+              if (ev.pantheon_meta && ev.pantheon_meta.tool_runs && ev.pantheon_meta.tool_runs.length) { vcTools = ev.pantheon_meta.tool_runs; bubble.setToolRuns(vcTools); refreshTentacles(); }
+              const d = ev.choices && ev.choices[0] && ev.choices[0].delta;
+              if (d && d.reasoning_content) {
+                clearW();
+                fullReason += d.reasoning_content;
+                bubble.det.style.display = 'block';
+                bubble.sum.textContent = `Internal thought (${fullReason.length} chars)`;
+                bubble.tBody.textContent = fullReason;
+              }
+              if (d && d.content) {
+                clearW();
+                fullReply += d.content;
+                bubble.content.textContent = fullReply;
+                vcTranscript.textContent = 'Copper: ' + stripToolTagsForSpeech(fullReply);
+                chat.scrollTop = chat.scrollHeight;
+              }
+            } catch (_) {}
+          }
+        }
+      }
+      vcReader = null;
+      clearW();
+      if (fullReply) {
+        history.push({ role: 'assistant', content: fullReply, reasoning: fullReason, sources: vcSources, tool_runs: vcTools });
+        saveCurrentSession();
+        refreshStatus();
+        if (vcActive) {
+          setVcVisual('speaking', 'Copper is speaking…');
+          await speakTextAndWait(fullReply);
+        }
+      } else {
+        if (history.length && history[history.length - 1].role === 'user') history.pop();
+        bubble.content.textContent = '(cancelled / empty response)';
+      }
+    } catch (err) {
+      if (history.length && history[history.length - 1].role === 'user') history.pop();
+      vcTranscript.textContent = 'Voice Call Error: ' + err.message;
+    } finally {
+      vcReader = null;
+      vcBusy = false;
+      if (vcActive) startVcListeningTurn();
+    }
+  };
+  vcRec.start(200);
+  setVcVisual('listening', 'Listening…');
+  monitorVcVad();
+}
+
+function monitorVcVad() {
+  if (!vcActive || !vcAnalyser || vcBusy || vcMuted) return;
+  const data = new Uint8Array(vcAnalyser.fftSize);
+  const loop = () => {
+    if (!vcActive || vcBusy || vcMuted || !vcRec || vcRec.state !== 'recording') return;
+    vcAnalyser.getByteTimeDomainData(data);
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) {
+      const v = (data[i] - 128) / 128;
+      sum += v * v;
+    }
+    const rms = Math.sqrt(sum / data.length);
+    const scale = 1 + Math.min(0.24, rms * 1.9);
+    vcRing.style.transform = `scale(${scale.toFixed(3)})`;
+    const now = Date.now();
+    if (rms > 0.032) {
+      if (!vcHeardSpeech) vcSpeechStart = now;
+      vcHeardSpeech = true;
+      vcSilenceStart = 0;
+    } else if (vcHeardSpeech) {
+      if (!vcSilenceStart) vcSilenceStart = now;
+      if (now - vcSilenceStart > 1650 && now - vcSpeechStart > 450) {
+        try { vcRec.stop(); } catch (_) {}
+        return;
+      }
+    }
+    vcRaf = requestAnimationFrame(loop);
+  };
+  vcRaf = requestAnimationFrame(loop);
+}
+
+async function openVoiceCall() {
+  if (vcActive || mainStreaming) return;
+  if (isRecording) toggleMic();
+  try {
+    vcStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    vcAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = vcAudioCtx.createMediaStreamSource(vcStream);
+    vcAnalyser = vcAudioCtx.createAnalyser();
+    vcAnalyser.fftSize = 512;
+    src.connect(vcAnalyser);
+    vcActive = true;
+    vcMuted = false;
+    vcBusy = false;
+    vcMuteBtn.classList.remove('muted');
+    vcMuteBtn.textContent = '🎙️ Mute';
+    vcTranscript.textContent = 'Speak naturally—Copper listens and replies aloud.';
+    vcModal.classList.add('open');
+    startVcListeningTurn();
+  } catch (err) {
+    alert('Cannot start Voice Call (mic permission): ' + err.message);
+    closeVoiceCall();
+  }
+}
+
+function closeVoiceCall() {
+  vcActive = false;
+  vcBusy = false;
+  stopActiveTts();
+  if (vcReader) { try { vcReader.cancel(); } catch (_) {} vcReader = null; }
+  if (vcRaf) { cancelAnimationFrame(vcRaf); vcRaf = null; }
+  if (vcRec && vcRec.state === 'recording') { try { vcRec.stop(); } catch (_) {} }
+  vcRec = null;
+  if (vcStream) { vcStream.getTracks().forEach(t => t.stop()); vcStream = null; }
+  if (vcAudioCtx) { try { vcAudioCtx.close(); } catch (_) {} vcAudioCtx = null; }
+  vcAnalyser = null;
+  vcModal.classList.remove('open');
+}
+
+vcMuteBtn.addEventListener('click', () => {
+  if (!vcActive) return;
+  vcMuted = !vcMuted;
+  vcMuteBtn.classList.toggle('muted', vcMuted);
+  vcMuteBtn.textContent = vcMuted ? '🔇 Unmute' : '🎙️ Mute';
+  if (vcMuted) {
+    if (vcRec && vcRec.state === 'recording') { vcHeardSpeech = false; vcManualStop = false; try { vcRec.stop(); } catch (_) {} }
+    setVcVisual('', 'Muted');
+  } else if (!vcBusy) {
+    startVcListeningTurn();
+  }
+});
+vcSendNowBtn.addEventListener('click', () => {
+  if (!vcActive) return;
+  if (activeAudio) { stopActiveTts(); return; } // Interrupt Copper mid-speech cleanly!
+  if (vcRec && vcRec.state === 'recording') { vcHeardSpeech = true; vcManualStop = true; try { vcRec.stop(); } catch (_) {} }
+});
+vcEndBtn.addEventListener('click', closeVoiceCall);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && vcActive) closeVoiceCall(); });
+
+// Message Rendering (supports live streaming updates, multi-image galleries, and tool cards!)
+function createMsgBubble(role, text = '', reasoning = '', sources = [], imgUrls = []) {
   const div = document.createElement('div');
   div.className = 'msg ' + role;
   const rrow = document.createElement('div');
@@ -592,8 +2166,17 @@ function createMsgBubble(role, text = '', reasoning = '', sources = [], imgUrl =
     rrow.appendChild(spBtn);
   }
   div.appendChild(rrow);
-  if (imgUrl) {
-    const im = document.createElement('img'); im.className = 'thumb'; im.src = imgUrl; div.appendChild(im);
+  const imgs = Array.isArray(imgUrls) ? imgUrls.filter(Boolean) : (imgUrls ? [imgUrls] : []);
+  if (imgs.length) {
+    const gal = document.createElement('div');
+    gal.className = 'img-gallery';
+    imgs.forEach((u, i) => {
+      const im = document.createElement('img');
+      im.className = 'thumb'; im.src = u;
+      im.addEventListener('click', () => openPlateImage('Image ' + (i + 1), u));
+      gal.appendChild(im);
+    });
+    div.appendChild(gal);
   }
   const det = document.createElement('details');
   det.className = 'think'; det.style.display = reasoning ? 'block' : 'none';
@@ -604,7 +2187,16 @@ function createMsgBubble(role, text = '', reasoning = '', sources = [], imgUrl =
   det.appendChild(sum); det.appendChild(tBody); div.appendChild(det);
 
   const content = document.createElement('div');
-  content.textContent = text;
+  const qMatch = (role === 'user' && typeof text === 'string') ? text.match(/^> "([\s\S]+?)"\n\n([\s\S]*)$/) : null;
+  if (qMatch) {
+    const qBox = document.createElement('div');
+    qBox.className = 'quoted-callout';
+    qBox.textContent = '❝ ' + qMatch[1];
+    div.appendChild(qBox);
+    content.textContent = qMatch[2];
+  } else {
+    content.textContent = text;
+  }
   div.appendChild(content);
 
   const sdiv = document.createElement('div');
@@ -613,27 +2205,208 @@ function createMsgBubble(role, text = '', reasoning = '', sources = [], imgUrl =
   function setSources(srcs) {
     sdiv.innerHTML = '';
     (srcs || []).forEach(s => {
-      const a = document.createElement('a'); a.href = s.url || '#'; a.target = '_blank';
-      a.textContent = '🌐 ' + (s.title || s.url); sdiv.appendChild(a);
+      const rawUrl = String(s.url || '').trim();
+      const safeUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : '#';
+      const a = document.createElement('a');
+      a.href = safeUrl;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = '🌐 ' + (s.title || rawUrl);
+      sdiv.appendChild(a);
     });
   }
   if (sources && sources.length) setSources(sources);
 
+  const tdiv = document.createElement('div');
+  tdiv.className = 'tool-cards';
+  div.appendChild(tdiv);
+  function setToolRuns(runs) {
+    tdiv.innerHTML = '';
+    (runs || []).forEach(tr => {
+      const card = document.createElement('div');
+      card.className = 'tool-card';
+      const icons = { python_calc: '🐍 Python', draft_writer: '📝 Draft', timers: '⏰ Timer', read_file: '📄 File Read', shell_exec: '💻 Shell', browser_fetch: '🌐 Browser', file_write: '✍️ Write File' };
+      const lbl = icons[tr.tool] || ('🔧 ' + tr.tool);
+      const ok = tr.result && tr.result.ok;
+      let bodyStr = '';
+      if (tr.result) {
+        if (tr.result.output) bodyStr = tr.result.output;
+        else if (tr.result.error) bodyStr = tr.result.error;
+        else if (tr.tool === 'draft_writer' && ok) bodyStr = `Saved to Copper/drafts/${tr.result.name} (${tr.result.chars} chars)`;
+        else if (tr.tool === 'timers' && ok) bodyStr = `Scheduled for ${tr.result.due_cet} (${tr.result.label})`;
+        else if (tr.tool === 'read_file' && ok) bodyStr = `Read ${tr.result.name} (${tr.result.chars} chars)`;
+      }
+      card.innerHTML = `<div class="tc-head"><span>${esc(lbl)}: ${esc(tr.arg || '')}</span><span class="${ok ? 'ok' : 'hot'}">${ok ? 'OK' : 'BLOCKED'}</span></div>`
+        + (bodyStr ? `<pre>${esc(String(bodyStr).slice(0, 700))}</pre>` : '');
+      tdiv.appendChild(card);
+    });
+  }
+
+  const spDock = document.createElement('div');
+  spDock.style.display = 'none';
+  div.appendChild(spDock);
+  function attachSpark(spObj) {
+    if (!spObj || !spObj.spark) return;
+    spDock.style.display = 'flex';
+    spDock.className = 'spark-dock';
+    spDock.innerHTML = `<div><span style="color:var(--copper);font-weight:700;">✦ Quiet thought:</span> ${esc(spObj.spark)}</div>`;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'spark-dock-btn'; btn.textContent = 'Open Thread →';
+    btn.addEventListener('click', () => openSparkThread(spObj));
+    spDock.appendChild(btn);
+  }
+
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
-  return { div, det, sum, tBody, content, setSources };
+  return { div, det, sum, tBody, content, setSources, setToolRuns, attachSpark };
 }
 
-// Saved Sessions Sidebar
+// Side-by-Side Spark Thread Drawer (keeps Main Chat 100% clean & pins spark immune to KV compaction!)
+let activeSparkThread = null;
+let threadHistory = [];
+let lastSeenSparkSeq = 0;
+
+function openSparkThread(spObj) {
+  if (!spObj || !spObj.spark) return;
+  activeSparkThread = { spark: spObj.spark, thought: spObj.thought || spObj.partial_text || '' };
+  threadHistory = [];
+  const drawer = document.getElementById('thread-drawer');
+  const pin = document.getElementById('thread-pin');
+  const msgs = document.getElementById('thread-messages');
+  pin.innerHTML = `<div style="color:var(--copper);font-weight:700;margin-bottom:4px;">${esc(activeSparkThread.spark)}</div>`
+    + (activeSparkThread.thought ? `<div style="color:#d8c9be;">${esc(activeSparkThread.thought)}</div>` : '');
+  msgs.innerHTML = `<div style="font-size:11.5px;color:var(--muted);font-style:italic;">Pinned to Copper's Layer 2 header (immune to KV compaction). Ask or riff on this spark below — Main Chat stays untouched.</div>`;
+  drawer.classList.add('open');
+  document.getElementById('thread-input').focus();
+}
+document.getElementById('thread-close').addEventListener('click', () => {
+  document.getElementById('thread-drawer').classList.remove('open');
+});
+function pollSparkForBubble(bubble, prevSeq) {
+  let tries = 0;
+  const iv = setInterval(async () => {
+    tries += 1;
+    try {
+      const st = await fetch('/pantheon/status').then(r => r.json());
+      const sp = st && st.last_completed_spark;
+      if (sp && Number(sp.seq || 0) > prevSeq) {
+        lastSeenSparkSeq = Number(sp.seq);
+        bubble.attachSpark(sp);
+        clearInterval(iv);
+        return;
+      }
+    } catch (_) {}
+    if (tries >= 6) clearInterval(iv);
+  }, 2000);
+}
+const threadForm = document.getElementById('thread-form');
+const threadInput = document.getElementById('thread-input');
+const threadSend = document.getElementById('thread-send');
+threadInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); threadForm.requestSubmit(); } });
+let threadStreaming = false;
+threadForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (threadStreaming) return;
+  const rawText = threadInput.value.trim();
+  if (!rawText || !activeSparkThread) return;
+  threadStreaming = true;
+  const qNow = threadQuoteText;
+  const text = qNow ? `> "${qNow}"\n\n${rawText}` : rawText;
+  threadInput.value = '';
+  setQuote('thread', '');
+  const msgs = document.getElementById('thread-messages');
+  const uDiv = document.createElement('div');
+  uDiv.className = 'msg user'; uDiv.style.maxWidth = '94%'; uDiv.style.fontSize = '12.5px';
+  uDiv.innerHTML = `<div class="role-row"><div class="role">G</div></div>`
+    + (qNow ? `<div class="quoted-callout">❝ ${esc(qNow)}</div>` : '')
+    + `<div>${esc(rawText)}</div>`;
+  msgs.appendChild(uDiv);
+  threadHistory.push({ role: 'user', content: text });
+
+  threadSend.disabled = true;
+  const aDiv = document.createElement('div');
+  aDiv.className = 'msg assistant'; aDiv.style.maxWidth = '96%'; aDiv.style.fontSize = '12.5px';
+  aDiv.innerHTML = `<div class="role-row"><div class="role">Copper · Thread</div></div>`;
+  const aBody = document.createElement('div');
+  aDiv.appendChild(aBody);
+  msgs.appendChild(aDiv);
+  msgs.scrollTop = msgs.scrollHeight;
+  const clearThreadWait = attachWaitPulse(aBody);
+
+  let fullReply = '';
+  try {
+    const res = await fetch('/v1/chat/completions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'copper', messages: threadHistory, spark_thread: activeSparkThread, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(true) })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split('\n\n');
+      buf = parts.pop() || '';
+      for (const part of parts) {
+        for (const ln of part.split('\n')) {
+          const t = ln.trim();
+          if (!t.startsWith('data:')) continue;
+          const p = t.slice(5).trim();
+          if (p === '[DONE]') continue;
+          try {
+            const ev = JSON.parse(p);
+            const d = ev.choices && ev.choices[0] && ev.choices[0].delta;
+            if (d && (d.reasoning_content || d.content)) clearThreadWait();
+            if (d && d.content) { fullReply += d.content; aBody.textContent = fullReply; msgs.scrollTop = msgs.scrollHeight; }
+          } catch (_) {}
+        }
+      }
+    }
+    clearThreadWait();
+    if (!fullReply) {
+      if (threadHistory.length && threadHistory[threadHistory.length - 1].role === 'user') threadHistory.pop();
+      aBody.textContent = '(empty response)';
+    } else {
+      threadHistory.push({ role: 'assistant', content: fullReply });
+    }
+  } catch (err) {
+    clearThreadWait();
+    if (threadHistory.length && threadHistory[threadHistory.length - 1].role === 'user') threadHistory.pop();
+    aBody.textContent = 'Error: ' + err.message;
+  } finally {
+    clearThreadWait();
+    threadStreaming = false;
+    threadSend.disabled = false;
+    threadInput.focus();
+  }
+});
+
+// Saved Sessions Sidebar (strips raw base64 input_audio before saving to disk!)
 async function saveCurrentSession() {
   if (!history.length) return;
   const firstUser = history.find(m => m.role === 'user');
   let title = 'Conversation';
-  if (firstUser) title = typeof firstUser.content === 'string' ? firstUser.content.slice(0, 48) : 'Visual Conversation';
+  if (firstUser) {
+    if (typeof firstUser.content === 'string') title = firstUser.content.slice(0, 48);
+    else if (Array.isArray(firstUser.content)) {
+      const tPart = firstUser.content.find(p => p.type === 'text' && p.text);
+      const hasAud = firstUser.content.some(p => p.type === 'input_audio');
+      title = tPart ? tPart.text.slice(0, 48) : (hasAud ? 'Audio Conversation' : 'Visual Conversation');
+    }
+  }
+  const sanitizedHistory = history.map(m => {
+    if (!Array.isArray(m.content)) return m;
+    const cleanParts = m.content.map(p => (p && p.type === 'input_audio')
+      ? { type: 'text', text: '[🎵 Audio clip]' }
+      : p);
+    return { ...m, content: cleanParts };
+  });
   try {
     await fetch('/pantheon/session', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: sessionId, title, messages: history })
+      body: JSON.stringify({ id: sessionId, title, messages: sanitizedHistory })
     });
     refreshSessions();
   } catch (e) {}
@@ -658,19 +2431,27 @@ async function refreshSessions() {
   } catch (e) {}
 }
 async function loadSession(id) {
+  if (mainStreaming || vcActive) return;
   const data = await fetch('/pantheon/session?id=' + encodeURIComponent(id)).then(r => r.json());
   if (!data || !data.messages) return;
   sessionId = data.id;
   history = data.messages;
   chat.innerHTML = '';
   history.forEach(m => {
-    const txt = typeof m.content === 'string' ? m.content : (m.content.find(p => p.type === 'text')?.text || '(image)');
-    const img = Array.isArray(m.content) ? (m.content.find(p => p.type === 'image_url')?.image_url?.url || '') : '';
-    createMsgBubble(m.role, txt, m.reasoning || '', [], img);
+    let txt = typeof m.content === 'string'
+      ? m.content
+      : (m.content.filter(p => p && p.type === 'text' && p.text).map(p => p.text).join('\n') || '(media)');
+    if (m.role === 'user') {
+      txt = txt.replace(/\[ATTACHED FILE:\s*([^(\]]+?)(?:\s*\([^\)]*\))?\][\s\S]*?\[\/ATTACHED FILE\]/g, '[📄 $1]').trim();
+    }
+    const imgs = Array.isArray(m.content) ? m.content.filter(p => p.type === 'image_url').map(p => p.image_url?.url).filter(Boolean) : [];
+    const b = createMsgBubble(m.role, txt, m.reasoning || '', m.sources || [], imgs);
+    if (m.tool_runs && m.tool_runs.length) b.setToolRuns(m.tool_runs);
   });
   refreshSessions();
 }
 document.getElementById('btn-new-chat').addEventListener('click', () => {
+  if (mainStreaming || vcActive) return;
   sessionId = 'chat_' + Date.now();
   history = [];
   chat.innerHTML = '';
@@ -701,10 +2482,32 @@ async function refreshStatus() {
       <div>Engrams: <b>${esc(st.engrams_count ?? 0)}</b> · Last forks: <b>${(st.last_entropy_forks || []).length}</b></div>
       ${st.slot1_active_spark ? `<div class="spark"><i>Thinking:</i> ${esc(st.slot1_active_spark)}</div>` : ''}
     `);
-    const buf = (cur.curiosity_buffer || []).slice(-4).reverse();
-    setHtmlIfChanged(document.getElementById('curiosity-body'), buf.length
-      ? buf.map(b => `<div class="spark"><b>[${esc(b.status)}] ${esc(b.spark || '')}</b><br/><span style="color:var(--muted)">${esc((b.partial_text || '').slice(0,140))}</span></div>`).join('')
-      : 'No sparks parked yet.');
+    const buf = (cur.curiosity_buffer || []).slice(-30).reverse();
+    const curSig = JSON.stringify(buf.map(b => [b.status, b.spark, (b.partial_text || '').slice(0, 180)]));
+    const curEl = document.getElementById('curiosity-body');
+    if (curEl.dataset.sig !== curSig) {
+      curEl.dataset.sig = curSig;
+      if (!buf.length) {
+        curEl.textContent = 'No sparks parked yet.';
+      } else {
+        curEl.innerHTML = '';
+        buf.forEach(b => {
+          const item = document.createElement('div');
+          item.className = 'spark';
+          item.style.cursor = 'pointer';
+          item.title = 'Click to explore in Side-by-Side Spark Thread';
+          const rawP = String(b.partial_text || '').trim();
+          const snip = rawP.length > 160 ? rawP.slice(0, 158).replace(/\s+\S*$/, '') + '…' : rawP;
+          item.innerHTML = `<b>[${esc(b.status)}] ${esc(b.spark || '')}</b><br/><span style="color:var(--muted)">${esc(snip)}</span>`;
+          item.addEventListener('click', () => {
+            document.querySelectorAll('.tab').forEach(tb => tb.classList.toggle('active', tb.dataset.tab === 'chat'));
+            document.querySelectorAll('.view').forEach(vw => vw.classList.toggle('active', vw.id === 'view-chat'));
+            openSparkThread({ spark: b.spark || '', partial_text: rawP, thought: rawP });
+          });
+          curEl.appendChild(item);
+        });
+      }
+    }
   } catch (e) {}
 }
 async function refreshPlates() {
@@ -786,6 +2589,7 @@ function reconcileObservatoryAudio(tracks) {
   const existing = new Map();
   box.querySelectorAll('[data-track-name]').forEach(el => existing.set(el.dataset.trackName, el));
   box.querySelectorAll(':scope > span').forEach(el => el.remove());
+  Array.from(box.childNodes).forEach(n => { if (n.nodeType === 3) n.remove(); });
 
   const desiredNodes = tracks.map(t => {
     const wantSig = `${t.name}|${t.mtime}|${t.size_kb}|${t.url}|${t.abc_name || ''}`;
@@ -876,6 +2680,34 @@ async function refreshObservatory() {
       ? drs.map(d => `<div class="spark" style="white-space:pre-line;"><b>Cycle #${esc(d.sleep_cycle)} (${esc(d.timestamp_cet)})</b><br/>${esc(d.dream)}<br/><i style="color:var(--copper)">Morning Q: ${esc(d.morning_question || '')}</i></div>`).join('')
       : '<span style="color:var(--muted)">No REM dreams yet.</span>');
 
+    const ths = o.living_threads || [];
+    setHtmlIfChanged(document.getElementById('obs-threads'), ths.length
+      ? ths.slice(0, 6).map(t => {
+          const pct = Math.round((t.strength || 0) * 100);
+          const col = t.status === 'active' ? 'var(--ok)' : (t.status === 'fading' ? 'var(--copper)' : 'var(--muted)');
+          const chain = (t.entries || []).slice(-4).map(e =>
+            `<div style="margin-top:3px;font-size:11px;color:#d8c9be;"><span style="color:var(--copper);font-family:monospace;">C${esc(e.cycle)}</span> · ${esc(e.spark)}</div>`
+          ).join('');
+          const branches = (t.crown_branches || []).length
+            ? `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed var(--border);">
+                <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.8px;color:var(--copper);margin-bottom:3px;">3-Branch Crown Expansion</div>
+                ${(t.crown_branches || []).map(b =>
+                  `<div style="margin-top:3px;font-size:11px;color:var(--text);cursor:pointer;" title="Click to explore in Chat" onclick="const inp=document.getElementById('input');if(inp){inp.value=this.dataset.q;document.querySelectorAll('.tab').forEach(tb=>tb.classList.toggle('active',tb.dataset.tab==='chat'));document.querySelectorAll('.view').forEach(vw=>vw.classList.toggle('active',vw.id==='view-chat'));autoGrowInput();syncSendMorph();inp.focus();}" data-q="${esc(b.text)}"><span class="pill" style="font-size:9.5px;padding:1px 6px;margin-right:4px;">${esc((b.kind || '').toUpperCase())}</span>${esc(b.text)}</div>`
+                ).join('')}
+              </div>`
+            : (t.mature ? `<div style="margin-top:5px;font-size:10.5px;color:var(--muted);font-style:italic;">Mature branch (${esc(t.cycles_spanned)}c) · Natural branching mode (opt-in 3-branch crown via PANTHEON_CROWN_BRANCHING=1).</div>` : '');
+          return `<div class="spark" style="border-left-color:${col};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <b>${esc(t.title)}</b>
+              <span class="pill" style="font-size:10px;border-color:${col};color:${col};">${esc((t.status || '').toUpperCase())} · ${pct}% · ${esc(t.cycles_spanned)}c</span>
+            </div>
+            <div style="height:3px;background:#241c18;border-radius:99px;margin:5px 0;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${col};"></div></div>
+            ${chain}
+            ${branches}
+          </div>`;
+        }).join('')
+      : '<span style="color:var(--muted)">No multi-cycle threads tracked yet.</span>');
+
     reconcileObservatoryAudio(o.audio_tracks || []);
 
     const studioFiles = o.studio_files || [];
@@ -930,10 +2762,7 @@ setInterval(async () => {
     }
     if (sn && seq > lastPhoneSnapSeq && sn.data_url) {
       lastPhoneSnapSeq = seq;
-      attachedDataUrl = sn.data_url;
-      previewImg.src = attachedDataUrl;
-      document.getElementById('img-name').textContent = '📱 ' + (sn.name || 'Phone photo received!');
-      previewBar.style.display = 'flex';
+      addAttachedImage(sn.data_url, '📱 ' + (sn.name || 'Phone photo'));
       if (camModal.classList.contains('open')) stopCam();
       input.focus();
     }
@@ -944,6 +2773,9 @@ setInterval(async () => {
 document.getElementById('btn-fullscreen').addEventListener('click', () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
   else document.exitFullscreen().catch(() => {});
+});
+document.getElementById('btn-minimize').addEventListener('click', async () => {
+  try { await fetch('/pantheon/minimize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) {}
 });
 document.getElementById('btn-exit-app').addEventListener('click', async () => {
   if (!confirm('Close Copper Desktop and release RTX 5090 VRAM cleanly to 0 MiB?')) return;
@@ -980,6 +2812,23 @@ function startConsolePoll(endpoint, label) {
   taskPollTimer = setInterval(tick, 2500);
   tick();
 }
+// Opt-in 32K Extended Context (q8_0 KV) boot preference (default OFF -> 16K lossless FP16)
+const ctx32kChk = document.getElementById('ctx32k-chk');
+if (ctx32kChk) {
+  fetch('/pantheon/prefs').then(r => r.json()).then(p => {
+    if (p && p.ok) ctx32kChk.checked = !!p.extended_ctx_32k;
+  }).catch(() => {});
+  ctx32kChk.addEventListener('change', async () => {
+    try {
+      const r = await fetch('/pantheon/prefs', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ extended_ctx_32k: ctx32kChk.checked })
+      }).then(x => x.json());
+      if (r && r.ok) ctx32kChk.checked = !!r.extended_ctx_32k;
+    } catch (_) {}
+  });
+}
+
 document.getElementById('btn-wake-now').addEventListener('click', async () => {
   setGpuTaskButtonsDisabled(true);
   const pre = document.getElementById('sleep-console');
@@ -1035,24 +2884,185 @@ document.getElementById('btn-visit-now').addEventListener('click', async () => {
   }
 });
 
+// Select-to-Quote (Highlight text in Main Chat or Spark Thread -> floating Quote pill)
+let mainQuoteText = '';
+let threadQuoteText = '';
+let pendingQuoteTarget = 'main';
+let pendingQuoteSelection = '';
+const quotePop = document.createElement('button');
+quotePop.type = 'button';
+quotePop.id = 'quote-popover';
+quotePop.textContent = '❝ Quote';
+document.body.appendChild(quotePop);
+
+function setQuote(target, txt) {
+  const clean = (txt || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  if (target === 'thread') {
+    threadQuoteText = clean;
+    document.getElementById('thread-quote-text').textContent = clean;
+    document.getElementById('thread-quote-bar').classList.toggle('active', !!clean);
+  } else {
+    mainQuoteText = clean;
+    document.getElementById('main-quote-text').textContent = clean;
+    document.getElementById('main-quote-bar').classList.toggle('active', !!clean);
+  }
+}
+document.getElementById('main-quote-clear').addEventListener('click', () => setQuote('main', ''));
+document.getElementById('thread-quote-clear').addEventListener('click', () => setQuote('thread', ''));
+
+function hideQuotePopover() { quotePop.style.display = 'none'; }
+quotePop.addEventListener('mousedown', e => { e.preventDefault(); }); // Keep selection alive until click
+quotePop.addEventListener('click', () => {
+  if (!pendingQuoteSelection) return;
+  setQuote(pendingQuoteTarget, pendingQuoteSelection);
+  pendingQuoteSelection = '';
+  hideQuotePopover();
+  try { window.getSelection().removeAllRanges(); } catch (_) {}
+  (pendingQuoteTarget === 'thread' ? threadInput : input).focus();
+});
+
+document.addEventListener('mouseup', e => {
+  if (e.target === quotePop) return;
+  setTimeout(() => {
+    const sel = window.getSelection();
+    const txt = sel ? sel.toString().trim() : '';
+    if (!txt || txt.length < 3 || !sel.rangeCount) { hideQuotePopover(); return; }
+    const anchorEl = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+    const inThread = anchorEl && anchorEl.closest && anchorEl.closest('#thread-messages, #thread-pin');
+    const inChat = anchorEl && anchorEl.closest && anchorEl.closest('#chat .msg');
+    if (!inThread && !inChat) { hideQuotePopover(); return; }
+
+    pendingQuoteTarget = inThread ? 'thread' : 'main';
+    pendingQuoteSelection = txt;
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) { hideQuotePopover(); return; }
+    quotePop.style.display = 'block';
+    const popW = quotePop.offsetWidth || 84;
+    const left = Math.max(10, Math.min(window.innerWidth - popW - 10, rect.left + rect.width / 2 - popW / 2));
+    const top = Math.max(10, rect.top - 36);
+    quotePop.style.left = left + 'px';
+    quotePop.style.top = top + 'px';
+  }, 15);
+});
+document.addEventListener('mousedown', e => {
+  if (e.target !== quotePop) hideQuotePopover();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') hideQuotePopover();
+});
+
+// Hover Info Icons ("i" corner badges across Sidebar, Spark Drawer & Observatory — never clipped!)
+const infoTip = document.createElement('div');
+infoTip.id = 'info-tooltip';
+document.body.appendChild(infoTip);
+function showInfoTip(el) {
+  const txt = el && el.getAttribute('data-info');
+  if (!txt) return;
+  infoTip.textContent = txt;
+  infoTip.classList.add('show');
+  const r = el.getBoundingClientRect();
+  const tw = infoTip.offsetWidth || 280;
+  const th = infoTip.offsetHeight || 70;
+  let left = r.left + r.width / 2 - tw / 2;
+  left = Math.max(10, Math.min(window.innerWidth - tw - 10, left));
+  let top = r.bottom + 8;
+  if (top + th > window.innerHeight - 10) top = Math.max(10, r.top - th - 8);
+  infoTip.style.left = left + 'px';
+  infoTip.style.top = top + 'px';
+}
+function hideInfoTip() { infoTip.classList.remove('show'); }
+document.addEventListener('mouseover', e => {
+  const badge = e.target && e.target.closest && e.target.closest('.info-i');
+  if (badge) showInfoTip(badge);
+});
+document.addEventListener('mouseout', e => {
+  const badge = e.target && e.target.closest && e.target.closest('.info-i');
+  if (badge) hideInfoTip();
+});
+document.addEventListener('scroll', hideInfoTip, true);
+
+// Pulsing "Thinking / warming up..." indicator until first token arrives
+function attachWaitPulse(targetEl) {
+  let cleared = false;
+  const start = Date.now();
+  const wrap = document.createElement('div');
+  wrap.className = 'wait-pulse';
+  const dot = document.createElement('span');
+  dot.className = 'wait-dot';
+  const lbl = document.createElement('span');
+  lbl.textContent = 'Thinking…';
+  wrap.appendChild(dot);
+  wrap.appendChild(lbl);
+  targetEl.innerHTML = '';
+  targetEl.appendChild(wrap);
+  const timer = setInterval(() => {
+    if (cleared) return;
+    const sec = Math.floor((Date.now() - start) / 1000);
+    lbl.textContent = sec >= 5 ? `Warming up GPU / thinking… (${sec}s)` : 'Thinking…';
+  }, 1000);
+  return function clearWait() {
+    if (cleared) return;
+    cleared = true;
+    clearInterval(timer);
+    if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+  };
+}
+
 // Live Token-by-Token SSE Chat Submission!
+let mainStreaming = false;
 input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
 form.addEventListener('submit', async e => {
   e.preventDefault();
-  const text = input.value.trim();
-  if (!text && !attachedDataUrl) return;
-  const imgNow = attachedDataUrl;
-  input.value = ''; attachedDataUrl = ''; previewBar.style.display = 'none'; fileInput.value = '';
+  if (mainStreaming || vcActive) return;
+  const rawText = input.value.trim();
+  const qNow = mainQuoteText;
+  const imgsNow = attachedImages.slice();
+  const docsNow = attachedDocs.slice();
+  const audsNow = attachedAudios.slice();
+  if (!rawText && !imgsNow.length && !docsNow.length && !audsNow.length) return;
+  mainStreaming = true;
 
-  createMsgBubble('user', text || '(image)', '', [], imgNow);
-  const userContent = imgNow
-    ? [{ type: 'text', text: text || 'What do you see in this image?' }, { type: 'image_url', image_url: { url: imgNow } }]
-    : text;
+  const displayParts = [];
+  if (audsNow.length) displayParts.push(audsNow.map(a => `[🎵 ${a.name} (${a.durSec}s)]`).join(' '));
+  if (docsNow.length) displayParts.push(docsNow.map(d => `[📄 ${d.name}]`).join(' '));
+  if (rawText) displayParts.push(rawText);
+  const displayText = qNow ? `> "${qNow}"\n\n${displayParts.join('\n')}` : (displayParts.join('\n') || `(${imgsNow.length} image${imgsNow.length > 1 ? 's' : ''})`);
+
+  const docContextBlock = docsNow.map(d => `[ATTACHED FILE: ${d.name} (${d.kind === 'pdf' ? d.pages_read + '/' + d.pages_total + ' pages' : d.chars + ' chars'})]\n${d.text}\n[/ATTACHED FILE]`).join('\n\n');
+  const promptBase = qNow ? `> "${qNow}"\n\n${rawText}` : rawText;
+  const fullPromptText = docContextBlock ? (docContextBlock + (promptBase ? '\n\n' + promptBase : '\n\nPlease read and discuss the attached document(s).')) : promptBase;
+
+  input.value = '';
+  autoGrowInput();
+  attachedImages = [];
+  attachedDocs = [];
+  attachedAudios = [];
+  renderAttachmentsStrip();
+  fileInput.value = '';
+  docInput.value = '';
+  audioInput.value = '';
+  setQuote('main', '');
+
+  createMsgBubble('user', displayText, '', [], imgsNow.map(i => i.dataUrl));
+  let userContent = fullPromptText;
+  if (imgsNow.length || audsNow.length) {
+    const defaultPrompt = (audsNow.length && !imgsNow.length)
+      ? 'Listen carefully to this audio clip and describe or respond to what you hear.'
+      : (audsNow.length && imgsNow.length)
+        ? 'Look at these images and listen to this audio clip, then tell me what you notice.'
+        : 'What do you see in these images?';
+    userContent = [
+      ...audsNow.map(a => ({ type: 'input_audio', input_audio: { data: a.b64, format: 'wav' } })),
+      ...imgsNow.map(i => ({ type: 'image_url', image_url: { url: i.dataUrl } })),
+      { type: 'text', text: fullPromptText || defaultPrompt },
+    ];
+  }
   history.push({ role: 'user', content: userContent });
 
   sendBtn.disabled = true;
   const bubble = createMsgBubble('assistant', '');
-  let fullReply = '', fullReason = '', webSources = [];
+  const clearMainWait = attachWaitPulse(bubble.content);
+  let fullReply = '', fullReason = '', webSources = [], toolRuns = [];
 
   function processSseBlock(part) {
     for (const rawLn of part.split('\n')) {
@@ -1066,15 +3076,22 @@ form.addEventListener('submit', async e => {
           webSources = ev.pantheon_meta.web_sources;
           bubble.setSources(webSources);
         }
+        if (ev.pantheon_meta && ev.pantheon_meta.tool_runs && ev.pantheon_meta.tool_runs.length) {
+          toolRuns = ev.pantheon_meta.tool_runs;
+          bubble.setToolRuns(toolRuns);
+          refreshTentacles();
+        }
         const delta = ev.choices && ev.choices[0] && ev.choices[0].delta;
         if (delta) {
           if (delta.reasoning_content) {
+            clearMainWait();
             fullReason += delta.reasoning_content;
             bubble.det.style.display = 'block';
             bubble.sum.textContent = `Internal thought (${fullReason.length} chars)`;
             bubble.tBody.textContent = fullReason;
           }
           if (delta.content) {
+            clearMainWait();
             fullReply += delta.content;
             bubble.content.textContent = fullReply;
           }
@@ -1088,7 +3105,7 @@ form.addEventListener('submit', async e => {
     const res = await fetch('/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'copper', messages: history, temperature: 0.78, max_tokens: 2048, stream: true, web_mode: webMode })
+      body: JSON.stringify({ model: 'copper', messages: history, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(false) })
     });
     if (!res.ok) {
       let errMsg = 'HTTP ' + res.status;
@@ -1108,18 +3125,24 @@ form.addEventListener('submit', async e => {
       for (const part of parts) processSseBlock(part);
     }
     if (buf.trim()) processSseBlock(buf);
+    clearMainWait();
     if (!fullReply) bubble.content.textContent = '(empty response)';
-    history.push({ role: 'assistant', content: fullReply, reasoning: fullReason });
+    history.push({ role: 'assistant', content: fullReply, reasoning: fullReason, sources: webSources, tool_runs: toolRuns });
     saveCurrentSession();
     refreshStatus();
+    pollSparkForBubble(bubble, lastSeenSparkSeq);
     if (ttsEnabled && fullReply) speakText(fullReply);
   } catch (err) {
+    clearMainWait();
     if (!fullReply && history.length && history[history.length - 1].role === 'user') {
       history.pop();
     }
     bubble.content.textContent = 'Error: ' + err.message;
   } finally {
+    clearMainWait();
+    mainStreaming = false;
     sendBtn.disabled = false;
+    syncSendMorph();
     input.focus();
   }
 });

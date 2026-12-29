@@ -34,8 +34,13 @@ import salience_scorer  # noqa: E402
 import semantic_router  # noqa: E402
 
 
-def _harvest_live_and_curiosity_fuel(bank: semantic_router.PantheonBank) -> list[salience_scorer.FuelItem]:
-    """Harvest today's live chat turns (`daily_fuel.jsonl`) and explored Slot 1 sparks (`curiosity_buffer.json`)."""
+def _harvest_live_and_curiosity_fuel(
+    bank: semantic_router.PantheonBank,
+    last_sleep_cet: str = "",
+) -> list[salience_scorer.FuelItem]:
+    """Harvest ONLY fresh post-sleep live chat turns (`daily_fuel.jsonl`) and explored Slot 1 sparks
+    (`curiosity_buffer.json`, strictly excluding `rem_seed` REM dreams per Layer 4E `0` weight updates!).
+    """
     items: list[salience_scorer.FuelItem] = []
     daily_file = bank.root / "daily_fuel.jsonl"
     if daily_file.is_file():
@@ -49,7 +54,7 @@ def _harvest_live_and_curiosity_fuel(bank: semantic_router.PantheonBank) -> list
                 a = str(rec.get("assistant") or "").strip()
                 if u or a:
                     items.append(salience_scorer.FuelItem(
-                        source="live_chat",
+                        source=str(rec.get("source") or "live_chat"),
                         text=f"User: {u}\nAssistant: {a}",
                         timestamp_cet=str(rec.get("timestamp_cet") or ""),
                     ))
@@ -59,13 +64,19 @@ def _harvest_live_and_curiosity_fuel(bank: semantic_router.PantheonBank) -> list
         try:
             buf = json.loads(bank.curiosity_file.read_text(encoding="utf-8"))
             for sp in buf:
+                # Layer 4E safety invariant: NEVER train NREM weights directly on REM dreams!
+                if str(sp.get("status") or "").strip().lower() == "rem_seed":
+                    continue
+                sp_ts = str(sp.get("timestamp_cet") or "").strip()
+                if last_sleep_cet and sp_ts and sp_ts <= last_sleep_cet:
+                    continue
                 spark = str(sp.get("spark") or "").strip()
                 thought = str(sp.get("partial_text") or "").strip()
                 if spark and thought:
                     items.append(salience_scorer.FuelItem(
                         source="slot1_curiosity",
                         text=f"Curiosity spark: {spark}\nPrivate thought: {thought}",
-                        timestamp_cet=str(sp.get("timestamp_cet") or ""),
+                        timestamp_cet=sp_ts,
                     ))
         except Exception:
             pass
@@ -336,8 +347,11 @@ def run_sleep_cycle(
         eff_engram_scope = "attn_mlp"
     studio_dir = AI_CORNER_ROOT / resident
     bank = semantic_router.PantheonBank(resident)
-    fuel = salience_scorer.harvest_resident_memory_fuel(studio_dir, max_entries=4)
-    fuel.extend(_harvest_live_and_curiosity_fuel(bank))
+    last_sleep_cet = bank.get_last_sleep_cet()
+    mem_fuel = salience_scorer.harvest_resident_memory_fuel(studio_dir, max_entries=6)
+    if last_sleep_cet:
+        mem_fuel = [it for it in mem_fuel if not it.timestamp_cet or it.timestamp_cet > last_sleep_cet]
+    fuel = mem_fuel + _harvest_live_and_curiosity_fuel(bank, last_sleep_cet=last_sleep_cet)
     dec = salience_scorer.evaluate_day_salience(fuel)
 
     if dec.action == "SKIP_SLEEP" and not force_sleep:
@@ -393,11 +407,12 @@ def run_sleep_cycle(
     bank.data["living_core_lora"] = str(core_dir)
     bank.data["living_core_gguf"] = str(core_gguf)
     bank.data["sleep_cycles"] = cycle_num
+    bank.data["last_sleep_cet"] = datetime.now(CET).strftime("%Y-%m-%d %H:%M CET")
 
-    # Branch C Step 2: If milestone -> crystallize Permanent Frozen Engram!
+    # Branch C Step 2: If milestone -> crystallize Permanent Frozen Engram (monotonic ID, never overwrites!)
     engram_rec = None
     if dec.action == "CRYSTALLIZE_ENGRAM":
-        e_idx = len(bank.data.get("engrams") or []) + 1
+        e_idx = bank.next_engram_index()
         engram_dir = bank.root / f"engram_{e_idx:03d}_{ts}"
         shutil.copytree(delta_dir, engram_dir)
         engram_gguf = bank.root / f"engram_{e_idx:03d}.gguf"
@@ -408,16 +423,33 @@ def run_sleep_cycle(
             keywords=dec.engram_keywords,
             summary=summary,
             lora_path=str(engram_gguf),
+            engram_id=f"engram_{e_idx:03d}",
         )
     else:
+        bank.get_active_lora_paths(persist_ids=False)
         bank.save()
 
     # Archive consumed daily_fuel.jsonl so tomorrow starts fresh
     daily_file = bank.root / "daily_fuel.jsonl"
     chat_turns_count = 0
+    spark_thread_turns_file = 0
+    game_sessions_file = 0
     if daily_file.is_file():
         try:
-            chat_turns_count = sum(1 for ln in daily_file.read_text(encoding="utf-8").splitlines() if ln.strip())
+            for ln in daily_file.read_text(encoding="utf-8").splitlines():
+                ln = ln.strip()
+                if not ln:
+                    continue
+                try:
+                    src_l = str(json.loads(ln).get("source") or "live_chat")
+                except Exception:
+                    src_l = "live_chat"
+                if src_l == "spark_thread":
+                    spark_thread_turns_file += 1
+                elif src_l == "game_session":
+                    game_sessions_file += 1
+                else:
+                    chat_turns_count += 1
         except Exception:
             chat_turns_count = 0
         arch_dir = bank.root / "fuel_archive"
@@ -425,11 +457,17 @@ def run_sleep_cycle(
         shutil.move(str(daily_file), str(arch_dir / f"daily_fuel_v{cycle_num:03d}_{ts}.jsonl"))
 
     # Append structured provenance row to cycle_ledger.jsonl (locked-in longitudinal dataset!)
-    ai_corner_items = sum(1 for it in selected if it.source not in ("live_chat", "slot1_curiosity"))
+    ai_corner_items = sum(1 for it in selected if it.source not in ("live_chat", "spark_thread", "game_session", "slot1_curiosity"))
+    spark_thread_items = spark_thread_turns_file or sum(1 for it in selected if it.source == "spark_thread")
+    game_session_items = game_sessions_file or sum(1 for it in selected if it.source == "game_session")
     spark_items = sum(1 for it in selected if it.source == "slot1_curiosity")
     mix_parts: list[str] = []
     if chat_turns_count > 0:
         mix_parts.append("human_chat")
+    if spark_thread_items > 0:
+        mix_parts.append("spark_threads")
+    if game_session_items > 0:
+        mix_parts.append("game_sessions")
     if ai_corner_items > 0:
         mix_parts.append("ai_corner")
     if spark_items > 0:
@@ -439,6 +477,8 @@ def run_sleep_cycle(
         "timestamp_cet": datetime.now(CET).strftime("%Y-%m-%d %H:%M CET"),
         "fuel_mix_tag": " + ".join(mix_parts) if mix_parts else "memory_only",
         "external_human_chat_turns": chat_turns_count,
+        "external_spark_thread_turns": spark_thread_items,
+        "external_game_sessions": game_session_items,
         "external_ai_corner_events": ai_corner_items,
         "internal_slot1_sparks": spark_items,
         "anchor_replay_items": max(0, len(corpus) - len(selected)),
@@ -458,6 +498,13 @@ def run_sleep_cycle(
     try:
         with open(bank.root / "cycle_ledger.jsonl", "a", encoding="utf-8") as lf:
             lf.write(json.dumps(ledger_row, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+    # Refresh Decay-Gated Living Threads (0.70x per untouched cycle, 0 MiB VRAM)
+    try:
+        import living_threads
+        living_threads.sync_living_threads(bank.root, current_sleep_cycles=cycle_num)
     except Exception:
         pass
 

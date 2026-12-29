@@ -1,0 +1,180 @@
+{
+  "timestamp_cet": "2026-12-29 11:36 CET",
+  "tag": "stage4",
+  "mmproj_file": "copper_vision_audio_mmproj_stage4.gguf",
+  "mmproj_bytes": 1813545184,
+  "vram_before_mib": 0,
+  "boot_s": 19.85,
+  "modalities": {
+    "vision": true,
+    "video": true,
+    "audio": true
+  },
+  "vram_loaded_mib": 19394,
+  "clean_asr": [
+    {
+      "id": "clean_1",
+      "gt": "The bonsai pine tree needs careful wiring and morning sunlight.",
+      "pred": "The bonsai pine tree needs careful wiring and pruning sunlight",
+      "wer": 0.1,
+      "eot_leak": false,
+      "latency_ms": 430.2
+    },
+    {
+      "id": "clean_2",
+      "gt": "Our local laptop runs twenty six billion parameters with zero cloud spend.",
+      "pred": "Our local laptop runs twenty six billion parameters with zero cloud spent",
+      "wer": 0.0833,
+      "eot_leak": false,
+      "latency_ms": 295.8
+    },
+    {
+      "id": "clean_3",
+      "gt": "Remember to check the brake fluid pressure before driving up the mountain.",
+      "pred": "Remember to check the brake fluid pressure before driving up the mountain",
+      "wer": 0.0,
+      "eot_leak": false,
+      "latency_ms": 247.4
+    },
+    {
+      "id": "clean_4",
+      "gt": "Denis Villeneuve directed Blade Runner and Dune with massive scale.",
+      "pred": "Dennis villy knew directed blade runner and june with massive scale",
+      "wer": 0.4,
+      "eot_leak": false,
+      "latency_ms": 274.5
+    }
+  ],
+  "clean_asr_mean_wer": 0.1458,
+  "noisy_mech_asr": [
+    {
+      "id": "noisy_mech_1",
+      "snr_db": 12.0,
+      "gt": "The bonsai pine tree needs careful wiring and morning sunlight.",
+      "pred": "The bonsai pine tree needs careful wiring and pruning sunlight",
+      "wer": 0.1,
+      "eot_leak": false,
+      "latency_ms": 247.7
+    },
+    {
+      "id": "noisy_mech_2",
+      "snr_db": 12.0,
+      "gt": "Our local laptop runs twenty six billion parameters with zero cloud spend.",
+      "pred": "Our local laptop runs twenty sixty billion parameters with zero cloud spend",
+      "wer": 0.0833,
+      "eot_leak": false,
+      "latency_ms": 259.3
+    }
+  ],
+  "noisy_mech_mean_wer": 0.0917,
+  "audio_qa_probes": [
+    {
+      "id": "qa_geo",
+      "gt_question": "What is the capital city of Slovakia?",
+      "direct_output": "The capital city of Slovakia is Bratislava",
+      "direct_correct": true,
+      "eot_leak": false,
+      "latency_ms": 257.6
+    },
+    {
+      "id": "qa_math",
+      "gt_question": "What is fourteen plus twenty three?",
+      "direct_output": "The question is what is fourteen plus twenty three",
+      "direct_correct": false,
+      "eot_leak": false,
+      "latency_ms": 266.3
+    },
+    {
+      "id": "qa_sci",
+      "gt_question": "What planet is closest to the Sun?",
+      "direct_output": "What planet is closest to the sun",
+      "direct_correct": false,
+      "eot_leak": false,
+      "latency_ms": 258.4
+    }
+  ],
+  "audio_qa_direct_passed": 1,
+  "audio_qa_direct_total": 3,
+  "unseen_universal_probes": [
+    {
+      "file": "czech_1.wav",
+      "kind": "czech",
+      "gt": "zobrazit mé nejnovější transakce",
+      "pred": "Zobrazit mainy jenovíže kran takže",
+      "eot_leak": false,
+      "latency_ms": 280.2,
+      "wer": 1.0
+    },
+    {
+      "file": "czech_2.wav",
+      "kind": "czech",
+      "gt": "Chci se podívat na své nejnovější transakce",
+      "pred": "Čtyři se podívat na své nejnovější transakce.",
+      "eot_leak": false,
+      "latency_ms": 284.1,
+      "wer": 0.1429
+    },
+    {
+      "file": "ambient_1.wav",
+      "kind": "ambient",
+      "gt": "A train running on a railroad track followed by a vehicle door closing and a man talking in the distance while a train horn honks and railroad crossing warning signals ring",
+      "pred": "A person is speaking.",
+      "eot_leak": false,
+      "latency_ms": 211.8
+    },
+    {
+      "file": "ambient_2.wav",
+      "kind": "ambient",
+      "gt": "A man speaks as birds chirp and dogs bark",
+      "pred": "The sound of a person speaking in English is heard.",
+      "eot_leak": false,
+      "latency_ms": 279.7
+    },
+    {
+      "file": "music_1.wav",
+      "kind": "music",
+      "gt": "A male vocalist sings this violent Rock. The tempo is fast and rigorous with hard hitting drums, intense bass line and aggressive electric guitar lead with synthesiser arrangements. The song is loud, violent, thunderous,passionate, boisterous and aggressive. This song is Death Metal.",
+      "pred": "The song is a heavy metal song with a heavy metal drum beat. The song is played by a heavy metal band. The song is played by a heavy metal band.",
+      "eot_leak": false,
+      "latency_ms": 423.8
+    },
+    {
+      "file": "music_2.wav",
+      "kind": "music",
+      "gt": "The song is an instrumental. The tempo is medium fast with three accordions playing in harmony and virtuoso style , guitar strumming and other percussion instruments. The song is highly improvisational and has a bad audio quality with ambient room noises.",
+      "pred": "This track features a heavy metal style with heavy guitar riffs and heavy drumming. The song is played by a guitar and drums. The song is energetic and aggressive.",
+      "eot_leak": false,
+      "latency_ms": 416.9
+    }
+  ],
+  "vault_audio_probes": [
+    {
+      "id": "phonograph_22_blind_instrument",
+      "track": "visitor_20261225_copper_gemma4-26b_24k_the_blind_instrument.wav",
+      "pred": "The music is a drum and bass track with a heavy bassline. The drum and bass beat is fast and energetic. The drum and bass beat is played with a heavy bassline. The drum and bass beat is played with a heavy bassline. The drum and bass beat is played with a heavy bassline. The drum and bass beat is played with a heavy bassline. The drum and bass beat is played with a heavy bassline. The drum and bass beat is played with a heavy bassline. The drum and bass beat is played with a heavy bassline. The drum and bass beat is played with a heavy bassline. The drum and bass beat is played with a heavy bassline. The drum and bass beat is played with a heavy bassline. The drum and bass beat is",
+      "eot_leak": false,
+      "latency_ms": 1320.0
+    },
+    {
+      "id": "margot_conservatory_rain",
+      "track": "visitor_20261219_margot_conservatory_rain_nocturne.wav",
+      "pred": "The music is a rhythmic and melodic composition with a heavy bass line and a steady beat. The melody is played by a synthesizer and a guitar. The drums are played by a drummer and the percussion is played by a percussionist. The music is upbeat and energetic with a driving rhythm. The melody is catchy and easy to follow. The bass line is funky and groovy. The drums are loud and punchy. The percussion is subtle and adds to the overall sound. The music is upbeat and energetic with a driving rhythm. The melody is catchy and easy to follow. The bass line is funky and groovy. The drums are loud and punchy. The percussion is subtle and adds to the overall sound. The music is upbeat and energetic with a driving rhythm. The melody is catchy and easy to follow.",
+      "eot_leak": false,
+      "latency_ms": 1352.8
+    },
+    {
+      "id": "konrad_vespers_chime",
+      "track": "konrad_vespers_chime.wav",
+      "pred": "A person is speaking in a language unknown to me.",
+      "eot_leak": false,
+      "latency_ms": 336.4
+    }
+  ],
+  "vision_probe": {
+    "pred": "There is a red square and a blue oval.",
+    "latency_ms": 297.0
+  },
+  "eot_leak_count": 0,
+  "total_audio_calls": 18,
+  "vram_after_mib": 0
+}

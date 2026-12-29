@@ -1,0 +1,180 @@
+{
+  "timestamp_cet": "2026-12-29 14:07 CET",
+  "tag": "stage4b",
+  "mmproj_file": "copper_vision_audio_mmproj_stage4b.gguf",
+  "mmproj_bytes": 1813545184,
+  "vram_before_mib": 0,
+  "boot_s": 24.36,
+  "modalities": {
+    "vision": true,
+    "video": true,
+    "audio": true
+  },
+  "vram_loaded_mib": 19394,
+  "clean_asr": [
+    {
+      "id": "clean_1",
+      "gt": "The bonsai pine tree needs careful wiring and morning sunlight.",
+      "pred": "The bonsai piping tree needs careful wiring and pruning sunlight",
+      "wer": 0.2,
+      "eot_leak": false,
+      "latency_ms": 550.8
+    },
+    {
+      "id": "clean_2",
+      "gt": "Our local laptop runs twenty six billion parameters with zero cloud spend.",
+      "pred": "Our local laptop runs twenty six billion parameters with zero cloud spend",
+      "wer": 0.0,
+      "eot_leak": false,
+      "latency_ms": 281.8
+    },
+    {
+      "id": "clean_3",
+      "gt": "Remember to check the brake fluid pressure before driving up the mountain.",
+      "pred": "Remember to check the brake fluid pressure before driving up the mountain",
+      "wer": 0.0,
+      "eot_leak": false,
+      "latency_ms": 289.9
+    },
+    {
+      "id": "clean_4",
+      "gt": "Denis Villeneuve directed Blade Runner and Dune with massive scale.",
+      "pred": "Dennis philip knew directed blade runner and dune with massive scale",
+      "wer": 0.3,
+      "eot_leak": false,
+      "latency_ms": 275.9
+    }
+  ],
+  "clean_asr_mean_wer": 0.125,
+  "noisy_mech_asr": [
+    {
+      "id": "noisy_mech_1",
+      "snr_db": 12.0,
+      "gt": "The bonsai pine tree needs careful wiring and morning sunlight.",
+      "pred": "The bonsai tree needs careful wiring and pruning sunlight",
+      "wer": 0.2,
+      "eot_leak": false,
+      "latency_ms": 233.3
+    },
+    {
+      "id": "noisy_mech_2",
+      "snr_db": 12.0,
+      "gt": "Our local laptop runs twenty six billion parameters with zero cloud spend.",
+      "pred": "I'm local laptop runs twenty six billion paramatises with zero cloud spend",
+      "wer": 0.1667,
+      "eot_leak": false,
+      "latency_ms": 274.5
+    }
+  ],
+  "noisy_mech_mean_wer": 0.1834,
+  "audio_qa_probes": [
+    {
+      "id": "qa_geo",
+      "gt_question": "What is the capital city of Slovakia?",
+      "direct_output": "Bratislava",
+      "direct_correct": true,
+      "eot_leak": false,
+      "latency_ms": 210.8
+    },
+    {
+      "id": "qa_math",
+      "gt_question": "What is fourteen plus twenty three?",
+      "direct_output": "fourteen plus twenty three",
+      "direct_correct": false,
+      "eot_leak": false,
+      "latency_ms": 195.6
+    },
+    {
+      "id": "qa_sci",
+      "gt_question": "What planet is closest to the Sun?",
+      "direct_output": "The sun is closest to the planet",
+      "direct_correct": false,
+      "eot_leak": false,
+      "latency_ms": 214.5
+    }
+  ],
+  "audio_qa_direct_passed": 1,
+  "audio_qa_direct_total": 3,
+  "unseen_universal_probes": [
+    {
+      "file": "czech_1.wav",
+      "kind": "czech",
+      "gt": "zobrazit mé nejnovější transakce",
+      "pred": "Zobrazit mé nejnovější transakce",
+      "eot_leak": false,
+      "latency_ms": 237.9,
+      "wer": 0.0
+    },
+    {
+      "file": "czech_2.wav",
+      "kind": "czech",
+      "gt": "Chci se podívat na své nejnovější transakce",
+      "pred": "Chci se podívat na své nejnovější transakce",
+      "eot_leak": false,
+      "latency_ms": 267.6,
+      "wer": 0.0
+    },
+    {
+      "file": "ambient_1.wav",
+      "kind": "ambient",
+      "gt": "A train running on a railroad track followed by a vehicle door closing and a man talking in the distance while a train horn honks and railroad crossing warning signals ring",
+      "pred": "A heavy metal object falls onto a metal surface",
+      "eot_leak": false,
+      "latency_ms": 247.7
+    },
+    {
+      "file": "ambient_2.wav",
+      "kind": "ambient",
+      "gt": "A man speaks as birds chirp and dogs bark",
+      "pred": "A man speaking and a woman speaking",
+      "eot_leak": false,
+      "latency_ms": 241.0
+    },
+    {
+      "file": "music_1.wav",
+      "kind": "music",
+      "gt": "A male vocalist sings this violent Rock. The tempo is fast and rigorous with hard hitting drums, intense bass line and aggressive electric guitar lead with synthesiser arrangements. The song is loud, violent, thunderous,passionate, boisterous and aggressive. This song is Death Metal.",
+      "pred": "This is a fast tempo song with a heavy bass line. The song features a heavy drum beat and a heavy bass line. The song is a techno song.",
+      "eot_leak": false,
+      "latency_ms": 410.6
+    },
+    {
+      "file": "music_2.wav",
+      "kind": "music",
+      "gt": "The song is an instrumental. The tempo is medium fast with three accordions playing in harmony and virtuoso style , guitar strumming and other percussion instruments. The song is highly improvisational and has a bad audio quality with ambient room noises.",
+      "pred": "This is a song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a male singer. The song is a pop song with a",
+      "eot_leak": false,
+      "latency_ms": 1329.3
+    }
+  ],
+  "vault_audio_probes": [
+    {
+      "id": "phonograph_22_blind_instrument",
+      "track": "visitor_20261225_copper_gemma4-26b_24k_the_blind_instrument.wav",
+      "pred": "The music is a fast tempo instrumental. The music is a high tempo instrumental.",
+      "eot_leak": false,
+      "latency_ms": 369.0
+    },
+    {
+      "id": "margot_conservatory_rain",
+      "track": "visitor_20261219_margot_conservatory_rain_nocturne.wav",
+      "pred": "The music is a fast tempo instrumental piece with a heavy bass line. The music is a heavy metal song.",
+      "eot_leak": false,
+      "latency_ms": 351.6
+    },
+    {
+      "id": "konrad_vespers_chime",
+      "track": "konrad_vespers_chime.wav",
+      "pred": "A man is talking in a room with a low pitch voice",
+      "eot_leak": false,
+      "latency_ms": 296.5
+    }
+  ],
+  "vision_probe": {
+    "pred": "There is a red square and a blue oval.",
+    "latency_ms": 323.0
+  },
+  "eot_leak_count": 0,
+  "total_audio_calls": 18,
+  "vram_after_mib": 0
+}

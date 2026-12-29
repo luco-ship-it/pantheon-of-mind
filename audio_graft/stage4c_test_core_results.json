@@ -1,0 +1,208 @@
+{
+  "timestamp_cet": "2026-12-29 16:24 CET",
+  "mmproj_file": "copper_vision_audio_mmproj_stage4c.gguf",
+  "mmproj_bytes": 1813545184,
+  "vram_before_mib": 0,
+  "boot_s": 19.86,
+  "modalities": {
+    "vision": true,
+    "video": true,
+    "audio": true
+  },
+  "vram_loaded_mib": 19394,
+  "clean_asr": [
+    {
+      "id": "clean_1",
+      "gt": "The bonsai pine tree needs careful wiring and morning sunlight.",
+      "pred": "The bonsai pine tree needs careful watering and morning sunlight",
+      "wer": 0.1,
+      "eot_leak": false,
+      "latency_ms": 454.2
+    },
+    {
+      "id": "clean_2",
+      "gt": "Our local laptop runs twenty six billion parameters with zero cloud spend.",
+      "pred": "Our local laptop runs twenty six billion parameters with zero cloud spend",
+      "wer": 0.0,
+      "eot_leak": false,
+      "latency_ms": 281.1
+    },
+    {
+      "id": "clean_3",
+      "gt": "Remember to check the brake fluid pressure before driving up the mountain.",
+      "pred": "Remember to check the brake fluid pressure before driving up the mountain",
+      "wer": 0.0,
+      "eot_leak": false,
+      "latency_ms": 276.5
+    },
+    {
+      "id": "clean_4",
+      "gt": "Denis Villeneuve directed Blade Runner and Dune with massive scale.",
+      "pred": "Dennis Villeneuve directed Blade Runner and Dune with massive scale",
+      "wer": 0.1,
+      "eot_leak": false,
+      "latency_ms": 258.2
+    }
+  ],
+  "clean_asr_mean_wer": 0.05,
+  "noisy_mech_asr": [
+    {
+      "id": "noisy_mech_1",
+      "snr_db": 12.0,
+      "gt": "The bonsai pine tree needs careful wiring and morning sunlight.",
+      "pred": "The bonsai pruning tree needs careful wiring and pruning sunlight",
+      "wer": 0.2,
+      "eot_leak": false,
+      "latency_ms": 248.1
+    },
+    {
+      "id": "noisy_mech_2",
+      "snr_db": 12.0,
+      "gt": "Our local laptop runs twenty six billion parameters with zero cloud spend.",
+      "pred": "Our local rooftop runs twenty six billion parameters with zero cloud spend",
+      "wer": 0.0833,
+      "eot_leak": false,
+      "latency_ms": 270.4
+    }
+  ],
+  "noisy_mech_mean_wer": 0.1416,
+  "audio_qa_3mode": [
+    {
+      "id": "qa_geo",
+      "gt_question": "What is the capital city of Slovakia?",
+      "transcribe": "What is the capital city of Slovakia?",
+      "transcribe_wer": 0.0,
+      "transcribe_ms": 243.9,
+      "bare_nothink": "Bratislava",
+      "bare_nothink_ok": true,
+      "bare_nothink_ms": 176.8,
+      "copper_sys_nothink": "Bratislava is the capital city of Slovakia.",
+      "copper_sys_nothink_ok": true,
+      "copper_sys_nothink_ms": 273.8,
+      "copper_sys_think": "The capital city of Slovakia is Bratislava.",
+      "copper_sys_think_ok": true,
+      "copper_sys_think_ms": 284.4
+    },
+    {
+      "id": "qa_math",
+      "gt_question": "What is fourteen plus twenty three?",
+      "transcribe": "What is fourteen plus twenty-three",
+      "transcribe_wer": 0.0,
+      "transcribe_ms": 227.1,
+      "bare_nothink": "Fourteen plus twenty-three is thirty-seven",
+      "bare_nothink_ok": true,
+      "bare_nothink_ms": 207.3,
+      "copper_sys_nothink": "Fourteen plus twenty-three is thirty-seven.",
+      "copper_sys_nothink_ok": true,
+      "copper_sys_nothink_ms": 257.1,
+      "copper_sys_think": "Fourteen plus twenty-three is thirty-seven.",
+      "copper_sys_think_ok": true,
+      "copper_sys_think_ms": 284.3
+    },
+    {
+      "id": "qa_sci",
+      "gt_question": "What planet is closest to the Sun?",
+      "transcribe": "What planet is closest to the sun",
+      "transcribe_wer": 0.0,
+      "transcribe_ms": 225.3,
+      "bare_nothink": "The planet is Venus.",
+      "bare_nothink_ok": false,
+      "bare_nothink_ms": 191.3,
+      "copper_sys_nothink": "The planet closest to the sun is Mercury.",
+      "copper_sys_nothink_ok": true,
+      "copper_sys_nothink_ms": 245.8,
+      "copper_sys_think": "The planet closest to the sun is Mercury.",
+      "copper_sys_think_ok": true,
+      "copper_sys_think_ms": 274.9
+    }
+  ],
+  "qa_summary": {
+    "bare_nothink": "2/3",
+    "copper_sys_nothink": "3/3",
+    "copper_sys_think": "3/3",
+    "everyday_6_mean_wer": 0.0167
+  },
+  "czech_asr": [
+    {
+      "file": "czech_1.wav",
+      "gt": "zobrazit mé nejnovější transakce",
+      "pred": "Zobrazit mé nejnovější transakce",
+      "wer": 0.0,
+      "latency_ms": 240.1
+    },
+    {
+      "file": "czech_2.wav",
+      "gt": "Chci se podívat na své nejnovější transakce",
+      "pred": "Chci se podívat na své nejnovější transakce",
+      "wer": 0.0,
+      "latency_ms": 271.1
+    }
+  ],
+  "phonograph_music_probes": [
+    {
+      "track": "visitor_20261225_copper_gemma4-26b_24k_the_blind_instrument.wav",
+      "output": "This song features a rhythmic, melodic, and upbeat melody. It is a high tempo song with a bright, energetic, and cheerful atmosphere.",
+      "latency_ms": 399.5
+    },
+    {
+      "track": "visitor_20261224_copper_gemma4-26b_24k_the_interstellar_handover.wav",
+      "output": "The music is a solo piano piece with a slow tempo and a calm mood.",
+      "latency_ms": 316.6
+    }
+  ],
+  "vision_probe": {
+    "pred": "There is a red square and a blue oval.",
+    "latency_ms": 329.5
+  },
+  "eval_24q": {
+    "passed": 24,
+    "total": 24,
+    "score_pct": 100.0,
+    "categories": {
+      "math": 100.0,
+      "logic": 100.0,
+      "code": 100.0,
+      "instr": 100.0
+    },
+    "misses": [],
+    "duration_s": 2.5
+  },
+  "eval_50q": {
+    "passed": 46,
+    "total": 50,
+    "score_pct": 92.0,
+    "categories": {
+      "math": 100.0,
+      "logic": 90.0,
+      "code": 80.0,
+      "precision": 90.0,
+      "science": 100.0
+    },
+    "misses": [
+      {
+        "id": "l01",
+        "cat": "logic",
+        "ans": "Knight"
+      },
+      {
+        "id": "c04",
+        "cat": "code",
+        "ans": "[3, 1]"
+      },
+      {
+        "id": "c08",
+        "cat": "code",
+        "ans": "12"
+      },
+      {
+        "id": "r10",
+        "cat": "precision",
+        "ans": "18"
+      }
+    ],
+    "duration_s": 5.3
+  },
+  "eot_leak_count": 0,
+  "total_audio_calls": 22,
+  "vram_after_mib": 0
+}

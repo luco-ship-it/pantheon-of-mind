@@ -4,7 +4,7 @@ Copper Desktop — Native Windows Standalone App Launcher (`copper_desktop.py`)
 Zero WSL · Zero browser tabs · Auto-cleans RTX 5090 back to `0 MiB` on window close!
 
 How it works:
-  1. Boots `llama-server.exe` (Gemma 4 26B-A4B + Vision mmproj + all active Copper `.gguf` LoRAs + `--parallel 2`)
+  1. Boots `llama-server.exe` (Gemma 4 26B-A4B + Tri-Modal Vision+Audio Stage 4c mmproj + all active Copper `.gguf` LoRAs + `--parallel 2`)
      silently in the background (no console clutter).
   2. Boots `pantheon_server.py --resident Copper --model-label copper` on `:11440`.
   3. Opens Copper Desktop UI (`http://127.0.0.1:11440/`) in a dedicated standalone Windows app window
@@ -13,6 +13,7 @@ How it works:
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -26,8 +27,10 @@ LLAMA_SERVER = PANTHEON_DIR / "bin" / "llama-server.exe"
 VENV_PY = PANTHEON_DIR / ".venv" / "Scripts" / "python.exe"
 BANK_DIR = PANTHEON_DIR / "banks" / "Copper"
 
-GEMMA4_BLOB = Path(r"<OLLAMA_BLOBS_DIR>\sha256-a8bdd07a49b895083bb1420bb895ad9ab3e3b8f7d5cc42c7582ca0fa765eede2")
-GEMMA4_MMPROJ = Path(r"<OLLAMA_BLOBS_DIR>\sha256-7e78b02d928be76d0db72d23ba011aeae7fcdd9488358fd83741a8fd10b8556d")
+GEMMA4_BLOB = Path(os.environ.get("PANTHEON_MODEL_GGUF", str(Path.home() / ".ollama" / "models" / "blobs" / "gemma-4-26B-A4B.gguf")))
+STAGE4C_MMPROJ = PANTHEON_DIR / "copper_ears" / "copper_vision_audio_mmproj_stage4c.gguf"
+FALLBACK_VISION_MMPROJ = Path(os.environ.get("PANTHEON_MMPROJ_GGUF", str(Path.home() / ".ollama" / "models" / "blobs" / "gemma-4-26B-mmproj.gguf")))
+GEMMA4_MMPROJ = STAGE4C_MMPROJ if STAGE4C_MMPROJ.is_file() else FALLBACK_VISION_MMPROJ
 
 
 def _find_app_browser() -> str | None:
@@ -56,12 +59,35 @@ def _wait_http(url: str, timeout_s: int = 90) -> bool:
 
 
 def main() -> None:
+    import json as _json
     loras: list[str] = []
     core = BANK_DIR / "living_core.gguf"
     if core.is_file():
         loras.append(str(core))
-    for eng in sorted(BANK_DIR.glob("engram_*.gguf")):
-        loras.append(str(eng))
+    bank_json = BANK_DIR / "engram_bank.json"
+    loaded_from_bank = False
+    if bank_json.is_file():
+        try:
+            bdata = _json.loads(bank_json.read_text(encoding="utf-8"))
+            for eg in bdata.get("engrams") or []:
+                lp = Path(str(eg.get("lora_path") or ""))
+                if lp.is_file():
+                    loras.append(str(lp))
+            loaded_from_bank = True
+        except Exception:
+            pass
+    if not loaded_from_bank:
+        for eng in sorted(list(BANK_DIR.glob("master_*.gguf")) + list(BANK_DIR.glob("engram_*.gguf"))):
+            loras.append(str(eng))
+
+    ext_ctx_32k = False
+    prefs_file = BANK_DIR / "copper_prefs.json"
+    if prefs_file.is_file():
+        try:
+            ext_ctx_32k = bool(_json.loads(prefs_file.read_text(encoding="utf-8")).get("extended_ctx_32k", False))
+        except Exception:
+            ext_ctx_32k = False
+    ctx_tokens = 32768 if ext_ctx_32k else 16384
 
     llama_log = PANTHEON_DIR / "copper_llama_server.log"
     proxy_log = PANTHEON_DIR / "copper_pantheon_proxy.log"
@@ -80,10 +106,13 @@ def main() -> None:
                 "--host", "127.0.0.1",
                 "--port", "11439",
                 "-ngl", "99",
-                "-c", "16384",
+                "-c", str(ctx_tokens),
                 "--parallel", "2",
+                "--kv-unified",
                 "--flash-attn", "on",
             ]
+            if ext_ctx_32k:
+                cmd += ["-ctk", "q8_0", "-ctv", "q8_0"]
             if loras:
                 cmd += ["--lora", ",".join(loras), "--lora-init-without-apply"]
 
@@ -96,7 +125,7 @@ def main() -> None:
                     "--model-label", "copper",
                     "--llama-url", "http://127.0.0.1:11439",
                     "--port", "11440",
-                    "--num-ctx", "16384",
+                    "--num-ctx", str(ctx_tokens),
                 ],
                 stdout=pf,
                 stderr=subprocess.STDOUT,
@@ -115,7 +144,7 @@ def main() -> None:
                     browser,
                     "--app=http://127.0.0.1:11440/",
                     f"--user-data-dir={app_profile}",
-                    "--start-fullscreen",
+                    "--start-maximized",
                 ])
                 # Exit cleanly if EITHER the user closes the Edge window OR clicks '✕ Exit' (/pantheon/shutdown)
                 while app_proc.poll() is None and proxy_proc.poll() is None:

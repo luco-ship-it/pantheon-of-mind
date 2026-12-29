@@ -1,0 +1,161 @@
+{
+  "timestamp_cet": "2026-12-29 09:19 CET",
+  "mmproj_file": "copper_vision_audio_mmproj_stage3.gguf",
+  "mmproj_bytes": 1813545184,
+  "vram_before_mib": 0,
+  "boot_s": 18.95,
+  "modalities": {
+    "vision": true,
+    "video": true,
+    "audio": true
+  },
+  "vram_loaded_mib": 19394,
+  "clean_asr": [
+    {
+      "id": "clean_1",
+      "gt": "The bonsai pine tree needs careful wiring and morning sunlight.",
+      "pred": "The bonsai pine tree needs careful wiring and pruning sunlight<end_of_turn>",
+      "wer": 0.1,
+      "latency_ms": 385.4
+    },
+    {
+      "id": "clean_2",
+      "gt": "Our local laptop runs twenty six billion parameters with zero cloud spend.",
+      "pred": "Our local laptop runs twenty six billion parameters with zero cloud spent<end_of_turn>",
+      "wer": 0.0833,
+      "latency_ms": 356.5
+    },
+    {
+      "id": "clean_3",
+      "gt": "Remember to check the brake fluid pressure before driving up the mountain.",
+      "pred": "Remember to check the brake fluid pressure before driving up the mountain<end_of_turn>",
+      "wer": 0.0,
+      "latency_ms": 313.6
+    },
+    {
+      "id": "clean_4",
+      "gt": "Denis Villeneuve directed Blade Runner and Dune with massive scale.",
+      "pred": "Dennis Villela moved directed blade runner and june with massive scale<end_of_turn>",
+      "wer": 0.4,
+      "latency_ms": 351.1
+    }
+  ],
+  "clean_asr_mean_wer": 0.1458,
+  "noisy_mech_asr": [
+    {
+      "id": "noisy_mech_1",
+      "snr_db": 12.0,
+      "gt": "The bonsai pine tree needs careful wiring and morning sunlight.",
+      "pred": "The bonsai pine tree needs careful wiring and pruning sunlight<end_of_turn>",
+      "wer": 0.1,
+      "latency_ms": 303.3
+    },
+    {
+      "id": "noisy_mech_2",
+      "snr_db": 12.0,
+      "gt": "Our local laptop runs twenty six billion parameters with zero cloud spend.",
+      "pred": "Our local raptor runs twenty six billion paramatists with zero clouds spent<end_of_turn>",
+      "wer": 0.3333,
+      "latency_ms": 331.8
+    }
+  ],
+  "noisy_mech_mean_wer": 0.2167,
+  "audio_qa_probes": [
+    {
+      "id": "qa_geo",
+      "gt_question": "What is the capital city of Slovakia?",
+      "direct_output": "The capital city of Slovakia is Bratislava.",
+      "direct_clean": "The capital city of Slovakia is Bratislava.",
+      "direct_correct": true,
+      "direct_latency_ms": 270.7,
+      "transcribe_output": "What is the capital city of slovakia<end_of_turn>",
+      "transcribe_clean": "What is the capital city of slovakia",
+      "transcribe_wer": 0.0,
+      "transcribe_latency_ms": 229.3
+    },
+    {
+      "id": "qa_math",
+      "gt_question": "What is fourteen plus twenty three?",
+      "direct_output": "The text provided is a sequence of numbers and words that appear to be a transcription of a spoken sequence or a coded string. It reads:\n\n\"**What is fourteen plus twenty three**\"\n\nThe answer to the question contained within the text is **37**.",
+      "direct_clean": "The text provided is a sequence of numbers and words that appear to be a transcription of a spoken sequence or a coded string. It reads:\n\n\"**What is fourteen plus twenty three**\"\n\nThe answer to the question contained within the text is **37**.",
+      "direct_correct": true,
+      "direct_latency_ms": 543.5,
+      "transcribe_output": "What is fourteen plus twenty three<end_of_turn>",
+      "transcribe_clean": "What is fourteen plus twenty three",
+      "transcribe_wer": 0.0,
+      "transcribe_latency_ms": 216.9
+    },
+    {
+      "id": "qa_sci",
+      "gt_question": "What planet is closest to the Sun?",
+      "direct_output": "The spoken question is \"What planet is closest to the sun?\" and the answer is Mercury.",
+      "direct_clean": "The spoken question is \"What planet is closest to the sun?\" and the answer is Mercury.",
+      "direct_correct": true,
+      "direct_latency_ms": 318.7,
+      "transcribe_output": "What planet is closest to the sun<end_of_turn>",
+      "transcribe_clean": "What planet is closest to the sun",
+      "transcribe_wer": 0.0,
+      "transcribe_latency_ms": 240.6
+    }
+  ],
+  "audio_qa_direct_passed": 3,
+  "audio_qa_direct_total": 3,
+  "phonograph_music_probe": {
+    "track": "visitor_20261225_copper_gemma4-26b_24k_the_blind_instrument.wav",
+    "output": "I cannot fulfill this request because there is no audio clip provided for me to listen to. Please upload or provide the audio file you would like me to describe.",
+    "latency_ms": 413.7
+  },
+  "vision_probe": {
+    "pred": "There is a red square and a blue oval.",
+    "latency_ms": 308.0
+  },
+  "eval_24q": {
+    "passed": 24,
+    "total": 24,
+    "score_pct": 100.0,
+    "categories": {
+      "math": 100.0,
+      "logic": 100.0,
+      "code": 100.0,
+      "instr": 100.0
+    },
+    "misses": [],
+    "duration_s": 2.4
+  },
+  "eval_50q": {
+    "passed": 46,
+    "total": 50,
+    "score_pct": 92.0,
+    "categories": {
+      "math": 100.0,
+      "logic": 90.0,
+      "code": 80.0,
+      "precision": 90.0,
+      "science": 100.0
+    },
+    "misses": [
+      {
+        "id": "l01",
+        "cat": "logic",
+        "ans": "Knight"
+      },
+      {
+        "id": "c04",
+        "cat": "code",
+        "ans": "[3, 1]"
+      },
+      {
+        "id": "c08",
+        "cat": "code",
+        "ans": "12"
+      },
+      {
+        "id": "r10",
+        "cat": "precision",
+        "ans": "18"
+      }
+    ],
+    "duration_s": 5.1
+  },
+  "vram_after_mib": 0
+}

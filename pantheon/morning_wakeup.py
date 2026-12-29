@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -20,7 +21,7 @@ from pathlib import Path
 PANTHEON_DIR = Path(__file__).resolve().parent
 LLAMA_SERVER = PANTHEON_DIR / "bin" / "llama-server.exe"
 VENV_PY = PANTHEON_DIR / ".venv" / "Scripts" / "python.exe"
-GEMMA4_BLOB = Path(r"<OLLAMA_BLOBS_DIR>\sha256-a8bdd07a49b895083bb1420bb895ad9ab3e3b8f7d5cc42c7582ca0fa765eede2")
+GEMMA4_BLOB = Path(os.environ.get("PANTHEON_MODEL_GGUF", str(Path.home() / ".ollama" / "models" / "blobs" / "gemma-4-26B-A4B.gguf")))
 
 sys.path.insert(0, str(PANTHEON_DIR))
 import rem_dream  # noqa: E402
@@ -51,12 +52,7 @@ def main() -> None:
     cycle_num = int(bank.data.get("sleep_cycles", 1))
     bank_dir = bank.root
 
-    loras: list[str] = []
-    core = bank_dir / "living_core.gguf"
-    if core.is_file():
-        loras.append(str(core))
-    for eng in sorted(list(bank_dir.glob("master_*.gguf")) + list(bank_dir.glob("engram_*.gguf"))):
-        loras.append(str(eng))
+    loras = bank.get_active_lora_paths(persist_ids=True)
 
     log_file = PANTHEON_DIR / "copper_morning_llama.log"
     proc = None
@@ -70,6 +66,7 @@ def main() -> None:
                 "-ngl", "99",
                 "-c", "16384",
                 "--parallel", "2",
+                "--kv-unified",
                 "--flash-attn", "on",
             ]
             if loras:

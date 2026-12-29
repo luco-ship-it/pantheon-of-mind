@@ -215,13 +215,21 @@ def run_deep_meditation(
         }
         distilled_records.append(master_rec)
 
-        # Archive originals safely to cold_storage/ (never deleted!)
+        # Archive originals safely to cold_storage/ (never deleted! Move retired GGUFs out of active bank dir)
         archive_manifest = cold_dir / f"{master_id}_originals.json"
         archive_manifest.write_text(json.dumps(cluster, indent=2, ensure_ascii=False), encoding="utf-8")
+        for orig_e in cluster:
+            orig_lp = Path(str(orig_e.get("lora_path") or ""))
+            if orig_lp.is_file() and orig_lp.parent.resolve() == bank.root.resolve():
+                try:
+                    shutil.move(str(orig_lp), str(cold_dir / orig_lp.name))
+                except Exception:
+                    pass
 
-    # Update active bank: keep unclustered engrams + newly distilled Master Engrams
+    # Update active bank: keep unclustered engrams + newly distilled Master Engrams, and sync adapter_ids!
     remaining = [e for e in engrams if str(e.get("id")) not in archived_ids]
     bank.data["engrams"] = remaining + distilled_records
+    bank.get_active_lora_paths(persist_ids=False)
     bank.save()
 
     readiness = assess_growth_spurt_readiness(resident, bank)

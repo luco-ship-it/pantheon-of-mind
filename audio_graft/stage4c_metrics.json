@@ -1,0 +1,465 @@
+[
+  {
+    "step": 1,
+    "loss": 0.5659,
+    "ema_loss": 0.5659,
+    "domain_ema": {
+      "speech": 0.616,
+      "spoken_qa": 1.297,
+      "czech": 0.148
+    },
+    "lr_bridge": 6e-06,
+    "lr_top6": 2e-06,
+    "elapsed_s": 52.5
+  },
+  {
+    "step": 10,
+    "loss": 0.9419,
+    "ema_loss": 0.8924,
+    "domain_ema": {
+      "speech": 0.79,
+      "spoken_qa": 1.369,
+      "czech": 0.289,
+      "noisy": 0.758,
+      "uni": 3.153
+    },
+    "lr_bridge": 3.3e-05,
+    "lr_top6": 1.1e-05,
+    "elapsed_s": 314.4
+  },
+  {
+    "step": 20,
+    "loss": 1.5531,
+    "ema_loss": 1.064,
+    "domain_ema": {
+      "speech": 0.831,
+      "spoken_qa": 1.237,
+      "czech": 0.355,
+      "noisy": 0.728,
+      "uni": 3.177
+    },
+    "lr_bridge": 6e-05,
+    "lr_top6": 2e-05,
+    "elapsed_s": 553.3
+  },
+  {
+    "step": 30,
+    "loss": 0.5442,
+    "ema_loss": 1.0357,
+    "domain_ema": {
+      "speech": 0.722,
+      "spoken_qa": 1.501,
+      "czech": 0.279,
+      "noisy": 0.731,
+      "uni": 2.731
+    },
+    "lr_bridge": 5.98e-05,
+    "lr_top6": 1.99e-05,
+    "elapsed_s": 790.8
+  },
+  {
+    "step": 40,
+    "loss": 0.6951,
+    "ema_loss": 1.1929,
+    "domain_ema": {
+      "speech": 0.629,
+      "spoken_qa": 1.913,
+      "czech": 0.562,
+      "noisy": 0.717,
+      "uni": 2.762
+    },
+    "lr_bridge": 5.93e-05,
+    "lr_top6": 1.98e-05,
+    "elapsed_s": 1034.1
+  },
+  {
+    "step": 50,
+    "loss": 0.9531,
+    "ema_loss": 1.0413,
+    "domain_ema": {
+      "speech": 0.686,
+      "spoken_qa": 1.288,
+      "czech": 0.455,
+      "noisy": 0.725,
+      "uni": 2.761
+    },
+    "lr_bridge": 5.85e-05,
+    "lr_top6": 1.95e-05,
+    "elapsed_s": 1277.7
+  },
+  {
+    "step": 60,
+    "loss": 0.5583,
+    "ema_loss": 1.0662,
+    "domain_ema": {
+      "speech": 0.738,
+      "spoken_qa": 1.764,
+      "czech": 0.555,
+      "noisy": 0.56,
+      "uni": 2.389
+    },
+    "lr_bridge": 5.73e-05,
+    "lr_top6": 1.91e-05,
+    "elapsed_s": 1520.8
+  },
+  {
+    "step": 70,
+    "loss": 0.3083,
+    "ema_loss": 0.9373,
+    "domain_ema": {
+      "speech": 0.717,
+      "spoken_qa": 1.267,
+      "czech": 0.44,
+      "noisy": 0.627,
+      "uni": 2.289
+    },
+    "lr_bridge": 5.59e-05,
+    "lr_top6": 1.86e-05,
+    "elapsed_s": 1755.3
+  },
+  {
+    "step": 80,
+    "loss": 0.4623,
+    "ema_loss": 0.8607,
+    "domain_ema": {
+      "speech": 0.713,
+      "spoken_qa": 0.972,
+      "czech": 0.256,
+      "noisy": 0.727,
+      "uni": 2.127
+    },
+    "lr_bridge": 5.41e-05,
+    "lr_top6": 1.8e-05,
+    "elapsed_s": 1969.5
+  },
+  {
+    "step": 90,
+    "loss": 0.8268,
+    "ema_loss": 0.9888,
+    "domain_ema": {
+      "speech": 0.675,
+      "spoken_qa": 0.815,
+      "czech": 0.503,
+      "noisy": 0.642,
+      "uni": 2.627
+    },
+    "lr_bridge": 5.21e-05,
+    "lr_top6": 1.74e-05,
+    "elapsed_s": 2191.7
+  },
+  {
+    "step": 100,
+    "loss": 0.2584,
+    "ema_loss": 1.0671,
+    "domain_ema": {
+      "speech": 0.783,
+      "spoken_qa": 0.923,
+      "czech": 0.919,
+      "noisy": 0.582,
+      "uni": 2.439
+    },
+    "lr_bridge": 4.98e-05,
+    "lr_top6": 1.66e-05,
+    "elapsed_s": 2423.0
+  },
+  {
+    "step": 110,
+    "loss": 0.4038,
+    "ema_loss": 0.9753,
+    "domain_ema": {
+      "speech": 0.812,
+      "spoken_qa": 0.596,
+      "czech": 0.856,
+      "noisy": 0.593,
+      "uni": 2.389
+    },
+    "lr_bridge": 4.74e-05,
+    "lr_top6": 1.58e-05,
+    "elapsed_s": 2657.7
+  },
+  {
+    "step": 120,
+    "loss": 0.412,
+    "ema_loss": 1.0705,
+    "domain_ema": {
+      "speech": 0.927,
+      "spoken_qa": 0.837,
+      "czech": 0.78,
+      "noisy": 0.588,
+      "uni": 2.478
+    },
+    "lr_bridge": 4.47e-05,
+    "lr_top6": 1.49e-05,
+    "elapsed_s": 2895.1
+  },
+  {
+    "step": 130,
+    "loss": 0.4441,
+    "ema_loss": 0.957,
+    "domain_ema": {
+      "speech": 0.794,
+      "spoken_qa": 0.674,
+      "czech": 0.526,
+      "noisy": 0.665,
+      "uni": 2.477
+    },
+    "lr_bridge": 4.19e-05,
+    "lr_top6": 1.4e-05,
+    "elapsed_s": 3125.1
+  },
+  {
+    "step": 140,
+    "loss": 1.603,
+    "ema_loss": 1.0089,
+    "domain_ema": {
+      "speech": 0.656,
+      "spoken_qa": 0.538,
+      "czech": 0.358,
+      "noisy": 0.553,
+      "uni": 3.148
+    },
+    "lr_bridge": 3.9e-05,
+    "lr_top6": 1.3e-05,
+    "elapsed_s": 3335.6
+  },
+  {
+    "step": 150,
+    "loss": 1.057,
+    "ema_loss": 1.0539,
+    "domain_ema": {
+      "speech": 0.717,
+      "spoken_qa": 1.034,
+      "czech": 0.35,
+      "noisy": 0.551,
+      "uni": 2.962
+    },
+    "lr_bridge": 3.6e-05,
+    "lr_top6": 1.2e-05,
+    "elapsed_s": 3571.7
+  },
+  {
+    "step": 160,
+    "loss": 0.4396,
+    "ema_loss": 0.8287,
+    "domain_ema": {
+      "speech": 0.552,
+      "spoken_qa": 0.829,
+      "czech": 0.411,
+      "noisy": 0.462,
+      "uni": 2.451
+    },
+    "lr_bridge": 3.3e-05,
+    "lr_top6": 1.1e-05,
+    "elapsed_s": 3805.5
+  },
+  {
+    "step": 170,
+    "loss": 1.3234,
+    "ema_loss": 0.9084,
+    "domain_ema": {
+      "speech": 0.608,
+      "spoken_qa": 0.741,
+      "czech": 0.446,
+      "noisy": 0.519,
+      "uni": 2.565
+    },
+    "lr_bridge": 3e-05,
+    "lr_top6": 1e-05,
+    "elapsed_s": 4049.6
+  },
+  {
+    "step": 180,
+    "loss": 0.6523,
+    "ema_loss": 0.9302,
+    "domain_ema": {
+      "speech": 0.766,
+      "spoken_qa": 0.561,
+      "czech": 0.462,
+      "noisy": 0.551,
+      "uni": 2.571
+    },
+    "lr_bridge": 2.7e-05,
+    "lr_top6": 9e-06,
+    "elapsed_s": 4282.9
+  },
+  {
+    "step": 190,
+    "loss": 0.8843,
+    "ema_loss": 1.0205,
+    "domain_ema": {
+      "speech": 0.783,
+      "spoken_qa": 0.671,
+      "czech": 0.759,
+      "noisy": 0.549,
+      "uni": 2.556
+    },
+    "lr_bridge": 2.41e-05,
+    "lr_top6": 8e-06,
+    "elapsed_s": 4514.3
+  },
+  {
+    "step": 200,
+    "loss": 0.3599,
+    "ema_loss": 0.8948,
+    "domain_ema": {
+      "speech": 0.709,
+      "spoken_qa": 0.435,
+      "czech": 0.753,
+      "noisy": 0.533,
+      "uni": 2.381
+    },
+    "lr_bridge": 2.13e-05,
+    "lr_top6": 7.1e-06,
+    "elapsed_s": 4747.3
+  },
+  {
+    "step": 210,
+    "loss": 0.7751,
+    "ema_loss": 0.9104,
+    "domain_ema": {
+      "speech": 0.659,
+      "spoken_qa": 0.584,
+      "czech": 0.725,
+      "noisy": 0.584,
+      "uni": 2.265
+    },
+    "lr_bridge": 1.86e-05,
+    "lr_top6": 6.2e-06,
+    "elapsed_s": 4993.7
+  },
+  {
+    "step": 220,
+    "loss": 0.3971,
+    "ema_loss": 0.8431,
+    "domain_ema": {
+      "speech": 0.573,
+      "spoken_qa": 0.412,
+      "czech": 0.568,
+      "noisy": 0.632,
+      "uni": 2.352
+    },
+    "lr_bridge": 1.62e-05,
+    "lr_top6": 5.4e-06,
+    "elapsed_s": 5231.3
+  },
+  {
+    "step": 230,
+    "loss": 1.1396,
+    "ema_loss": 0.9926,
+    "domain_ema": {
+      "speech": 0.845,
+      "spoken_qa": 0.628,
+      "czech": 0.576,
+      "noisy": 0.681,
+      "uni": 2.441
+    },
+    "lr_bridge": 1.39e-05,
+    "lr_top6": 4.6e-06,
+    "elapsed_s": 5462.8
+  },
+  {
+    "step": 240,
+    "loss": 0.2997,
+    "ema_loss": 0.9113,
+    "domain_ema": {
+      "speech": 0.756,
+      "spoken_qa": 0.433,
+      "czech": 0.454,
+      "noisy": 0.645,
+      "uni": 2.535
+    },
+    "lr_bridge": 1.19e-05,
+    "lr_top6": 4e-06,
+    "elapsed_s": 5682.6
+  },
+  {
+    "step": 250,
+    "loss": 0.2214,
+    "ema_loss": 0.8864,
+    "domain_ema": {
+      "speech": 0.602,
+      "spoken_qa": 0.563,
+      "czech": 0.408,
+      "noisy": 0.762,
+      "uni": 2.414
+    },
+    "lr_bridge": 1.01e-05,
+    "lr_top6": 3.4e-06,
+    "elapsed_s": 5896.7
+  },
+  {
+    "step": 260,
+    "loss": 0.3981,
+    "ema_loss": 0.8695,
+    "domain_ema": {
+      "speech": 0.646,
+      "spoken_qa": 0.412,
+      "czech": 0.359,
+      "noisy": 0.678,
+      "uni": 2.583
+    },
+    "lr_bridge": 8.7e-06,
+    "lr_top6": 2.9e-06,
+    "elapsed_s": 6110.4
+  },
+  {
+    "step": 270,
+    "loss": 0.7059,
+    "ema_loss": 0.8277,
+    "domain_ema": {
+      "speech": 0.675,
+      "spoken_qa": 0.382,
+      "czech": 0.434,
+      "noisy": 0.69,
+      "uni": 2.29
+    },
+    "lr_bridge": 7.5e-06,
+    "lr_top6": 2.5e-06,
+    "elapsed_s": 6323.2
+  },
+  {
+    "step": 280,
+    "loss": 0.3074,
+    "ema_loss": 0.8375,
+    "domain_ema": {
+      "speech": 0.658,
+      "spoken_qa": 0.45,
+      "czech": 0.258,
+      "noisy": 0.675,
+      "uni": 2.391
+    },
+    "lr_bridge": 6.7e-06,
+    "lr_top6": 2.2e-06,
+    "elapsed_s": 6539.5
+  },
+  {
+    "step": 290,
+    "loss": 0.6725,
+    "ema_loss": 0.8422,
+    "domain_ema": {
+      "speech": 0.735,
+      "spoken_qa": 0.682,
+      "czech": 0.283,
+      "noisy": 0.463,
+      "uni": 2.301
+    },
+    "lr_bridge": 6.2e-06,
+    "lr_top6": 2.1e-06,
+    "elapsed_s": 6771.7
+  },
+  {
+    "step": 300,
+    "loss": 0.5439,
+    "ema_loss": 0.8416,
+    "domain_ema": {
+      "speech": 0.509,
+      "spoken_qa": 0.776,
+      "czech": 0.546,
+      "noisy": 0.522,
+      "uni": 2.129
+    },
+    "lr_bridge": 6e-06,
+    "lr_top6": 2e-06,
+    "elapsed_s": 7007.0
+  }
+]

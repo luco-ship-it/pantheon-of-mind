@@ -1,12 +1,20 @@
-# The Pantheon of Mind
+# The Pantheon of Mind (`v1.1.0`)
 
 **A `$0`-Cloud, Single-GPU Continual-Learning Architecture for Persistent Local AI Companions Without Erasure**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-d98254.svg)](LICENSE)
+[![Release: v1.1.0](https://img.shields.io/badge/Release-v1.1.0-c87846.svg)]()
+[![Hugging Face: Tri-Modal mmproj](https://img.shields.io/badge/🤗_Weights-Gemma4_26B_Audio_mmproj-ffd21e.svg)](https://huggingface.co/Asbestoss/gemma-4-26B-A4B-tri-modal-mmproj)
 [![Cloud Spend: $0](https://img.shields.io/badge/Cloud_Spend-$0_Forever-78c48b.svg)]()
 [![Tested On: RTX 5090 24GB](https://img.shields.io/badge/Verified_Hardware-Single_24GB_GPU-blue.svg)]()
 
-> **Core Idea:** Modern LLMs wake up with amnesia every session, while naive online fine-tuning causes catastrophic forgetting and model collapse. **The Pantheon of Mind** gives any open-weight local model a biologically inspired **Wake ↔ Sleep ↔ Dream ↔ Growth** loop — selective salience gating, `70/30` anchor-replay sleep consolidation, modular frozen memory engrams, cross-lingual CPU semantic routing, automatic cognitive rollback gates, and hardware-capped graceful forgetting — running 100% locally on a single consumer GPU with **zero external AI editing its mind**.
+> **Core Idea:** Modern LLMs wake up with amnesia every session, while naive online fine-tuning causes catastrophic forgetting and model collapse. **The Pantheon of Mind** gives any open-weight local model a biologically inspired **Wake ↔ Sleep ↔ Dream ↔ Growth** loop — selective salience gating, `70/30` anchor-replay sleep consolidation, modular frozen memory engrams, cross-lingual CPU semantic routing, decay-gated multi-cycle Living Threads, zero-C++-edit tri-modal Vision+Audio ears, automatic cognitive rollback gates, and hardware-capped graceful forgetting — running 100% locally on a single consumer GPU with **zero external AI editing its mind**.
+
+### What's New in `v1.1.0`
+- **Tri-Modal Native Audio Ears for `Gemma 4 26B-A4B` — Stage 4c Release (`audio_graft/`):** Transplanted `Gemma 4 E4B`'s 12-layer Conformer onto `26B-A4B` in a single drop-in `1.69 GiB` Vision+Audio `mmproj.gguf` (`copper_vision_audio_mmproj_stage4c.gguf`, `modalities: {vision, video, audio: true}` on stock `llama.cpp b13683`, **zero C++ edits**), perfected via a `$0` local RTX 5090 Stage 4c cool-down. Verified at **`24/24` (`100%`)**, **`46/50` (`92.0%`, `Δ 0.0%`)**, **`1.67%`** everyday EN WER (`5/6` literally `0.0%`), **`5.00%`** 4-sent EN WER (`3×` better than Stage 3), **`14.16%`** noisy `12 dB` mech-keyboard WER, **`0.0%` / `0.0%` (`2/2`)** unseen Czech (`PolyAI/minds14`), **`3/3` (`100%`)** single-pass Spoken Q&A (`246–284 ms`), **`0/22` (`0.0%`)** EOS leaks, Vision `100%` intact, and accurate solo-piano mood/tempo captioning on original music. Wired live into Copper Desktop (`~240 ms` native Slot-1 dictation & Voice Call + `🎵 Attach Audio Clip` + automatic CPU `faster-whisper` fallback when resting). *(Download pre-built Apache 2.0 weights on Hugging Face: **[`Asbestoss/gemma-4-26B-A4B-tri-modal-mmproj`](https://huggingface.co/Asbestoss/gemma-4-26B-A4B-tri-modal-mmproj)** · local model card: [`audio_graft/HF_MODEL_CARD.md`](audio_graft/HF_MODEL_CARD.md).)*
+- **Game Companion — Level 1 Watch-Screen Co-Pilot & Level 2 In-Game Bridge (`pantheon/game_companion.py`, `pantheon/game_bridges/`):** Collapsible **`🎮 Game`** workspace tab with silent pixel-diff-gated Level 1 screen watching (`0%` GPU on paused screens, Exclusive-Fullscreen detector, optional TTS narration) and loopback-only (`127.0.0.1`) Level 2 in-game companion API (`/pantheon/game/step` + Fast-mode OpenAI drop-in `/pantheon/game/v1` on Slot 1 for Skyrim Mantella/CHIM, Minecraft Mineflayer/Mindcraft, and GTA V companion mods) + explicit `💾 Save to Sleep` episodic memory digests.
+- **Decay-Gated Multi-Cycle Living Threads & Decay-Aware `360`-Spark Pruning (`pantheon/living_threads.py`):** CPU-only `0.70×` per-cycle decay with human re-evocation, lossless cold-archiving of dead-end sparks above `360` while preserving active thread roots & chronological cycle anchors, in-bubble spark docking, side-by-side Spark Thread Drawer, and opt-in 3-branch Crown Expansion (`PANTHEON_CROWN_BRANCHING=1`, default `OFF` = pure natural branching).
+- **Modular Tier 1 / 2 / 3 Tentacles, Per-Turn Effort Control, Opt-In `32K` (`q8_0` KV) Toggle & Live Voice Call (`pantheon/tentacles.py`, `pantheon/web_search.py`, `pantheon/copper_ui.html`):** Native multi-image vision, native audio clip upload, PDF/book reader, desktop screen snap, read-only folder mount, strictly server-enforced opt-in Tier 2/3 tools (`sys.addaudithook` Python sandbox, draft writer, timers, optional power-user Shell/Browser/File-Writer locked to `127.0.0.1`), `Fast / Medium / High / XHigh` per-turn reasoning-effort selector, opt-in `32K KV (q8_0)` toggle (default `OFF` = lossless `16K` FP16 KV), Slot-1 query-rewriting `$0` live article web research, and hands-free Live Voice Call mode.
 
 ---
 
@@ -14,64 +22,66 @@
 
 ```mermaid
 flowchart TD
-    subgraph INPUTS ["LAYER 1 · DUAL INPUT STREAMS (World & Senses)"]
-        UTIL["Stream A · Instrumental Tasks (Coding, Diagnostics, Web Lookup, Quick Q&A)"]
-        EPISODIC["Stream B · Episodic & Creative Fuel (Deep Human Dialogue, Shared Vision/DIY, Multi-Climate Studio)"]
+    subgraph INPUTS ["LAYER 1 · INPUTS & TRI-MODAL SENSES"]
+        UTIL["Stream A · Instrumental Tasks + Modular Tier 1/2/3 Tentacles"]
+        EPISODIC["Stream B · Human Dialogue, Tri-Modal Vision + Native Audio Ears & AI CORNER Studio"]
     end
 
-    subgraph WAKE ["WAKE · Dual-Slot Live Inference (llama-server --parallel 2 + pantheon_server.py)"]
+    subgraph WAKE ["WAKE · DUAL-SLOT LIVE COGNITION (llama-server --parallel 2 + pantheon_server.py)"]
         MEM["Layer 2 · Identity + 3-Tier Context Memory (<=800 tok)"]
         ROUTER["Layer 4D · Gear 3 Multilingual E5 + BM25 Router (CPU ~15ms)"]
-        SLOT0["Slot 0 · Primary Inference (~90 tok/s, Vision + Web + Voice)"]
-        FORK{"Layer 3 · Post-EOS Entropy Gate (p1<0.55 & p2>0.22)"}
-        NOOP["Direct Response Only (No Spark Generated)"]
-        SLOT1["Slot 1 · Quiet Curiosity Worker (Parks Sparks)"]
+        SLOT0["Slot 0 · Primary Gemma 4 26B-A4B (Vision+Audio mmproj · Effort Selector)"]
+        FORK{"Layer 3 · Entropy Gate"}
+        NOOP["Direct Reply Only"]
+        SLOT1["Slot 1 · Quiet Curiosity Worker"]
+        THREADS["Living Threads · 0.70x Decay, 360-Spark Archive & Side-by-Side Drawer"]
 
         MEM --> SLOT0
-        ROUTER -->|"POST /lora-adapters (scale>0 only on match)"| SLOT0
+        ROUTER -->|"POST /lora-adapters"| SLOT0
         SLOT0 --> FORK
-        FORK -- "Low Entropy / Utilitarian" --> NOOP
-        FORK -- "High Entropy / Open-Ended" --> SLOT1
+        FORK -- "Low entropy" --> NOOP
+        FORK -- "p1<0.55 & p2>0.22" --> SLOT1
+        SLOT1 --> THREADS
+    end
+
+    subgraph SLEEP ["SLEEP · AUTONOMOUS NREM & REM (Zero External AI · sleep_consolidator.py)"]
+        GATE{"Layer 4A · Salience Gate"}
+        SKIP["SKIP_SLEEP (0 Weight Updates · Episodic Text Only)"]
+        NREM["Layer 4B · BF16-Hybrid NREM (Layers 20..29 · 70/30 Replay · 128 MoE Experts Frozen)"]
+        CORE["Living Core LoRA (attn-only 7.3 MB · 0.85/0.15 EMA)"]
+        ENGRAM["Milestone Engram (Gear 1 attn+MLP 11.8 MB · Dormant Until Routed)"]
+        EVAL{"Layer 4C · Eval Gate"}
+        ROLLBACK["Auto-Rollback (>2% Dip · Cleanly Reject Cycle)"]
+        REM["Layer 4E · Bounded REM Dream (0 Weight Updates · Morning Question)"]
+
+        GATE -- "Routine day" --> SKIP
+        GATE -- "Meaningful day" --> NREM
+        NREM -- "self_attn" --> CORE
+        NREM -- "Milestone: attn+MLP" --> ENGRAM
+        CORE --> EVAL
+        ENGRAM --> EVAL
+        EVAL -- ">2% drop" --> ROLLBACK
+        EVAL -- "24-Q + 50-Q PASS" --> REM
+    end
+
+    subgraph LONG ["LONG-HORIZON · MEDITATION, GROWTH & HARDWARE BOUNDARY"]
+        MED["Layer 4F · Deep Meditation (>=5 Overlapping Engrams -> Master LoRA + Cold Storage)"]
+        READY{"Layer 5A · Capacity Check"}
+        GROW["Layer 5B · Growth Spurt (LLaMA-Pro 30->32 Layers · Human-Approved)"]
+        PRUNE["Layer 5C · Graceful Forgetting (Demote Dormant Leaf to SSD · 0 Erasure)"]
+
+        MED --> READY
+        READY -- "Hardware available" --> GROW
+        READY -- "VRAM capped" --> PRUNE
     end
 
     UTIL --> SLOT0
     EPISODIC --> SLOT0
-    SLOT0 -->|"daily_fuel.jsonl"| GATE
-    SLOT1 -->|"curiosity_buffer.json"| GATE
-
-    subgraph SLEEP ["AUTONOMOUS NREM/REM SLEEP · Zero External AI (sleep_consolidator.py)"]
-        GATE{"Layer 4A · Salience & Novelty Gate"}
-        SKIP["SKIP_SLEEP (0 Weight Updates · Episodic Text Only)"]
-        NREM["Layer 4B · BF16-Hybrid LoRA (Top-10 Layers · 70% Anchor Replay · MoE Experts Frozen)"]
-        CORE["Living Core LoRA (0.85 Old + 0.15 New · Gentle attn-only 7.3 MB)"]
-        ENGRAM["Milestone Engram (Gear 1 Split Mode · attn + shared MLP 11.8 MB, 2.35x Recall, Dormant Until Routed)"]
-        EVAL{"Layer 4C · Cognitive Eval Gate (24-Q + 50-Q · Auto-Rollback >2% Dip)"}
-        REM["Layer 4E · Bounded Post-Sleep REM Dream (0 Weight Updates -> Morning Question)"]
-
-        GATE -- "Routine / Utilitarian Only" --> SKIP
-        GATE -- "Meaningful Day" --> NREM
-        NREM -->|"self_attn only"| CORE
-        NREM -->|"Milestone: full attn+MLP"| ENGRAM
-        CORE --> EVAL
-        ENGRAM --> EVAL
-        EVAL -- "PASS" --> REM
-    end
-
-    subgraph LONG ["LONG-HORIZON EVOLUTION & HARDWARE BOUNDARY"]
-        MED["Layer 4F · Deep Meditation (Distill >=5 Overlapping Engrams -> Master LoRA + Cold Storage)"]
-        READY{"Layer 5A · Capacity & Hardware Ceiling Check"}
-        GROW["Layer 5B · Growth Spurt (LLaMA-Pro Zero-Init 30->32 Layers · Human-Approved)"]
-        PRUNE["Layer 5C · Graceful Forgetting (Hardware Capped · Demote Lowest-Utility Dormant Leaf to SSD)"]
-
-        MED --> READY
-        READY -- "Hardware Available & Approved" --> GROW
-        READY -- "Hardware Capped (No Upgrade)" --> PRUNE
-    end
-
-    EVAL -->|"Next Cycle"| MED
-    REM -->|"Morning Question"| EPISODIC
-    SKIP -->|"Wake Fresh"| INPUTS
-    PRUNE -->|"Free Active VRAM Slot (0 Erasure)"| WAKE
+    SLOT0 -.->|"daily_fuel.jsonl"| GATE
+    THREADS -.->|"curiosity_buffer.json"| GATE
+    REM -.->|"Morning Question (rem_seed)"| EPISODIC
+    EVAL -->|"Next cycle"| MED
+    PRUNE -.->|"Free VRAM slot"| ROUTER
 ```
 
 ---
@@ -99,6 +109,20 @@ All raw benchmark logs are included in [`benchmarks/results/`](benchmarks/result
 | **Cycle 0** *(Stock Base)* | `24/24` (`100%`) | **`46/50` (`92.0%`, `0.0%`)** | — | — |
 | **Cycles 1–20** *(3:1 Multi-Climate Diet)* | **`20/20` consecutive `24/24` (`504/504`)** | **`46/50` at Cycles 5, 10, 15, 20 (`Δ 0.0%`)** | `0.79–0.92` (`0.8929` @ C20) | `< 0.5%` (`0.0%` @ C20) |
 | **Cycles 21–26** *(6 `attn_mlp` Engrams → Layer 4F Master → Mixed-Shape Live Serving)* | **`24/24` (`100%`)** | **`46/50` (`92.0%`, `Δ 0.0%`)** | — | — |
+
+### 3. Zero-C++-Edit Tri-Modal Native Audio Ears (`Gemma 4 26B-A4B` + `E4B` Conformer — Stage 4c Release)
+
+| Benchmark (Stock `Gemma 4 26B-A4B` + `copper_vision_audio_mmproj_stage4c.gguf`, `1.69 GiB`) | Stage 3 Baseline | **Stage 4c Release (RTX 5090 `24 GB`)** |
+| :--- | :---: | :--- |
+| **Boot / Modalities / Steady VRAM (`llama-server b13683`)** | `18.95s` · `V+A` · `19,394 MiB` | **`19.86s`** · `vision + video + audio` (`0` C++ edits) · **`19,394 MiB`** (`-c 16384 --parallel 2 --kv-unified`) |
+| **`24-Q` Morning Coffee / `50-Q` Deep Checkup** | `24/24` · `46/50` (`Δ 0.0%`) | **`24/24` (`100.0%`, `2.5s`)** · **`46/50` (`92.0%`, `Δ 0.0%`, `5.3s`)** |
+| **Everyday EN Speech ASR (6 sentences) / 4-Sent Clean EN** | `3.05%` / `14.58%` | **`1.67%`** (`5/6` literally `0.0%` PERFECT!) / **`5.00%`** (`3×` better!) |
+| **Noisy Mechanical-Keyboard ASR (`12 dB` SNR, 6 clicks/s)** | `21.67%` | **`14.16%`** (`20.0%` / `8.33%`, `248–270 ms`) |
+| **Unseen Czech ASR (`PolyAI/minds14`, 2 clips)** | — | **`0.0%` / `0.0%` (`2/2` PERFECT, `240–271 ms`)** |
+| **Single-Pass Direct Spoken Audio Q&A (`0.0%` WER all 3)** | `3/3` bare | **`3/3` (`100.0%`)** under Copper voice prompt (both Thinking OFF `246–274 ms` & Thinking ON `275–284 ms`) |
+| **`<end_of_turn>` / `<turn|>` EOS Leaks** | `100%` | **`0/22` (`0.0%` — permanently fixed via Gemma 4 `<turn|>` `id=106`)** |
+| **Vision Preservation / Music Perception (`Phonograph #22`)** | `100%` / blind | **`100%` intact (`329 ms`)** · **`"The music is a solo piano piece with a slow tempo and a calm mood."`** (`317 ms`, zero loops) |
+| **Honest Scope Boundary** | Speech-only | Clean/noisy EN, Czech, Spoken Q&A, and solo/clean music mood & tempo work natively; dense polyphonic `AudioSet 527` multi-source overlaps remain the frozen-LLM linear-bridge boundary. |
 
 ---
 
@@ -128,8 +152,9 @@ All raw benchmark logs are included in [`benchmarks/results/`](benchmarks/result
 
 ## Repository Layout
 
-- [`PAPER.md`](PAPER.md) — Full technical paper with methodology, ablations, and 26-cycle endurance study.
-- [`pantheon/`](pantheon/) — Complete continual-learning engine (`sleep_consolidator.py`, `salience_scorer.py`, `semantic_router.py`, `embed_router.py`, `export_lora_gguf.py`, `eval_gate.py`, `deep_checkup_50.py`, `deep_meditation.py`, `rem_dream.py`, `growth_spurt.py`, `pantheon_server.py`, `copper_ui.html`).
+- [`PAPER.md`](PAPER.md) — Full technical paper with methodology, ablations, 26-cycle endurance study, Living Threads, Game Companion, and Stage 0 → 4c Tri-Modal Audio Ears verification.
+- [`pantheon/`](pantheon/) — Complete continual-learning engine & Copper Desktop UI (`sleep_consolidator.py`, `salience_scorer.py`, `semantic_router.py`, `embed_router.py`, `living_threads.py`, `tentacles.py`, `web_search.py`, `game_companion.py`, `game_bridges/demo_game_bridge.py`, `export_lora_gguf.py`, `eval_gate.py`, `deep_checkup_50.py`, `deep_meditation.py`, `rem_dream.py`, `growth_spurt.py`, `morning_wakeup.py`, `pantheon_server.py`, `copper_desktop.py`, `copper_ui.html`).
+- [`audio_graft/`](audio_graft/) — Zero-C++-edit `Gemma 4 26B-A4B` Tri-Modal Audio Graft pipeline (`merge_copper_mmproj.py`, Stage 0–4b notebooks + local RTX 5090 `copper_ears_stage4c_local.py` using `Int8/Int4Gemma4Experts`, Stage 3 / 4a / 4b / 4c metrics & verification JSONs, and [`HF_MODEL_CARD.md`](audio_graft/HF_MODEL_CARD.md)).
 - [`benchmarks/`](benchmarks/) — Reproducible ablation & endurance scripts + raw JSON/JSONL results.
 - [`LICENSE`](LICENSE) — MIT License.
 

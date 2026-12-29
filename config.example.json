@@ -26,6 +26,8 @@
     "gear_1_split_tree_engram_scope": "attn_mlp",
     "gear_1_living_core_scope": "attn",
     "gear_3_multilingual_semantic_router": true,
+    "living_threads_decay_factor": 0.70,
+    "crown_branching_opt_in": false,
     "anchor_replay_ratio": 0.70,
     "eval_rollback_threshold_pct": 2.0
   },

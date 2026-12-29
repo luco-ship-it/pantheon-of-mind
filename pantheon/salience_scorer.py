@@ -86,9 +86,10 @@ def score_fuel_item(item: FuelItem) -> float:
         score += 0.40 * div * len_factor
 
     # 2. Structural depth (genuine creations, music/code/prose/human dialogue)
-    if MILESTONE_PATTERNS.search(txt):
+    # Skip keyword-regex milestone auto-trigger on `game_session` so quest/HUD words never falsely freeze a permanent LoRA
+    if item.source != "game_session" and MILESTONE_PATTERNS.search(txt):
         score += 0.30
-    if item.source in ("human_chat", "book_chapter", "music_abc", "studio_art", "reflection", "white_space"):
+    if item.source in ("human_chat", "live_chat", "spark_thread", "game_session", "book_chapter", "music_abc", "studio_art", "reflection", "white_space"):
         score += 0.18
 
     # 3. Resident's own explicit milestone flag
