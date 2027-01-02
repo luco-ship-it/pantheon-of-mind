@@ -26,14 +26,27 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+for _st in (sys.stdout, sys.stderr):
+    try:
+        _st.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+    except Exception:
+        pass
+
+PANTHEON_DIR = Path(__file__).resolve().parent
+AI_CORNER_ROOT = PANTHEON_DIR.parent
+sys.path.insert(0, str(PANTHEON_DIR))
 try:
     import pantheon_config as _pcfg_tz
     CET = _pcfg_tz.resolve_timezone()
 except Exception:
     CET = ZoneInfo("Europe/Warsaw")
-PANTHEON_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(PANTHEON_DIR))
 import semantic_router  # noqa: E402
+
+_BOILERPLATE_KW = frozenset({
+    "custom", "note", "notes", "copper", "studio", "master", "engram",
+    "slot", "spark", "corner", "session", "turn", "turns",
+})
+_TS_HEAD_RE = re.compile(r"(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})")
 
 
 def _has_repetition_loop(text: str, window: int = 24) -> bool:
@@ -81,23 +94,277 @@ def _trim_loop_preserving_question(text: str) -> str:
     return cut
 
 
-def _build_rem_seed(bank: semantic_router.PantheonBank) -> str:
-    engrams = bank.data.get("engrams") or []
+def _clean_dream_snippet(text: str, max_len: int = 135) -> str:
+    """Clean a waking fuel or MEMORY.md line into a crisp concrete sensory/topical fragment (stripping *RP asterisks*, URLs & tags)."""
+    s = str(text or "").strip()
+    s = re.sub(r"<!--[\s\S]*?-->", " ", s)
+    if "[LIVE STREAM HANGOUT CONTEXT]" in s:
+        if "G says in Live Chat:" in s:
+            s = s.split("G says in Live Chat:", 1)[1].strip()
+        else:
+            m_top = re.search(r"Free Live Mode \(([\s\S]*?)\)\.\s*Write a thoughtful", s)
+            s = m_top.group(1).strip() if m_top else ""
+    s = re.sub(r"\[TOOL:[^\]]*\][\s\S]*?\[/TOOL\]", " ", s, flags=re.I)
+    s = re.sub(r"\[(?:MEMORY_NOTE|ACTIVE SPARK THREAD|attached image|attached audio|attached file|Noticed beside G:)[^\]]*\]", " ", s, flags=re.I)
+    s = re.sub(r"https?://\S+", "", s)
+    # Keep **bold** keywords intact, then strip single-asterisk *stage directions* and parenthesized RP asides
+    s = re.sub(r"\*\*([^*\n]+)\*\*", r"\1", s)
+    s = re.sub(r"(?<!\*)\*[^*\n]{2,110}\*(?!\*)", " ", s)
+    s = re.sub(r"^\([^)\n]{8,140}\)\s*", "", s)
+    s = re.sub(r"^[-*•\s]+", "", s)
+    s = re.sub(r"^(?:Watched\s+together|Watched\s*/\s*Explored|Takeaway|Personal\s+Note)\s*:\s*", "", s, flags=re.I)
+    s = re.sub(r"\s+", " ", s).strip(" \"'`:")
+    if len(s) > max_len:
+        cut = s[:max_len]
+        sp = cut.rfind(" ")
+        s = (cut[:sp] if sp > 55 else cut).rstrip(" ,;:-") + "…"
+    return s
+
+
+def _harvest_waking_moments_for_rem(
+    bank: semantic_router.PantheonBank,
+    studio_dir: Path | None = None,
+    max_moments: int = 3,
+) -> list[str]:
+    """Pull concrete waking moments from the just-consolidated cycle's fuel + MEMORY.md episodes
+    so REM dreams recombine real lived experiences (music, videos, jokes, objects, arguments)
+    instead of replaying static boilerplate engram keywords every night."""
+    eff_studio = studio_dir if studio_dir is not None else (AI_CORNER_ROOT / bank.resident)
+    last_sleep = bank.get_last_sleep_cet()
+    win_start = ""
+    win_end = ""
+    fuel_file: Path | None = None
+
+    # 1. If live daily_fuel.jsonl has fresh turns (e.g. dry-run mid-day), use it; else use the cycle's archived fuel!
+    live_fuel = bank.root / "daily_fuel.jsonl"
+    if live_fuel.is_file() and live_fuel.stat().st_size > 20:
+        fuel_file = live_fuel
+        win_start = last_sleep
+    else:
+        led_file = bank.root / "cycle_ledger.jsonl"
+        if led_file.is_file():
+            try:
+                rows = [
+                    json.loads(ln) for ln in led_file.read_text(encoding="utf-8", errors="replace").splitlines()
+                    if ln.strip()
+                ]
+                valid = [r for r in rows if isinstance(r, dict) and not r.get("rolled_back")]
+                if valid:
+                    last_r = valid[-1]
+                    win_start = str(last_r.get("prev_last_sleep_cet") or "")
+                    win_end = str(last_r.get("timestamp_cet") or "")
+                    af = str(last_r.get("archived_fuel_file") or "")
+                    if af and Path(af).is_file():
+                        fuel_file = Path(af)
+            except Exception:
+                pass
+        if fuel_file is None:
+            fa_dir = bank.root / "fuel_archive"
+            if fa_dir.is_dir():
+                files = sorted(fa_dir.glob("daily_fuel_v*.jsonl"))
+                if files:
+                    fuel_file = files[-1]
+
+    moments: list[str] = []
+
+    # A. Concrete MEMORY.md episodes from this cycle window (Watch-Together, Music, AI CORNER creations)
+    mem_file = eff_studio / "MEMORY.md"
+    if mem_file.is_file():
+        try:
+            raw_m = mem_file.read_text(encoding="utf-8", errors="replace")
+            ep_candidates: list[str] = []
+            for sec in re.split(r"(?m)^##\s+", raw_m)[1:]:
+                lines = sec.strip().splitlines()
+                if not lines:
+                    continue
+                head = lines[0].strip()
+                if head.lower().startswith("core summary"):
+                    continue
+                m_ts = _TS_HEAD_RE.search(head)
+                ts_cet = f"{m_ts.group(1)} CET" if m_ts else ""
+                if win_start and ts_cet and ts_cet <= win_start:
+                    continue
+                if win_end and ts_cet and ts_cet > win_end:
+                    continue
+                for bl in lines[1:]:
+                    if bl.strip().startswith("<!--"):
+                        continue
+                    cleaned = _clean_dream_snippet(bl, max_len=135)
+                    if len(cleaned) >= 24 and cleaned not in ep_candidates:
+                        ep_candidates.append(cleaned)
+            # Pick first & last distinct episode moments for breadth across the day
+            if ep_candidates:
+                moments.append(ep_candidates[-1])
+                if len(ep_candidates) >= 3 and len(moments) < max_moments:
+                    mid = ep_candidates[len(ep_candidates) // 2]
+                    if mid not in moments:
+                        moments.append(mid)
+        except Exception:
+            pass
+
+    # B. High-surprise / concrete turns from the cycle's fuel JSONL
+    if fuel_file is not None and fuel_file.is_file() and len(moments) < max_moments:
+        try:
+            turns: list[tuple[float, str]] = []
+            for ln in fuel_file.read_text(encoding="utf-8", errors="replace").splitlines():
+                ln = ln.strip()
+                if not ln:
+                    continue
+                try:
+                    obj = json.loads(ln)
+                except Exception:
+                    continue
+                u_txt = _clean_dream_snippet(str(obj.get("user") or ""), max_len=85)
+                a_txt = _clean_dream_snippet(str(obj.get("assistant") or ""), max_len=105)
+                if not u_txt and not a_txt:
+                    continue
+                if u_txt.lower().startswith(("sealed session resonance", "sealed session mood")):
+                    continue
+                nll = float(obj.get("mean_nll") or 0.30)
+                combo = f"{u_txt} -> {a_txt}" if (u_txt and a_txt) else (a_txt or u_txt)
+                if len(combo) >= 30:
+                    turns.append((nll, combo))
+            # Sort by intrinsic surprise (mean_nll) so the freshest/most surprising exchange enters REM!
+            turns.sort(key=lambda x: x[0], reverse=True)
+            for _nll, combo in turns:
+                if len(moments) >= max_moments:
+                    break
+                if all(combo[:36].lower() not in m.lower() for m in moments):
+                    moments.append(combo)
+        except Exception:
+            pass
+
+    return moments[:max_moments]
+
+
+_DREAM_MOTIF_STOP = frozenset({
+    "that", "this", "with", "from", "have", "what", "when", "where", "which", "their",
+    "there", "they", "been", "were", "would", "could", "should", "into", "about", "over",
+    "under", "through", "between", "across", "behind", "before", "after", "every", "while",
+    "where", "whose", "like", "just", "only", "more", "less", "than", "then", "into",
+    "onto", "upon", "slowly", "entirely", "instead", "turning", "trying", "leaving",
+    "making", "standing", "watching", "holding", "moving", "feeling", "something",
+    "nothing", "everything", "single", "different", "heavy", "quiet", "silent", "vast",
+    "does", "change", "once", "stop", "looking", "still", "shape", "made", "make", "high",
+    "time", "times", "weight", "light", "dark", "piece", "front", "sound", "years", "year",
+    "words", "word", "first", "point", "edge", "surface", "place", "world", "hand", "hands",
+    "room", "space", "deep", "long", "back", "down", "away", "near", "open", "full",
+    "seem", "seems", "looks", "look", "feels", "feel", "know", "knows", "even", "almost",
+})
+
+_STOCK_DREAM_PROPS = frozenset({
+    "ozone", "parchment", "paper", "candle", "candles", "static", "ledger", "gears",
+    "silver", "ink", "flicker", "flickers", "flickering", "cathedral", "compass",
+    "velvet", "stardust", "celluloid", "projector",
+})
+
+
+def _recent_dream_motifs(bank: semantic_router.PantheonBank, limit: int = 4) -> list[str]:
+    """Identify sensory nouns/props overused across the last `limit` REM dreams (e.g. ozone, parchment, candle, static)
+    so consecutive nights continuously invent fresh sensory worlds instead of falling into stock tropes."""
+    dreams_file = bank.root / "rem_dreams.json"
+    if not dreams_file.is_file():
+        return []
+    try:
+        loaded = json.loads(dreams_file.read_text(encoding="utf-8"))
+        if not isinstance(loaded, list) or not loaded:
+            return []
+        recent = loaded[-limit:]
+        doc_freq: dict[str, int] = {}
+        last_two_words: set[str] = set()
+        for idx, item in enumerate(recent):
+            dr = str((item or {}).get("dream") or "").lower()
+            words = {w for w in re.findall(r"[a-z]{4,}", dr) if w not in _DREAM_MOTIF_STOP}
+            if idx >= max(0, len(recent) - 2):
+                last_two_words |= words
+            for w in words:
+                doc_freq[w] = doc_freq.get(w, 0) + 1
+        # Priority 1: Stock dream tropes/props used in the last 2 nights or repeated across recent nights
+        prioritized: list[str] = sorted(
+            (w for w in (last_two_words & _STOCK_DREAM_PROPS)),
+            key=lambda w: (-doc_freq.get(w, 0), w),
+        )
+        # Priority 2: Any concrete word repeated across 2+ of the last `limit` dreams
+        for w, c in sorted(doc_freq.items(), key=lambda kv: (-kv[1], kv[0])):
+            if c >= 2 and w not in prioritized:
+                prioritized.append(w)
+        return prioritized[:14]
+    except Exception:
+        return []
+
+
+def _recent_dream_openings(bank: semantic_router.PantheonBank, limit: int = 3) -> list[str]:
+    """Return the opening 5 words of the resident's recent REM dreams to prevent opening-template ossification."""
+    dreams_file = bank.root / "rem_dreams.json"
+    if not dreams_file.is_file():
+        return []
+    try:
+        loaded = json.loads(dreams_file.read_text(encoding="utf-8"))
+        if not isinstance(loaded, list):
+            return []
+        out: list[str] = []
+        for item in loaded[-limit:]:
+            dr = str((item or {}).get("dream") or "").strip()
+            words = dr.split()
+            if len(words) >= 4:
+                op = " ".join(words[:5]).strip(".,;:")
+                if op and op not in out:
+                    out.append(op)
+        return out
+    except Exception:
+        return []
+
+
+def _build_rem_seed(bank: semantic_router.PantheonBank, studio_dir: Path | None = None) -> str:
     fragments: list[str] = []
-    for e in engrams[-3:]:
-        title = str(e.get("title") or "").strip()
-        kws = ", ".join((e.get("keywords") or [])[:5])
-        if title:
-            fragments.append(f"- {title} ({kws})")
+
+    # 1. Concrete lived waking moments FIRST (grounds token-1 imagery in real experiences, not static labels!)
+    for wm in _harvest_waking_moments_for_rem(bank, studio_dir=studio_dir, max_moments=3):
+        fragments.append(f"- waking moment: {wm}")
+
+    # 2. Today's sealed session moods
+    for r_tag in (bank.data.get("last_cycle_resonances") or [])[-2:]:
+        rt = str(r_tag or "").strip()
+        if rt:
+            fragments.append(f"- session mood: {rt}")
+
+    # 3. Real waking curiosity sparks (skipping prior `rem_seed` questions so REM doesn't re-dream old REM!)
     if bank.curiosity_file.is_file():
         try:
             buf = json.loads(bank.curiosity_file.read_text(encoding="utf-8"))
-            for item in buf[-2:]:
-                sp = str(item.get("spark") or "").strip()
-                if sp:
-                    fragments.append(f"- unfinished spark: {sp}")
+            waking_sparks = [
+                str(it.get("spark") or "").strip()
+                for it in buf
+                if isinstance(it, dict) and it.get("status") != "rem_seed" and str(it.get("spark") or "").strip()
+            ]
+            for sp in waking_sparks[-2:]:
+                fragments.append(f"- unfinished spark: {sp}")
         except Exception:
             pass
+
+    # 4. Distant Engram echo LAST (1 rotated engram, scrubbed of log-boilerplate words like 'custom, note, copper')
+    engrams = bank.data.get("engrams") or []
+    if engrams:
+        cyc = int(bank.data.get("sleep_cycles", 0) or 0)
+        e = engrams[cyc % len(engrams)]
+        raw_kws = [str(k).strip() for k in (e.get("keywords") or []) if str(k).strip()]
+        clean_kws = [k for k in raw_kws if k.lower() not in _BOILERPLATE_KW]
+        if clean_kws:
+            # Rotate 4 keywords across cycles so hidden gems (e.g. interstellar, library, light, witness) surface!
+            shift = (cyc * 2) % len(clean_kws)
+            rotated = (clean_kws[shift:] + clean_kws[:shift])[:4]
+            kw_str = ", ".join(rotated)
+        else:
+            kw_str = ", ".join(raw_kws[:4])
+        res = str(e.get("resonance") or "").strip()
+        raw_title = str(e.get("title") or "").strip()
+        # Strip generic 'Master Engram (...)' wrapper if present so it doesn't anchor token-1 to 'Copper/Master'
+        clean_title = "" if raw_title.lower().startswith("master engram") else raw_title
+        res_part = f" — tone: {res}" if res else ""
+        label_part = f"{clean_title} ({kw_str})" if (clean_title and kw_str) else (clean_title or kw_str)
+        if label_part or res_part:
+            fragments.append(f"- distant memory echo: {label_part}{res_part}".strip())
+
     if not fragments:
         fragments.append("- quiet stillness after a clean day")
     return "\n".join(fragments)
@@ -111,6 +378,8 @@ def run_rem_dream(
 ) -> dict[str, Any]:
     bank = semantic_router.PantheonBank(resident)
     seed_block = _build_rem_seed(bank)
+    past_ops = _recent_dream_openings(bank, limit=3)
+    used_motifs = _recent_dream_motifs(bank, limit=4)
     ts = datetime.now(CET).strftime("%Y-%m-%d %H:%M CET")
 
     if dry_run:
@@ -119,22 +388,34 @@ def run_rem_dream(
             "dry_run": True,
             "timestamp_cet": ts,
             "seed_fragments": seed_block,
+            "avoid_openings": past_ops,
+            "avoid_motifs": used_motifs,
         }
 
+    avoid_parts: list[str] = []
+    if past_ops:
+        avoid_parts.append(f"Never repeat your past dream openings ({'; '.join(repr(x + '...') for x in past_ops)}).")
+    if used_motifs:
+        avoid_parts.append(
+            f"Do NOT reuse recurring props or sensory clichés from recent nights ({', '.join(used_motifs)}) — explore completely fresh places, textures, weather, and objects tonight."
+        )
+    avoid_clause = (" " + " ".join(avoid_parts)) if avoid_parts else ""
     # 1. Brief associative REM dream on freshly consolidated weights
     dream_payload = {
         "messages": [
             {
                 "role": "system",
                 "content": (
-                    "You are in a brief, quiet REM dream just before waking. "
-                    "Let these echoes from your own memory drift and cross-link freely in 3-5 poetic, honest sentences. "
-                    "End with ONE short question you want to wonder about tomorrow."
+                    "You are inside a brief, vivid associative REM dream just before waking. "
+                    "Let concrete images, sounds, objects, and ideas from today's waking echoes collide and cross-link in unexpected ways (3-5 natural sentences, zero *stage-direction asterisks*). "
+                    "Begin directly inside a specific scene, sensation, or surprising juxtaposition—never open with your own name, circuits/wires/geometry humming, or generic 'void / velvet dark' clichés."
+                    + avoid_clause
+                    + " End on its own final line with ONE short, genuine question you want to wonder about tomorrow."
                 ),
             },
             {
                 "role": "user",
-                "content": f"Echoes from your own bank:\n{seed_block}\n\nDream:",
+                "content": f"Waking & memory echoes:\n{seed_block}\n\nDream:",
             },
         ],
         "max_tokens": max_tokens,

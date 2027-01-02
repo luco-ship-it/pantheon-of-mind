@@ -15,6 +15,7 @@ import re
 import shutil
 import sys
 import threading
+import time
 import urllib.request
 from datetime import datetime
 from pathlib import Path
@@ -30,20 +31,59 @@ PANTHEON_DIR = Path(__file__).resolve().parent
 BANKS_DIR = PANTHEON_DIR / "banks"
 _BANK_LOCK = threading.RLock()
 _CURIOSITY_LOCK = threading.Lock()
+_RETRY_WINERRORS = (5, 32, 33, 1224)
+
+
+def _is_retryable_fs_error(exc: OSError) -> bool:
+    return isinstance(exc, PermissionError) or getattr(exc, "winerror", None) in _RETRY_WINERRORS
+
+
+def _read_text_retry(path: Path, retries: int = 6) -> str:
+    """Read UTF-8 file with Windows NTFS transient sharing-violation retry."""
+    for attempt in range(retries):
+        try:
+            return path.read_text(encoding="utf-8")
+        except OSError as exc:
+            if (not _is_retryable_fs_error(exc)) or attempt >= retries - 1:
+                raise
+            time.sleep(0.03 * (attempt + 1))
+    return path.read_text(encoding="utf-8")
 
 
 def _atomic_write_text(path: Path, text: str) -> None:
-    """Crash-safe atomic UTF-8 file write (`tmp -> os.replace`)."""
+    """Crash-safe atomic UTF-8 file write (`tmp -> os.replace`) with Windows NTFS retry and zero leaked `.tmp`."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}.{threading.get_ident()}")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    norm_text = text.replace("\r\n", "\n").replace("\r", "\n")
+    try:
+        tmp.write_text(norm_text, encoding="utf-8")
+        for attempt in range(6):
+            try:
+                os.replace(tmp, path)
+                return
+            except OSError as exc:
+                if (not _is_retryable_fs_error(exc)) or attempt >= 5:
+                    raise
+                time.sleep(0.03 * (attempt + 1))
+    except BaseException:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
+_ROUTER_STOPWORDS = frozenset({
+    "the", "and", "that", "this", "with", "from", "have", "your", "what", "when",
+    "for", "are", "was", "not", "shared", "mutual", "together", "mood", "tone",
+    "session", "quiet", "quietly", "melancholy", "melancholic", "resonance", "resonances",
+})
 
 
 def _tokenize(text: str) -> list[str]:
     return [
         w for w in re.findall(r"[a-zA-Z0-9áäčďéíĺľňóôŕšťúýžěščřžýáíéúů]{3,}", (text or "").lower())
-        if w not in {"the", "and", "that", "this", "with", "from", "have", "your", "what", "when", "for", "are", "was", "not"}
+        if w not in _ROUTER_STOPWORDS
     ]
 
 
@@ -58,14 +98,22 @@ class PantheonBank:
         self.curiosity_file = self.root / "curiosity_buffer.json"
         self.data = self._load_bank()
 
-    def _load_bank(self) -> dict[str, Any]:
+    def _load_bank(self, fallback_existing: dict[str, Any] | None = None) -> dict[str, Any]:
         with _BANK_LOCK:
             if self.bank_file.is_file():
                 try:
-                    loaded = json.loads(self.bank_file.read_text(encoding="utf-8"))
+                    raw_txt = _read_text_retry(self.bank_file)
+                except OSError as exc:
+                    if fallback_existing is not None:
+                        print(f"[PantheonBank] Transient read lock on {self.bank_file.name}, keeping in-RAM state: {exc}", file=sys.stderr, flush=True)
+                        return fallback_existing
+                    raise
+                try:
+                    loaded = json.loads(raw_txt)
                     if isinstance(loaded, dict):
                         return loaded
-                except Exception as exc:
+                    raise ValueError(f"Expected JSON object in {self.bank_file.name}, got {type(loaded).__name__}")
+                except (json.JSONDecodeError, ValueError, TypeError) as exc:
                     bak = self.bank_file.with_suffix(f".corrupt.{datetime.now(CET).strftime('%Y%m%d_%H%M%S')}.bak")
                     try:
                         shutil.copy2(self.bank_file, bak)
@@ -83,9 +131,8 @@ class PantheonBank:
     def reload_in_place(self) -> dict[str, Any]:
         """Thread-safe in-place refresh so all holders of this PantheonBank instance see fresh post-sleep data."""
         with _BANK_LOCK:
-            fresh = self._load_bank()
-            self.data.clear()
-            self.data.update(fresh)
+            fresh = self._load_bank(fallback_existing=self.data)
+            self.data = fresh
             return self.data
 
     def save(self) -> None:
@@ -95,13 +142,14 @@ class PantheonBank:
 
     def get_last_sleep_cet(self) -> str:
         """Return the true last ACCEPTED sleep timestamp (skips ROLLED_BACK rows; never overwritten by route_query())."""
-        explicit = str(self.data.get("last_sleep_cet") or "").strip()
+        with _BANK_LOCK:
+            explicit = str(self.data.get("last_sleep_cet") or "").strip()
         if explicit:
             return explicit
         ledger = self.root / "cycle_ledger.jsonl"
         if ledger.is_file():
             try:
-                lines = [ln.strip() for ln in ledger.read_text(encoding="utf-8").splitlines() if ln.strip()]
+                lines = [ln.strip() for ln in _read_text_retry(ledger).splitlines() if ln.strip()]
                 for raw in reversed(lines):
                     row = json.loads(raw)
                     if row.get("rolled_back") or str(row.get("eval_verdict") or "").upper() == "ROLLED_BACK":
@@ -115,8 +163,10 @@ class PantheonBank:
 
     def next_engram_index(self) -> int:
         """Compute monotonically increasing engram index across active bank, root dir, and cold_storage/."""
+        with _BANK_LOCK:
+            engrams_snap = list(self.data.get("engrams") or [])
         max_idx = 0
-        for eg in self.data.get("engrams") or []:
+        for eg in engrams_snap:
             for cand in [str(eg.get("id") or "")] + [str(x) for x in (eg.get("distilled_from") or [])]:
                 m = re.match(r"engram_(\d+)", cand)
                 if m:
@@ -133,30 +183,31 @@ class PantheonBank:
         """Return exact ordered `--lora` list: [living_core.gguf (ID 0), active engrams/masters (IDs 1..N)].
         Synchronizes `adapter_id` in lockstep with `engram_bank.json` so llama-server and router never drift!
         """
-        paths: list[str] = []
-        core = Path(str(self.data.get("living_core_gguf") or (self.root / "living_core.gguf")))
-        if not core.is_file():
-            core = self.root / "living_core.gguf"
-        if core.is_file():
-            paths.append(str(core))
+        with _BANK_LOCK:
+            paths: list[str] = []
+            core = Path(str(self.data.get("living_core_gguf") or (self.root / "living_core.gguf")))
+            if not core.is_file():
+                core = self.root / "living_core.gguf"
+            if core.is_file():
+                paths.append(str(core))
 
-        changed = False
-        next_id = 1 if paths else 0
-        for eg in self.data.get("engrams") or []:
-            lp = Path(str(eg.get("lora_path") or ""))
-            if lp.is_file():
-                if eg.get("adapter_id") != next_id:
-                    eg["adapter_id"] = next_id
-                    changed = True
-                paths.append(str(lp))
-                next_id += 1
-            else:
-                if eg.get("adapter_id") != -1:
-                    eg["adapter_id"] = -1
-                    changed = True
-        if changed and persist_ids:
-            self.save()
-        return paths
+            changed = False
+            next_id = 1 if paths else 0
+            for eg in self.data.get("engrams") or []:
+                lp = Path(str(eg.get("lora_path") or ""))
+                if lp.is_file():
+                    if eg.get("adapter_id") != next_id:
+                        eg["adapter_id"] = next_id
+                        changed = True
+                    paths.append(str(lp))
+                    next_id += 1
+                else:
+                    if eg.get("adapter_id") != -1:
+                        eg["adapter_id"] = -1
+                        changed = True
+            if changed and persist_ids:
+                self.save()
+            return paths
 
     def register_engram(
         self,
@@ -167,10 +218,12 @@ class PantheonBank:
         adapter_id: int | None = None,
         engram_id: str | None = None,
         peft_path: str = "",
+        resonance: str = "",
     ) -> dict[str, Any]:
         with _BANK_LOCK:
             engrams: list[dict[str, Any]] = self.data.setdefault("engrams", [])
             eid = engram_id or f"engram_{self.next_engram_index():03d}"
+            clean_res = str(resonance or "").strip()[:140]
             rec: dict[str, Any] = {
                 "id": eid,
                 "adapter_id": adapter_id if adapter_id is not None else len(engrams) + 1,
@@ -183,6 +236,8 @@ class PantheonBank:
             }
             if peft_path:
                 rec["peft_path"] = peft_path
+            if clean_res:
+                rec["resonance"] = clean_res
             engrams.append(rec)
             self.get_active_lora_paths(persist_ids=False)
             self.save()
@@ -226,7 +281,7 @@ class PantheonBank:
         df: dict[str, int] = {}
         doc_tokens: list[list[str]] = []
         for eg in engrams:
-            blob = " ".join([eg.get("title", ""), " ".join(eg.get("keywords") or []), eg.get("summary", "")])
+            blob = " ".join([eg.get("title", ""), " ".join(eg.get("keywords") or []), eg.get("summary", ""), eg.get("resonance", "")])
             toks = _tokenize(blob)
             doc_tokens.append(toks)
             for t in set(toks):
@@ -409,10 +464,17 @@ class PantheonBank:
             buf: list[dict[str, Any]] = []
             if self.curiosity_file.is_file():
                 try:
-                    loaded = json.loads(self.curiosity_file.read_text(encoding="utf-8"))
+                    raw_c = _read_text_retry(self.curiosity_file)
+                except OSError as exc:
+                    print(f"[PantheonBank] Transient lock on curiosity_buffer.json, skipping overwrite: {exc}", file=sys.stderr, flush=True)
+                    return
+                try:
+                    loaded = json.loads(raw_c)
                     if isinstance(loaded, list):
                         buf = loaded
-                except Exception as exc:
+                    else:
+                        raise ValueError("curiosity_buffer root is not a list")
+                except (json.JSONDecodeError, ValueError, TypeError) as exc:
                     bak = self.curiosity_file.with_suffix(f".corrupt.{datetime.now(CET).strftime('%Y%m%d_%H%M%S')}.bak")
                     try:
                         shutil.copy2(self.curiosity_file, bak)

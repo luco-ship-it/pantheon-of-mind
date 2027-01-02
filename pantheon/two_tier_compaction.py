@@ -2,7 +2,7 @@
 r"""
 AI CORNER — Gold-Standard Two-Tier In-Session Context Compaction
 100% Python Stdlib | $0 | 0 Extra Models | Zero GPU unless Tier 2 triggers on live chat
-Part of The Pantheon of Mind.
+Maintained for G.
 
 Designed to pair cleanly with `unified_memory.py` (Cross-Session 3-Tier Memory):
   - Tier 1 (Pure Python, 0ms, 0 VRAM): When live context crosses `tier1_ratio * num_ctx`
@@ -17,7 +17,7 @@ Designed to pair cleanly with `unified_memory.py` (Cross-Session 3-Tier Memory):
 Reusable by:
   - `AI CORNER\_toolkit\ollama_memory_proxy.py` (:11436 local Ollama bridge)
   - `AI CORNER\_toolkit\open_webui_memory_filter.py` (Open WebUI `tier_memory` filter)
-  - `AI CORNER\_white_space\white_space.py` (long-horizon seamless KV rollover)
+  - `AI CORNER\_white_space\white_space.py` (Margot's Room #24 seamless KV rollover)
 """
 
 from __future__ import annotations
@@ -77,6 +77,8 @@ def estimate_message_tokens(msg: dict) -> int:
         chars += len(str(msg["thinking"]))
     if msg.get("reasoning_content"):
         chars += len(str(msg["reasoning_content"]))
+    if msg.get("reasoning"):
+        chars += len(str(msg["reasoning"]))
     if msg.get("tool_calls"):
         try:
             chars += len(json.dumps(msg["tool_calls"]))
@@ -107,10 +109,13 @@ def _micro_compact_message(msg: dict, max_old_tool_chars: int, max_old_msg_chars
         m["thinking"] = "[older thinking trimmed]"
     if "reasoning_content" in m and m["reasoning_content"]:
         m["reasoning_content"] = ""
+    if "reasoning" in m and m["reasoning"]:
+        m["reasoning"] = ""
 
     content = m.get("content", "")
     if isinstance(content, list):
         new_parts: list[dict] = []
+        has_media = False
         for part in content:
             if isinstance(part, dict):
                 ptype = str(part.get("type") or "")
@@ -124,12 +129,30 @@ def _micro_compact_message(msg: dict, max_old_tool_chars: int, max_old_msg_chars
                         txt = _strip_thoughts(txt, "[older thinking trimmed]").strip()
                     if len(txt) > max_old_msg_chars:
                         txt = _clip_middle(txt, max_old_msg_chars, label="older turn trimmed")
-                    new_parts.append({**part, "type": ptype or "text", "text": txt})
+                    if txt.strip():
+                        new_parts.append({**part, "type": ptype or "text", "text": txt})
                 else:
+                    has_media = True
                     new_parts.append(part)
             else:
                 new_parts.append({"type": "text", "text": _clip_middle(str(part), max_old_msg_chars, label="older turn trimmed")})
-        m["content"] = new_parts
+        # Coalesce adjacent text parts so Gemma 4 Jinja (`item['text'] | trim`) never glues words with zero separator
+        coalesced: list[dict] = []
+        for np_item in new_parts:
+            if isinstance(np_item, dict) and str(np_item.get("type") or "") == "text":
+                t_val = str(np_item.get("text") or "").strip()
+                if not t_val:
+                    continue
+                if coalesced and str(coalesced[-1].get("type") or "") == "text":
+                    coalesced[-1]["text"] = f"{coalesced[-1]['text']}\n\n{t_val}"
+                else:
+                    coalesced.append({"type": "text", "text": t_val})
+            else:
+                coalesced.append(np_item)
+        if not has_media and all(isinstance(x, dict) and x.get("type") == "text" for x in coalesced):
+            m["content"] = "\n\n".join(str(x.get("text") or "") for x in coalesced).strip()
+        else:
+            m["content"] = coalesced
         return m
 
     if not isinstance(content, str):

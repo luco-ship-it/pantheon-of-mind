@@ -22,3 +22,8 @@ ABOUT_USER.md
 ABOUT_G.md
 config.json
 .env
+eval_history.json
+pantheon/bin/
+pantheon/comfy_workflows/
+models/
+*.lock

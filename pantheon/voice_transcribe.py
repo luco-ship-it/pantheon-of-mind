@@ -33,6 +33,17 @@ def _is_16k_mono_pcm16_wav(path: Path) -> bool:
         return False
 
 
+def _read_16k_mono_float32(path: Path):
+    """Read a verified 16 kHz mono PCM16 WAV straight into float32 numpy samples,
+    bypassing `faster_whisper`'s PyAV `av.open(..., metadata_errors='ignore')` call
+    which breaks on PyAV >= 19.x."""
+    import numpy as np
+
+    with wave.open(str(path), "rb") as wf:
+        raw = wf.readframes(wf.getnframes())
+    return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+
+
 def transcribe_file(audio_path: Path, model_size: str = "small") -> dict:
     try:
         from faster_whisper import WhisperModel
@@ -66,9 +77,10 @@ def transcribe_file(audio_path: Path, model_size: str = "small") -> dict:
             if conv.returncode != 0 or not wav_path.is_file() or wav_path.stat().st_size < 100:
                 return {"ok": False, "error": f"ffmpeg decode failed: {(conv.stderr or '')[-200:]}"}
 
+        audio_np = _read_16k_mono_float32(wav_path)
         model = WhisperModel(model_size, device="cpu", compute_type="int8")
         segments, info = model.transcribe(
-            str(wav_path),
+            audio_np,
             beam_size=3,
             vad_filter=True,
             initial_prompt=DOMAIN_PROMPT,

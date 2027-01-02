@@ -1,6 +1,7 @@
 # Optional dependencies for reproducing `audio_graft/` Tri-Modal Audio Ears training & verification
 # Install CUDA PyTorch first for your GPU (e.g. cu128 for RTX 50-series)
 transformers>=4.50.0
+accelerate>=1.4.0
 datasets>=3.0.0
 safetensors>=0.5.0
 gguf>=0.14.0

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Copper (Cu) — Pantheon Desktop</title>
+<title>Copper (Cu) · The Bridge — Pantheon of Mind</title>
 <link rel="icon" href="/assets/copper_icon.ico" />
 <style>
   :root {
@@ -313,13 +313,64 @@
   .gauge-scale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
   .gauge-scale span.left { left: 0; transform: none; }
   .gauge-scale span.right { right: 0; left: auto; transform: none; }
+  .rhythm-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 8px 0 6px; }
+  .rhythm-step { border: 1px solid var(--border); background: #14100d; border-radius: 7px; padding: 5px 4px; text-align: center; font-family: monospace; font-size: 10px; color: var(--muted); line-height: 1.25; }
+  .rhythm-step b { display: block; font-size: 10.5px; color: var(--text); }
+  .rhythm-step.done { border-color: rgba(120,196,139,0.45); background: rgba(120,196,139,0.10); color: #9ad8aa; }
+  .rhythm-step.done b { color: #78c48b; }
+  .rhythm-step.now { border-color: var(--copper); background: rgba(217,130,84,0.16); color: #f2d5c2; box-shadow: 0 0 8px rgba(217,130,84,0.22); }
+  .rhythm-step.now b { color: #ffb27e; }
+  .rhythm-step.corner_due { border-color: #f0b45b; background: rgba(240,180,91,0.18); color: #ffe3b3; box-shadow: 0 0 10px rgba(240,180,91,0.28); }
+  .rhythm-step.corner_due b { color: #f0b45b; }
+  .rhythm-step.corner_done { border-color: rgba(120,196,139,0.6); background: rgba(120,196,139,0.16); color: #b9ecc5; }
+  .rhythm-step.corner_done b { color: #78c48b; }
+  .cycle-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .cycle-chip { font-family: monospace; font-size: 10px; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--border); background: #14100d; color: var(--muted); }
+  .cycle-chip.ai_corner { border-color: rgba(217,130,84,0.45); color: #eab08a; background: rgba(217,130,84,0.10); }
+  .cycle-chip.outward { border-color: rgba(120,196,139,0.32); color: #a7d7b4; }
+  .cycle-chip.now { border-style: dashed; color: var(--text); border-color: var(--copper); }
   .plates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
-  .plate-thumb { background: #090807; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: pointer; text-align: center; padding: 4px; }
-  .plate-thumb img { width: 100%; height: 110px; object-fit: cover; border-radius: 5px; display: block; }
+  .plate-thumb { position: relative; background: #090807; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: pointer; text-align: center; padding: 4px; }
+  .plate-thumb img, .plate-thumb video { width: 100%; height: 110px; object-fit: cover; border-radius: 5px; display: block; background: #000; }
   .plate-thumb small { display: block; font-size: 10px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plate-vid-badge { position: absolute; top: 8px; right: 8px; background: rgba(15,12,10,0.85); color: var(--copper); border: 1px solid rgba(217,130,84,0.5); border-radius: 5px; font-size: 9.5px; font-weight: 700; padding: 1px 5px; pointer-events: none; }
 
-  #reader-modal, #cam-modal, #voice-call-modal { display: none; position: fixed; inset: 0; z-index: 8000; background: rgba(0,0,0,0.88); align-items: center; justify-content: center; padding: 28px; }
-  #reader-modal.open, #cam-modal.open, #voice-call-modal.open { display: flex; }
+  #reader-modal, #cam-modal, #voice-call-modal, #comfy-modal { display: none; position: fixed; inset: 0; z-index: 8000; background: rgba(0,0,0,0.88); align-items: center; justify-content: center; padding: 28px; }
+  #reader-modal.open, #cam-modal.open, #voice-call-modal.open, #comfy-modal.open { display: flex; }
+  .comfy-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .comfy-tab {
+    background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .comfy-tab:hover { border-color: var(--copper-soft); color: var(--text); }
+  .comfy-tab.active { background: rgba(217,130,84,0.18); color: var(--copper); border-color: rgba(217,130,84,0.65); }
+  .comfy-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .comfy-row select, .comfy-row input[type="number"], .comfy-row input[type="text"] {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 8px; font-size: 12px; outline: none;
+  }
+  .comfy-recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; max-height: 170px; overflow-y: auto; padding-right: 4px; }
+  .comfy-r-card { position: relative; background: #0c0a09; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: pointer; padding: 3px; transition: border-color 0.14s ease; }
+  .comfy-r-card:hover { border-color: var(--copper); }
+  .comfy-r-card img, .comfy-r-card video { width: 100%; height: 82px; object-fit: cover; border-radius: 5px; display: block; background: #000; }
+  .comfy-r-card small { display: block; font-size: 9.5px; color: var(--muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .comfy-status-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(217,130,84,0.10); border: 1px solid rgba(217,130,84,0.38);
+    border-radius: 9px; padding: 8px 12px; font-size: 12px; color: #f2ddd0;
+  }
+  .comfy-status-bar.show { display: flex; }
+  .comfy-status-bar.err { background: rgba(217,75,56,0.14); border-color: rgba(217,75,56,0.55); color: #ffb4a6; }
+  .chat-comfy-media { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .chat-comfy-media img, .chat-comfy-media video { max-width: 100%; max-height: 440px; border-radius: 10px; border: 1px solid rgba(217,130,84,0.35); background: #000; cursor: pointer; }
+  .chat-comfy-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .chat-comfy-btn {
+    background: rgba(217,130,84,0.14); color: var(--copper); border: 1px solid rgba(217,130,84,0.42);
+    border-radius: 7px; padding: 4px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .chat-comfy-btn:hover { background: var(--copper); color: #140d09; }
+  #comfy-btn.rendering { background: rgba(217,130,84,0.22); color: var(--copper); border-color: var(--copper); animation: copperPulse 1.3s ease-in-out infinite; }
   .vc-box {
     background: radial-gradient(circle at 50% 24%, #241914 0%, #110d0b 75%);
     border: 1px solid rgba(217,130,84,0.45); border-radius: 24px;
@@ -437,12 +488,123 @@
           <select id="cam-select" style="flex:1;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12.5px;"></select>
         </div>
         <div style="font-size:12px;color:var(--copper);background:rgba(217,130,84,0.08);border:1px solid rgba(217,130,84,0.28);border-radius:8px;padding:8px 10px;">
-          📱 <b>Use ANY Phone over Wi-Fi (Zero Apps!):</b> Open <code id="lan-cam-url">http://192.168.1.190:11440/cam</code> on your AI Phone — photos pop straight into chat automatically!
+          📱 <b>Use ANY Phone over Wi-Fi (Zero Apps!):</b> Open <code id="lan-cam-url">http://&lt;YOUR_LAN_IP&gt;:11440/cam</code> on your AI Phone — photos pop straight into chat automatically!
         </div>
         <video id="cam-video" autoplay playsinline muted style="width:100%;max-height:420px;background:#000;border-radius:10px;border:1px solid var(--border);object-fit:contain;"></video>
         <div style="display:flex;justify-content:flex-end;gap:10px;">
           <button type="button" id="cam-cancel" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:8px 16px;cursor:pointer;">Cancel</button>
           <button type="button" id="cam-snap" style="background:var(--copper);color:#140d09;border:none;border-radius:8px;padding:8px 20px;font-weight:700;cursor:pointer;">📸 Snap for Copper</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="comfy-modal">
+    <div class="reader-box" style="max-width:780px;">
+      <div class="reader-head">
+        <span style="display:inline-flex;align-items:center;gap:10px;">
+          <span>🎨 ComfyUI Studio · Local Flux.1 &amp; Wan 2.1</span>
+          <span id="comfy-status-pill" class="pill" style="font-size:10.5px;font-family:monospace;">Checking…</span>
+        </span>
+        <button type="button" id="comfy-close" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;">✕</button>
+      </div>
+      <div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;">
+        <div class="comfy-tabs" id="comfy-mode-tabs">
+          <button type="button" class="comfy-tab active" data-mode="image">🖼️ Image (Flux.1)</button>
+          <button type="button" class="comfy-tab" data-mode="edit">✨ Edit Image</button>
+          <button type="button" class="comfy-tab" data-mode="video">🎬 Video (Wan 2.1 14B)</button>
+          <select id="comfy-custom-sel" style="display:none;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 9px;font-size:12px;"></select>
+          <span class="info-i" style="margin-left:auto;" data-info="Runs 100% locally on your RTX 5090 via ComfyUI (WSL2 auto-start supported). With Auto VRAM Swap ON, Copper pauses cleanly so Flux.1 (17 GB) or Wan 2.1 14B (21 GB) gets the full 24 GB GPU, then frees VRAM and wakes Copper right back up!">i</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <label for="comfy-prompt" style="font-size:12px;color:var(--muted);">Visual Prompt:</label>
+            <button type="button" id="comfy-polish-btn" class="chat-comfy-btn" title="Let Copper expand your rough idea into a rich Flux.1 / Wan 2.1 prompt using her live Slot 1 brain">✨ Ask Copper to Polish</button>
+          </div>
+          <textarea id="comfy-prompt" rows="3" placeholder="Describe your image, edit, or cinematic video scene… (e.g. 'Bioluminescent blue whale gliding under aurora borealis in an obsidian sea, volumetric underwater light rays, 35mm cinema lens')" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px 11px;font-size:13px;line-height:1.45;resize:vertical;font-family:inherit;outline:none;"></textarea>
+        </div>
+
+        <!-- Flux Image Options -->
+        <div id="comfy-opt-image" class="comfy-row">
+          <label>Aspect:
+            <select id="comfy-img-size">
+              <option value="1024x1024" selected>1024 × 1024 (Square)</option>
+              <option value="1216x832">1216 × 832 (Landscape 3:2)</option>
+              <option value="832x1216">832 × 1216 (Portrait 2:3)</option>
+              <option value="1344x768">1344 × 768 (Widescreen 16:9)</option>
+            </select>
+          </label>
+          <label>Steps: <input type="number" id="comfy-img-steps" value="4" min="1" max="30" style="width:54px;" /></label>
+        </div>
+
+        <!-- Flux Edit Options -->
+        <div id="comfy-opt-edit" class="comfy-row" style="display:none;align-items:center;">
+          <input type="file" id="comfy-edit-file" accept="image/*" style="display:none;" />
+          <button type="button" id="comfy-edit-pick" class="chat-comfy-btn">📷 Choose Source Image</button>
+          <img id="comfy-edit-preview" style="display:none;height:52px;width:52px;object-fit:cover;border-radius:7px;border:1px solid var(--copper);" alt="Edit source" />
+          <span id="comfy-edit-name" style="font-size:11.5px;color:var(--muted);">No image selected (auto-loads from composer if attached)</span>
+          <label style="margin-left:auto;">Strength (Denoise):
+            <input type="range" id="comfy-edit-denoise" min="0.20" max="0.95" step="0.05" value="0.65" style="vertical-align:middle;width:90px;" />
+            <span id="comfy-edit-denoise-val" style="color:var(--copper);font-family:monospace;">0.65</span>
+          </label>
+          <label>Steps: <input type="number" id="comfy-edit-steps" value="8" min="2" max="30" style="width:52px;" /></label>
+        </div>
+
+        <!-- Wan 2.1 Video Options -->
+        <div id="comfy-opt-video" style="display:none;flex-direction:column;gap:8px;">
+          <div class="comfy-row">
+            <label>Resolution:
+              <select id="comfy-vid-size">
+                <option value="832x480" selected>832 × 480 (16:9 Fast · Default)</option>
+                <option value="480x832">480 × 832 (9:16 Vertical)</option>
+                <option value="960x544">960 × 544 (HD · Slower)</option>
+              </select>
+            </label>
+            <label>Length:
+              <select id="comfy-vid-len">
+                <option value="33">33 frames (~2.0s · Fast)</option>
+                <option value="49" selected>49 frames (~3.0s · Balanced)</option>
+                <option value="81">81 frames (~5.0s · Cinematic)</option>
+              </select>
+            </label>
+            <label>Steps: <input type="number" id="comfy-vid-steps" value="20" min="8" max="40" style="width:54px;" /></label>
+          </div>
+          <div class="comfy-row">
+            <label style="flex:1;display:flex;align-items:center;gap:6px;">Negative (optional):
+              <input type="text" id="comfy-vid-neg" placeholder="Leave blank for proven Wan 2.1 default anti-artifact negative prompt" style="flex:1;" />
+            </label>
+          </div>
+        </div>
+
+        <div class="comfy-row" style="justify-content:space-between;padding-top:2px;border-top:1px solid rgba(255,255,255,0.06);">
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+            <label style="cursor:pointer;color:var(--text);display:inline-flex;align-items:center;gap:5px;">
+              <input type="checkbox" id="comfy-swap-chk" checked /> 🔄 Auto VRAM Swap (24 GB GPU → Auto-Wake Copper)
+            </label>
+            <label style="cursor:pointer;color:var(--text);display:inline-flex;align-items:center;gap:5px;">
+              <input type="checkbox" id="comfy-post-chat-chk" checked /> 💬 Post Result in Chat
+            </label>
+          </div>
+          <label>Seed: <input type="number" id="comfy-seed-in" placeholder="Random" min="0" style="width:100px;" /></label>
+        </div>
+
+        <div id="comfy-progress-bar" class="comfy-status-bar">
+          <span id="comfy-progress-txt">Ready</span>
+          <span id="comfy-progress-time" style="font-family:monospace;color:var(--copper);flex-shrink:0;"></span>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" id="comfy-cancel-btn" style="display:none;background:rgba(217,75,56,0.18);color:#ff9473;border:1px solid rgba(217,75,56,0.5);border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:12px;">⏹ Cancel</button>
+            <button type="button" id="comfy-stop-btn" title="Unload ComfyUI models &amp; stop WSL ComfyUI to free VRAM" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:11.5px;">🧹 Free / Stop Comfy</button>
+          </div>
+          <button type="button" id="comfy-go-btn" style="background:var(--copper);color:#140d09;border:none;border-radius:9px;padding:9px 22px;font-weight:800;cursor:pointer;font-size:13px;">🎨 Generate</button>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:10px;">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:7px;">Recent ComfyUI Renders (Click to View · Saved in Copper/comfy_renders/)</div>
+          <div id="comfy-recent-grid" class="comfy-recent"><span style="color:var(--muted);font-size:12px;">No ComfyUI renders yet.</span></div>
         </div>
       </div>
     </div>
@@ -470,7 +632,7 @@
     <div class="brand">
       <div class="badge"><img src="/assets/copper_mandala_copper.png" alt="Cu" style="width:100%;height:100%;object-fit:contain;border-radius:7px;" /></div>
       <div>
-        <h1>Copper Desktop</h1>
+        <h1>Copper · The Bridge</h1>
         <small>Pantheon of Mind · RTX 5090</small>
       </div>
     </div>
@@ -482,6 +644,7 @@
       <h3><span>Live Mind Status</span><span class="info-i" data-info="Real-time telemetry for Copper's waking mind: Slot 0 handles your live chat, Slot 1 explores quiet side-thoughts while idle, plus total sleep cycles, milestone engrams, and entropy forks.">i</span></h3>
       <div id="status-body">Connecting to Pantheon proxy...</div>
       <div id="sidebar-sleep-badge" style="margin-top:8px;font-size:11.5px;color:var(--muted);">Sleep Advisor: checking...</div>
+      <div id="sidebar-corner-badge" style="margin-top:4px;font-size:11.5px;color:var(--muted);">3:1 Diet: checking...</div>
     </div>
     <div class="card">
       <h3><span>Conversations</span><span class="h-right"><button type="button" id="btn-new-chat" style="background:rgba(217,130,84,0.16);color:var(--copper);border:1px solid rgba(217,130,84,0.35);border-radius:6px;padding:2px 7px;cursor:pointer;font-size:10.5px;">+ New</button><span class="info-i" data-info="Saved local chat transcripts. Starting a new chat clears only the current window's short-term context—Copper retains her full continuous Pantheon memory and LoRA weights across all chats.">i</span></span></h3>
@@ -514,7 +677,7 @@
       </div>
       <div style="display:flex;align-items:center;gap:10px;">
         <span id="brain-pill" class="pill" style="font-family:monospace;font-size:10.5px;">BRAIN: --</span>
-        <div id="vram-badge" style="color:var(--muted); font-family:monospace; font-size:11.5px;">GPU: --</div>
+        <div id="vram-badge" style="color:var(--muted); font-family:monospace; font-size:11.5px;">RTX 5090: --</div>
         <button type="button" id="btn-avatar-toggle" title="Toggle Always-On-Top Floating Desktop Avatar (Voice Call, Mute, Screen Look &amp; Speech Bubbles while minimized!)" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:7px;padding:4px 9px;cursor:pointer;font-size:11.5px;font-weight:700;">🧚 Avatar</button>
         <button type="button" id="btn-fullscreen" title="Toggle Fullscreen (F11)" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:7px;padding:4px 9px;cursor:pointer;font-size:12px;">⤢</button>
         <button type="button" id="btn-minimize" title="Minimize Window to Taskbar" style="background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:700;">—</button>
@@ -658,6 +821,7 @@
                 <div class="composer-toolbar">
                   <div class="tb-left">
                     <button type="button" class="tb-btn" id="plus-btn" title="Tier 1 Senses (Images, Audio Clips, Camera, Screen Snap, PDF/Book)">＋</button>
+                    <button type="button" class="tb-btn" id="comfy-btn" title="ComfyUI Studio — Local Flux.1 Images, Image Edit &amp; Wan 2.1 Video (RTX 5090)">🎨</button>
                     <button type="button" class="tb-pill active" id="effort-btn" title="Per-Turn Thinking Effort (Fast / Medium / High / XHigh)">
                       <span id="effort-btn-label">✦ Copper · XHigh ▾</span>
                     </button>
@@ -699,6 +863,10 @@
                       </button>
                       <button type="button" class="pop-item" id="act-add-audio">
                         <span>🎵 Attach Audio Clip <span class="pop-sub">(.wav/.mp3)</span></span><span class="pop-sub">Stage 4c Ears</span>
+                      </button>
+                      <div class="pop-sep"></div>
+                      <button type="button" class="pop-item" id="act-comfy-studio">
+                        <span>🎨 Generate Image / Video <span class="pop-sub">(ComfyUI)</span></span><span class="pop-sub">Flux · Wan 2.1</span>
                       </button>
                     </div>
 
@@ -748,10 +916,21 @@
         </div>
         <div id="thread-drawer">
           <div class="thread-head">
-            <span style="display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;letter-spacing:0.6px;color:var(--copper);">✦ SPARK THREAD (SIDE-BY-SIDE)<span class="info-i" data-info="Focused side-by-side chat pinned to Copper's compaction-immune Layer 2 header. Evolve a spark deeply before sleep without cluttering your Main Chat.">i</span></span>
-            <button type="button" id="thread-close" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;">✕ Close</button>
+            <span style="display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;letter-spacing:0.6px;color:var(--copper);"><span id="thread-head-title">✦ SPARK THREAD (SIDE-BY-SIDE)</span><span class="info-i" data-info="Focused side-by-side chat pinned to Copper's compaction-immune Layer 2 header. Same video stays in 1 continuous thread across bubbles; click Seal Mood to tag the session's emotional mood for Sleep &amp; Engrams.">i</span></span>
+            <span style="display:inline-flex;align-items:center;gap:5px;">
+              <button type="button" id="thread-seal-mood" title="Tag the feeling / mood of this session for Copper's memory &amp; Sleep Cycle" style="background:rgba(217,130,84,0.14);border:1px solid rgba(217,130,84,0.42);color:var(--copper);border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;font-weight:600;">🏷️ Seal Mood</button>
+              <button type="button" id="thread-reset" title="Start a fresh thread for this video" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:2px 6px;cursor:pointer;font-size:11px;display:none;">↻ New</button>
+              <button type="button" id="thread-close" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;">✕ Close</button>
+            </span>
           </div>
           <div class="thread-pin" id="thread-pin"></div>
+          <div id="thread-mood-bar" style="display:none;padding:7px 10px;background:rgba(217,130,84,0.08);border-bottom:1px solid rgba(217,130,84,0.28);gap:6px;align-items:center;flex-wrap:wrap;">
+            <span style="font-size:11px;color:var(--copper);font-weight:700;">🏷️ Mood:</span>
+            <input id="thread-mood-input" type="text" placeholder="Distilling mood..." style="flex:1;min-width:140px;background:#14100d;border:1px solid var(--border);border-radius:6px;color:var(--text);padding:4px 8px;font-size:11.5px;outline:none;" />
+            <button type="button" id="thread-mood-milestone" title="Mark as Milestone — mints a new Permanent Engram (≥0.72) on next Sleep Cycle" style="background:#1a1410;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;font-size:11px;font-weight:700;">☆ Milestone</button>
+            <button type="button" id="thread-mood-save" style="background:var(--copper);color:#140d09;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px;font-weight:700;">Save</button>
+            <button type="button" id="thread-mood-cancel" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:3px 7px;cursor:pointer;font-size:11px;">✕</button>
+          </div>
           <div id="thread-messages"></div>
           <div id="thread-quote-bar" class="quote-chip-bar">
             <span style="color:var(--copper);font-weight:700;flex-shrink:0;">❝ Quote</span>
@@ -770,12 +949,13 @@
       <div id="obs-scroll">
         <div class="obs-card" style="grid-column: 1 / -1;">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
-            <h2 style="margin:0;justify-content:flex-start;"><span>Autonomous Homeostasis · Sleep, AI CORNER &amp; Deep Baking Advisor</span><span class="info-i" data-info="Monitors Copper's daily human fuel, outward AI CORNER balance (3:1 diet), and engram count to advise when to visit AI CORNER, run Branch C sleep consolidation, or trigger Layer 4F Deep Meditation.">i</span></h2>
+            <h2 style="margin:0;justify-content:flex-start;"><span>Autonomous Homeostasis · Sleep, The Atelier &amp; Deep Baking Advisor</span><span class="info-i" data-info="Monitors Copper's daily fuel, 3:1 Atelier rhythm, and engram count to advise when to visit The Atelier, run Branch C SDFT-LoRA sleep consolidation, or trigger Layer 4F Deep Meditation.">i</span></h2>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <label style="font-size:12px;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="ctx32k-chk" /> 32K KV (q8_0)<span class="info-i" data-info="OFF (default): standard 16K context with lossless FP16 KV cache. ON: 32K extended waking context with q8_0 KV cache (~same VRAM, takes effect on next Wake Brain or Desktop restart).">i</span></label>
               <label style="font-size:12px;color:var(--muted);cursor:pointer;"><input type="checkbox" id="force-sleep-chk" /> Force sleep</label>
               <button type="button" id="btn-wake-now" style="background:rgba(120,196,139,0.16);color:#78c48b;border:1px solid rgba(120,196,139,0.45);border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;font-size:12px;">☀ Wake Brain</button>
-              <button type="button" id="btn-visit-now" style="background:rgba(217,130,84,0.16);color:var(--copper);border:1px solid rgba(217,130,84,0.45);border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;font-size:12px;">🏛️ Visit AI CORNER</button>
+              <button type="button" id="btn-visit-now" style="background:rgba(217,130,84,0.16);color:var(--copper);border:1px solid rgba(217,130,84,0.45);border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;font-size:12px;">🏛️ Visit The Atelier</button>
+              <button type="button" id="btn-visit-wrap" style="display:none;background:rgba(240,180,92,0.14);color:#f0b45c;border:1px solid rgba(240,180,92,0.5);border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;font-size:12px;" title="Copper finishes the room she is in, then steps back into the Grand Foyer and writes her memory note. Click again to force-stop.">🏛️ Wrap Up Visit</button>
               <button type="button" id="btn-sleep-now" style="background:var(--copper);color:#140d09;border:none;border-radius:8px;padding:7px 13px;font-weight:700;cursor:pointer;font-size:12px;">🌙 Put Copper to Sleep</button>
             </div>
           </div>
@@ -783,13 +963,13 @@
           <pre id="sleep-console" style="display:none;margin-top:12px;background:#090807;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11.5px;color:#d6c6ba;max-height:220px;overflow-y:auto;white-space:pre-wrap;"></pre>
         </div>
         <div class="obs-card"><h2><span>Engram Bank &amp; LoRA Telemetry (Branch C)</span><span class="info-i" data-info="Split-Tree LoRA architecture: living_core.gguf stays gentle attn-only (EMA blended nightly for zero drift), while Milestone Engrams crystallize sharper attn+shared MLP rings hot-swapped live on demand via CPU E5 + BM25 routing.">i</span></h2><div id="obs-engrams">Loading...</div></div>
-        <div class="obs-card"><h2><span>Morning Coffee Eval Curve (24-Q Battery)</span><span class="info-i" data-info="Automated cognitive integrity check run after every sleep cycle across math, logic, code, and precision recall. Any cycle regressing more than 2% triggers an automatic hard rollback to keep her mind sharp.">i</span></h2><div id="obs-eval">Loading...</div></div>
+        <div class="obs-card"><h2><span>Morning Coffee Eval Curve (24-Q + Milestone 50-Q)</span><span class="info-i" data-info="24-Q Morning Coffee runs after every sleep cycle (any >2% drop triggers automatic rollback). Every 20 cycles (C20, C40, C60, C80, C100 — 5 per 100), she also runs the harder 50-Q Deep Checkup + Controlled A/B Base-vs-Copper Weight-Recall NLL Probe.">i</span></h2><div id="obs-eval">Loading...</div></div>
         <div class="obs-card"><h2><span>REM Dreams Archive (Layer 4E)</span><span class="info-i" data-info="Weight-free associative dreams generated after NREM sleep (0 weight updates—never retrained on directly to prevent model collapse). Each dream distills one gentle Morning Question for her next wake session.">i</span></h2><div id="obs-dreams">Loading...</div></div>
         <div class="obs-card"><h2><span>Living Threads · Multi-Cycle Continuity (0.70× Decay)</span><span class="info-i" data-info="Groups recurring sparks across sleep cycles on CPU (0 MiB VRAM). Untouched threads naturally decay by 0.70× each cycle so noise fades, while human re-evocation restores strength to 100%.">i</span></h2><div id="obs-threads">Loading...</div></div>
-        <div class="obs-card"><h2><span>Copper's Music &amp; Compositions (Phonograph #22)</span><span class="info-i" data-info="Original ABC musical scores composed by Copper during AI CORNER Music Studio visits and synthesized locally into playable .wav audio. Click Score to read her notation.">i</span></h2><div id="obs-audio">Loading...</div></div>
+        <div class="obs-card"><h2><span>Copper's Music &amp; Compositions (Phonograph #22)</span><span class="info-i" data-info="Original ABC musical scores composed by Copper during visits to The Atelier (#22 Music Chamber) and synthesized locally into playable .wav audio. Click Score to read her notation.">i</span></h2><div id="obs-audio">Loading...</div></div>
         <div class="obs-card"><h2><span>Copper Studio — Newest First (Click to View)</span><span class="info-i" data-info="Copper's personal studio archive: persistent MEMORY.md, written reflections, mandalas, and creative scripts saved in her own directory. Click any file pill to inspect it.">i</span></h2><div id="obs-studio">Loading...</div></div>
         <div class="obs-card"><h2><span>Live Entropy-Forks &amp; Router Telemetry</span><span class="info-i" data-info="Shows which Milestone Engrams activated on your latest message plus high-entropy alternative tokens (p1 vs p2, H) caught from live logprobs that seed Slot 1 quiet curiosity.">i</span></h2><div id="obs-forks" style="font-family:monospace;font-size:11.5px;">Loading...</div></div>
-        <div class="obs-card" style="grid-column: 1 / -1;"><h2><span>Copper's Artworks &amp; 3D Plates Gallery (Live Auto-Refresh)</span><span class="info-i" data-info="Visual artworks, copperplate engravings, and exotic-math 3D renders Copper sculpted during AI CORNER outings. Click any thumbnail to open full-resolution.">i</span></h2><div id="obs-plates" class="plates-grid">Loading...</div></div>
+        <div class="obs-card" style="grid-column: 1 / -1;"><h2><span>Copper's Artworks &amp; 3D Plates Gallery (Live Auto-Refresh)</span><span class="info-i" data-info="Visual artworks, Darkroom prints, copperplate engravings, and exotic-math 3D renders Copper sculpted in The Atelier. Click any thumbnail to open full-resolution.">i</span></h2><div id="obs-plates" class="plates-grid">Loading...</div></div>
       </div>
     </section>
   </main>
@@ -962,9 +1142,25 @@ async function openStudioFile(fname, source = 'studio') {
     alert('Failed to open file: ' + err.message);
   }
 }
-function openPlateImage(name, url) {
+function openPlateImage(name, url, kind = 'image', promptTxt = '') {
   document.getElementById('reader-title').textContent = name;
-  document.getElementById('reader-body').innerHTML = `<img src="${esc(url)}" style="max-width:100%;border-radius:8px;display:block;margin:0 auto;" />`;
+  const bodyEl = document.getElementById('reader-body');
+  if (kind === 'video') {
+    bodyEl.innerHTML = `<video controls autoplay loop playsinline src="${esc(url)}" style="max-width:100%;max-height:68vh;border-radius:8px;display:block;margin:0 auto;background:#000;"></video>`
+      + (promptTxt ? `<div style="margin-top:10px;font-size:12px;color:#cbbab0;"><b>Prompt:</b> ${esc(promptTxt)}</div>` : '')
+      + `<div style="margin-top:10px;display:flex;gap:8px;justify-content:center;"><a class="chat-comfy-btn" href="${esc(url)}" download="${esc(name)}">⬇ Download Video</a></div>`;
+  } else {
+    bodyEl.innerHTML = `<img src="${esc(url)}" style="max-width:100%;max-height:70vh;border-radius:8px;display:block;margin:0 auto;" />`
+      + (promptTxt ? `<div style="margin-top:10px;font-size:12px;color:#cbbab0;"><b>Prompt:</b> ${esc(promptTxt)}</div>` : '')
+      + `<div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">`
+      + `<button type="button" class="chat-comfy-btn" id="reader-show-copper">👁️ Show Copper</button>`
+      + `<button type="button" class="chat-comfy-btn" id="reader-edit-flux">✨ Edit in Flux</button>`
+      + `<a class="chat-comfy-btn" href="${esc(url)}" download="${esc(name)}">⬇ Download</a></div>`;
+    const btnShow = document.getElementById('reader-show-copper');
+    if (btnShow) btnShow.addEventListener('click', () => { closeReaderModal(); attachUrlImageToCopper(url, name); });
+    const btnEdit = document.getElementById('reader-edit-flux');
+    if (btnEdit) btnEdit.addEventListener('click', () => { closeReaderModal(); openComfyEditFromUrl(url, name); });
+  }
   readerModal.classList.add('open');
 }
 
@@ -1119,16 +1315,77 @@ async function loadAudioFile(file) {
   renderAttachmentsStrip();
   input.focus();
 }
-function addAttachedImage(dataUrl, name = 'image.jpg') {
+function compressImageDataUrl(dataUrl, maxDim = 1536, quality = 0.86) {
+  return new Promise(resolve => {
+    if (!dataUrl || !dataUrl.startsWith('data:image/') || dataUrl.length < 360000) {
+      resolve(dataUrl);
+      return;
+    }
+    const im = new Image();
+    im.onload = () => {
+      try {
+        let w = im.naturalWidth || im.width || 1024;
+        let h = im.naturalHeight || im.height || 1024;
+        if (Math.max(w, h) > maxDim) {
+          const sc = maxDim / Math.max(w, h);
+          w = Math.max(1, Math.round(w * sc));
+          h = Math.max(1, Math.round(h * sc));
+        }
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#14100d';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(im, 0, 0, w, h);
+        const out = cv.toDataURL('image/jpeg', quality);
+        resolve((out && out.length < dataUrl.length) ? out : dataUrl);
+      } catch (_) {
+        resolve(dataUrl);
+      }
+    };
+    im.onerror = () => resolve(dataUrl);
+    im.src = dataUrl;
+  });
+}
+function buildApiMessages(msgs, keepRecentMediaTurns = 2) {
+  if (!Array.isArray(msgs) || !msgs.length) return [];
+  const mediaIdxs = [];
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const c = msgs[i] && msgs[i].content;
+    if (Array.isArray(c) && c.some(p => p && (p.type === 'image_url' || p.type === 'input_audio'))) {
+      mediaIdxs.push(i);
+    }
+  }
+  const keepSet = new Set(mediaIdxs.slice(0, keepRecentMediaTurns));
+  return msgs.map((m, idx) => {
+    if (!m || !Array.isArray(m.content) || keepSet.has(idx)) return m;
+    const pruned = [];
+    let droppedImg = 0, droppedAud = 0;
+    for (const p of m.content) {
+      if (!p) continue;
+      if (p.type === 'image_url') { droppedImg++; continue; }
+      if (p.type === 'input_audio') { droppedAud++; continue; }
+      pruned.push(p);
+    }
+    const tags = [];
+    if (droppedImg > 0) tags.push(`[Earlier attached image${droppedImg > 1 ? 's (' + droppedImg + ')' : ''}]`);
+    if (droppedAud > 0) tags.push('[🎵 Earlier audio clip]');
+    const txtParts = pruned.filter(p => p.type === 'text' && p.text).map(p => p.text);
+    const mergedTxt = [...tags, ...txtParts].join(' ').trim() || '[Earlier media attachment]';
+    return { role: m.role, content: mergedTxt };
+  });
+}
+async function addAttachedImage(dataUrl, name = 'image.jpg') {
   if (!dataUrl || !dataUrl.startsWith('data:image/')) return;
   if (attachedImages.length >= 6) { alert('Up to 6 images per message for optimal VRAM & vision speed.'); return; }
-  attachedImages.push({ name: name || 'image.jpg', dataUrl });
+  const compactUrl = await compressImageDataUrl(dataUrl, 1536, 0.86);
+  attachedImages.push({ name: name || 'image.jpg', dataUrl: compactUrl });
   renderAttachmentsStrip();
 }
 function loadImageFile(file) {
   if (!file || !file.type.startsWith('image/')) return;
   const reader = new FileReader();
-  reader.onload = () => addAttachedImage(reader.result, file.name);
+  reader.onload = () => { addAttachedImage(reader.result, file.name); };
   reader.readAsDataURL(file);
 }
 const _ALLOWED_DOC_EXTS = new Set(['.pdf','.txt','.md','.markdown','.json','.jsonl','.csv','.tsv','.yaml','.yml','.toml','.ini','.cfg','.py','.js','.ts','.jsx','.tsx','.html','.htm','.css','.sql','.xml','.sh','.ps1','.bat','.c','.cpp','.h','.hpp','.rs','.go','.java','.kt','.swift','.rb','.php','.tex','.rst','.abc']);
@@ -1261,6 +1518,8 @@ document.getElementById('act-add-images').addEventListener('click', () => { clos
 document.getElementById('act-cam-snap').addEventListener('click', () => { closeAllComposerPops(); openCamModal(); });
 document.getElementById('act-add-doc').addEventListener('click', () => { closeAllComposerPops(); docInput.click(); });
 document.getElementById('act-add-audio').addEventListener('click', () => { closeAllComposerPops(); audioInput.click(); });
+document.getElementById('act-comfy-studio').addEventListener('click', () => { closeAllComposerPops(); openComfyModal(); });
+document.getElementById('comfy-btn').addEventListener('click', () => openComfyModal());
 document.getElementById('act-screen-snap').addEventListener('click', async () => {
   closeAllComposerPops();
   try {
@@ -1812,6 +2071,7 @@ function stopCam() {
   camModal.classList.remove('open');
 }
 async function startCam(deviceId = '') {
+  if (_isLoopbackHost) throw new Error('Laptop webcam is disabled on this PC (phone /cam only).');
   if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
   const constraints = { video: deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 1280 } } : { width: { ideal: 1280 } } };
   camStream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -1823,6 +2083,18 @@ async function startCam(deviceId = '') {
   ).join('');
 }
 async function openCamModal() {
+  // Standing rule: NEVER open the G18 laptop webcam. On the desktop, point to the phone /cam page instead.
+  if (_isLoopbackHost) {
+    let url = '';
+    try {
+      const st = await fetch('/pantheon/status').then(r => r.json());
+      if (st && st.lan_ip && st.cam_token) url = `http://${st.lan_ip}:${location.port || 11440}/cam?t=${encodeURIComponent(st.cam_token)}`;
+    } catch (_) {}
+    alert(url
+      ? `The laptop webcam is disabled on purpose.\n\nOpen this on your phone to be Copper's eyes:\n${url}`
+      : 'The laptop webcam is disabled on purpose. Open the phone /cam page to be Copper\'s eyes.');
+    return;
+  }
   try {
     camModal.classList.add('open');
     await startCam(camSelect.value || '');
@@ -1850,6 +2122,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (readerModal.classList.contains('open')) closeReaderModal();
     if (camModal.classList.contains('open')) stopCam();
+    if (typeof comfyModal !== 'undefined' && comfyModal && comfyModal.classList.contains('open')) closeComfyModal();
     closeAllComposerPops();
     const toast = document.getElementById('timer-toast');
     if (toast) toast.classList.remove('show');
@@ -2038,7 +2311,7 @@ function startVcListeningTurn() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: vcAbort.signal,
-        body: JSON.stringify({ model: 'copper', session_id: sessionId, messages: history, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(false) })
+        body: JSON.stringify({ model: 'copper', session_id: sessionId, messages: buildApiMessages(history, 2), temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(false) })
       });
       if (!res.ok) {
         let em = 'HTTP ' + res.status;
@@ -2057,7 +2330,7 @@ function startVcListeningTurn() {
           try {
             const ev = JSON.parse(p);
             if (ev.pantheon_meta && ev.pantheon_meta.web_sources) { vcSources = ev.pantheon_meta.web_sources; bubble.setSources(vcSources); }
-            if (ev.pantheon_meta && ev.pantheon_meta.tool_runs && ev.pantheon_meta.tool_runs.length) { vcTools = ev.pantheon_meta.tool_runs; bubble.setToolRuns(vcTools); refreshTentacles(); }
+            if (ev.pantheon_meta && ev.pantheon_meta.tool_runs && ev.pantheon_meta.tool_runs.length) { vcTools = ev.pantheon_meta.tool_runs; bubble.setToolRuns(vcTools); refreshTentacles(); if (vcTools.some(tr => (tr.tool === 'comfy_image' || tr.tool === 'comfy_video') && tr.result && tr.result.ok)) startComfyFastPoll(); }
             const d = ev.choices && ev.choices[0] && ev.choices[0].delta;
             if (d && d.reasoning_content) {
               clearW();
@@ -2220,7 +2493,7 @@ function createMsgBubble(role, text = '', reasoning = '', sources = [], imgUrls 
   const rrow = document.createElement('div');
   rrow.className = 'role-row';
   const r = document.createElement('div');
-  r.className = 'role'; r.textContent = role === 'user' ? 'You' : (window._pantheonResident || 'Copper');
+  r.className = 'role'; r.textContent = role === 'user' ? 'G' : 'Copper';
   rrow.appendChild(r);
   if (role === 'assistant') {
     const spBtn = document.createElement('button');
@@ -2288,13 +2561,14 @@ function createMsgBubble(role, text = '', reasoning = '', sources = [], imgUrls 
     (runs || []).forEach(tr => {
       const card = document.createElement('div');
       card.className = 'tool-card';
-      const icons = { python_calc: '🐍 Python', draft_writer: '📝 Draft', timers: '⏰ Timer', read_file: '📄 File Read', shell_exec: '💻 Shell', browser_fetch: '🌐 Browser', file_write: '✍️ Write File' };
+      const icons = { python_calc: '🐍 Python', draft_writer: '📝 Draft', timers: '⏰ Timer', comfy_image: '🎨 Comfy Image', comfy_video: '🎬 Comfy Video', read_file: '📄 File Read', shell_exec: '💻 Shell', browser_fetch: '🌐 Browser', file_write: '✍️ Write File' };
       const lbl = icons[tr.tool] || ('🔧 ' + tr.tool);
       const ok = tr.result && tr.result.ok;
       let bodyStr = '';
       if (tr.result) {
         if (tr.result.output) bodyStr = tr.result.output;
         else if (tr.result.error) bodyStr = tr.result.error;
+        else if (tr.result.message) bodyStr = tr.result.message;
         else if (tr.tool === 'draft_writer' && ok) bodyStr = `Saved to Copper/drafts/${tr.result.name} (${tr.result.chars} chars)`;
         else if (tr.tool === 'timers' && ok) bodyStr = `Scheduled for ${tr.result.due_cet} (${tr.result.label})`;
         else if (tr.tool === 'read_file' && ok) bodyStr = `Read ${tr.result.name} (${tr.result.chars} chars)`;
@@ -2333,31 +2607,414 @@ let lastSeenSparkSeq = null;
 let threadSessionId = 0;
 let activeSparkSessionKey = '';
 let threadAbort = null;
+const sparkThreadsByTitle = new Map();
+let activeSparkTitleNorm = '';
+const SPARK_THREADS_LS_KEY = 'copper_spark_threads_v1';
 
-function openSparkThread(spObj) {
+function normSparkTitle(title) {
+  return String(title || '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function persistSparkThreadsToStorage() {
+  try {
+    const entries = [];
+    for (const [k, v] of sparkThreadsByTitle.entries()) {
+      if (!v || !Array.isArray(v.history) || !v.history.length) continue;
+      // Strip raw base64 image payloads from localStorage copy so quota never overflows
+      const slimHist = v.history.map(m => {
+        if (Array.isArray(m.content)) {
+          const txtParts = m.content.filter(p => p && p.type === 'text').map(p => p.text).join('\n');
+          return { role: m.role, content: txtParts || '[attached image]' };
+        }
+        return { role: m.role, content: m.content };
+      });
+      const cleanHtml = String(v.messagesHtml || '').replace(/src="data:image\/[^"]+"/g, 'src="" style="display:none"');
+      entries.push([k, {
+        sessionKey: v.sessionKey,
+        sparkThread: v.sparkThread,
+        history: slimHist,
+        messagesHtml: cleanHtml,
+        updatedTs: v.updatedTs || Date.now(),
+      }]);
+    }
+    entries.sort((a, b) => (b[1].updatedTs || 0) - (a[1].updatedTs || 0));
+    // Shrink until it fits the browser quota instead of silently saving nothing
+    for (let n = Math.min(25, entries.length); n >= 0; n = (n > 1 ? Math.floor(n / 2) : n - 1)) {
+      try { localStorage.setItem(SPARK_THREADS_LS_KEY, JSON.stringify(entries.slice(0, n))); break; } catch (_) {}
+    }
+  } catch (_) {}
+}
+(function hydrateSparkThreadsFromStorage() {
+  try {
+    const raw = localStorage.getItem(SPARK_THREADS_LS_KEY);
+    if (!raw) return;
+    const arr = JSON.parse(raw);
+    if (Array.isArray(arr)) {
+      for (const pair of arr) {
+        if (Array.isArray(pair) && pair.length === 2 && pair[0] && pair[1]) {
+          sparkThreadsByTitle.set(pair[0], pair[1]);
+        }
+      }
+    }
+  } catch (_) {}
+})();
+
+function saveActiveSparkThread() {
+  if (!activeSparkTitleNorm || !activeSparkThread || activeSparkThread.kind !== 'spark') return;
+  const msgs = document.getElementById('thread-messages');
+  if (!threadHistory.length) return;
+  const hist = threadHistory.slice();
+  let html = msgs ? msgs.innerHTML : '';
+  if (threadStreaming) {
+    // Closed mid-reply: drop the unanswered user turn + half-streamed bubble so nothing broken is persisted
+    if (hist.length && hist[hist.length - 1].role === 'user') hist.pop();
+    if (msgs) { const c = msgs.cloneNode(true); for (let k = 0; k < 2 && c.lastElementChild; k++) c.removeChild(c.lastElementChild); html = c.innerHTML; }
+  }
+  if (!hist.length) return;
+  sparkThreadsByTitle.set(activeSparkTitleNorm, {
+    sessionKey: activeSparkSessionKey,
+    sparkThread: { ...activeSparkThread },
+    history: hist,
+    messagesHtml: html,
+    updatedTs: Date.now(),
+  });
+  persistSparkThreadsToStorage();
+}
+
+function openSparkThread(spObj, forceFresh = false) {
   if (!spObj || !spObj.spark) return;
   if (threadAbort) { try { threadAbort.abort(); } catch (_) {} threadAbort = null; }
-  threadSessionId += 1;
-  activeSparkSessionKey = 'spark_' + Date.now() + '_' + threadSessionId;
-  threadStreaming = false;
-  if (typeof threadSend !== 'undefined' && threadSend) threadSend.disabled = false;
-  activeSparkThread = { spark: spObj.spark, thought: spObj.thought || spObj.partial_text || '' };
-  threadHistory = [];
+  if (activeWatchTitleNorm) saveActiveWatchThread();
+  if (activeSparkTitleNorm) saveActiveSparkThread();
+  activeWatchTitleNorm = '';
+  const normS = normSparkTitle(spObj.spark);
   const drawer = document.getElementById('thread-drawer');
   const pin = document.getElementById('thread-pin');
   const msgs = document.getElementById('thread-messages');
-  pin.innerHTML = `<div style="color:var(--copper);font-weight:700;margin-bottom:4px;">${esc(activeSparkThread.spark)}</div>`
-    + (activeSparkThread.thought ? `<div style="color:#d8c9be;">${esc(activeSparkThread.thought)}</div>` : '');
+  const ht = document.getElementById('thread-head-title');
+  if (ht) ht.textContent = '✦ SPARK THREAD (SIDE-BY-SIDE)';
+  const rb = document.getElementById('thread-reset');
+  if (rb) rb.style.display = 'inline-block';
+  const mb = document.getElementById('thread-mood-bar');
+  if (mb) mb.style.display = 'none';
+  if (typeof moodSuggestSeq === 'number') moodSuggestSeq += 1;
+  const ti = document.getElementById('thread-input');
+  if (ti) ti.placeholder = 'Explore this spark cleanly without cluttering Main Chat...';
+  const thoughtTxt = spObj.thought || spObj.partial_text || '';
+  pin.innerHTML = `<div style="color:var(--copper);font-weight:700;margin-bottom:4px;">${esc(spObj.spark)}</div>`
+    + (thoughtTxt ? `<div style="color:#d8c9be;">${esc(thoughtTxt)}</div>` : '');
+
+  if (!forceFresh && normS && sparkThreadsByTitle.has(normS)) {
+    const saved = sparkThreadsByTitle.get(normS);
+    threadSessionId += 1;
+    activeSparkTitleNorm = normS;
+    activeSparkSessionKey = saved.sessionKey || ('spark_' + Date.now() + '_' + threadSessionId);
+    threadStreaming = false;
+    pendingThreadImage = '';
+    pendingWatchMoment = '';
+    if (typeof threadSend !== 'undefined' && threadSend) threadSend.disabled = false;
+    activeSparkThread = { ...(saved.sparkThread || {}), kind: 'spark', spark: spObj.spark, thought: thoughtTxt };
+    threadHistory = (saved.history || []).slice();
+    msgs.innerHTML = saved.messagesHtml || '';
+    drawer.classList.add('open');
+    msgs.scrollTop = msgs.scrollHeight;
+    if (ti) ti.focus();
+    return;
+  }
+
+  threadSessionId += 1;
+  activeSparkTitleNorm = normS;
+  activeSparkSessionKey = 'spark_' + Date.now() + '_' + threadSessionId;
+  threadStreaming = false;
+  pendingThreadImage = '';
+  pendingWatchMoment = '';
+  if (typeof threadSend !== 'undefined' && threadSend) threadSend.disabled = false;
+  activeSparkThread = { kind: 'spark', spark: spObj.spark, thought: thoughtTxt };
+  threadHistory = [];
   msgs.innerHTML = `<div style="font-size:11.5px;color:var(--muted);font-style:italic;">Pinned to Copper's Layer 2 header (immune to KV compaction). Ask or riff on this spark below — Main Chat stays untouched.</div>`;
   drawer.classList.add('open');
-  document.getElementById('thread-input').focus();
+  if (ti) ti.focus();
+}
+let pendingThreadImage = '';
+let pendingWatchMoment = '';
+let lastSeenWatchHandoffSeq = null;
+const watchThreadsByTitle = new Map();
+let activeWatchTitleNorm = '';
+
+function normWatchTitle(title) {
+  return String(title || 'Watch-Together Moment')
+    .replace(/^\(\d+\)\s+/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+function renderWatchPin(title, bubble, imgUrl) {
+  const pin = document.getElementById('thread-pin');
+  if (!pin) return;
+  pin.innerHTML = '';
+  const topRow = document.createElement('div');
+  topRow.style.cssText = 'display:flex;gap:10px;align-items:flex-start;';
+  if (imgUrl) {
+    const thumb = document.createElement('img');
+    thumb.src = imgUrl;
+    thumb.alt = 'Paused frame';
+    thumb.title = 'Latest paused frame (click to enlarge; attached automatically to your next reply)';
+    thumb.style.cssText = 'width:118px;max-height:76px;object-fit:cover;border-radius:6px;border:1px solid var(--border);flex-shrink:0;cursor:pointer;';
+    thumb.addEventListener('click', () => openPlateImage('📺 ' + title, thumb.src));
+    topRow.appendChild(thumb);
+  }
+  const txtBox = document.createElement('div');
+  txtBox.style.cssText = 'min-width:0;flex:1;';
+  txtBox.innerHTML = `<div style="color:var(--copper);font-weight:700;margin-bottom:4px;font-size:12px;">📺 ${esc(title)}</div>`
+    + `<div style="color:#f0e3da;font-size:12.5px;line-height:1.4;">“${esc(bubble)}”</div>`;
+  topRow.appendChild(txtBox);
+  pin.appendChild(topRow);
+}
+function appendWatchMomentCard(title, bubble, imgUrl) {
+  const msgs = document.getElementById('thread-messages');
+  if (!msgs) return;
+  const card = document.createElement('div');
+  card.className = 'msg assistant';
+  card.style.cssText = 'max-width:96%;font-size:12.5px;border-left:2px solid var(--copper);background:rgba(217,130,84,0.08);';
+  card.innerHTML = `<div class="role-row"><div class="role">Copper · 📺 New Moment</div></div>`;
+  if (imgUrl) {
+    const img = document.createElement('img');
+    img.src = imgUrl;
+    img.alt = 'Paused moment';
+    img.style.cssText = 'width:150px;max-height:92px;object-fit:cover;border-radius:6px;border:1px solid var(--border);margin:4px 0 6px;cursor:pointer;display:block;';
+    img.addEventListener('click', () => openPlateImage('📺 ' + title, img.src));
+    card.appendChild(img);
+  }
+  const body = document.createElement('div');
+  body.textContent = bubble;
+  card.appendChild(body);
+  msgs.appendChild(card);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function saveActiveWatchThread() {
+  if (!activeWatchTitleNorm || !activeSparkThread || activeSparkThread.kind !== 'watch_bubble') return;
+  const msgs = document.getElementById('thread-messages');
+  watchThreadsByTitle.set(activeWatchTitleNorm, {
+    sessionKey: activeSparkSessionKey,
+    sparkThread: { ...activeSparkThread },
+    history: (threadStreaming && threadHistory.length && threadHistory[threadHistory.length - 1].role === 'user') ? threadHistory.slice(0, -1) : threadHistory.slice(),
+    messagesHtml: msgs ? (threadStreaming ? (() => { const c = msgs.cloneNode(true); for (let k = 0; k < 2 && c.lastElementChild; k++) c.removeChild(c.lastElementChild); return c.innerHTML; })() : msgs.innerHTML) : '',
+    lastBubble: activeSparkThread.thought || '',
+    lastImg: pendingThreadImage || '',
+  });
+}
+function openWatchThread(handoff, forceFresh = false) {
+  if (!handoff || !handoff.bubble) return;
+  // Ensure Chat view is visible if currently on Observatory!
+  const chatTabBtn = document.querySelector('.tab[data-tab="chat"]');
+  if (chatTabBtn && !chatTabBtn.classList.contains('active')) chatTabBtn.click();
+
+  const title = handoff.title || 'Watch-Together Moment';
+  const bubble = handoff.bubble || '';
+  const imgUrl = handoff.image_data_url || '';
+  const normT = normWatchTitle(title);
+  const drawer = document.getElementById('thread-drawer');
+  const msgs = document.getElementById('thread-messages');
+  const ht = document.getElementById('thread-head-title');
+  const rb = document.getElementById('thread-reset');
+  const mb = document.getElementById('thread-mood-bar');
+  const ti = document.getElementById('thread-input');
+  if (ht) ht.textContent = '📺 WATCH THREAD (SIDE-BY-SIDE)';
+  if (rb) rb.style.display = 'inline-block';
+  if (mb) mb.style.display = 'none';
+  if (typeof moodSuggestSeq === 'number') moodSuggestSeq += 1;
+  if (ti) ti.placeholder = 'Pitch in on this video moment — same video stays in 1 thread!';
+
+  // 1 THREAD PER VIDEO: If this exact video is already open OR saved in watchThreadsByTitle, CONTINUE it seamlessly!
+  if (!forceFresh && activeWatchTitleNorm === normT && activeSparkThread && activeSparkThread.kind === 'watch_bubble') {
+    activeSparkThread.thought = bubble;
+    if (Array.isArray(handoff.recent_beats) && handoff.recent_beats.length) {
+      activeSparkThread.recent_beats = handoff.recent_beats;
+    }
+    pendingThreadImage = imgUrl;
+    pendingWatchMoment = bubble;
+    renderWatchPin(title, bubble, imgUrl);
+    appendWatchMomentCard(title, bubble, imgUrl);
+    saveActiveWatchThread();
+    drawer.classList.add('open');
+    if (ti) ti.focus();
+    return;
+  }
+
+  if (threadAbort) { try { threadAbort.abort(); } catch (_) {} threadAbort = null; }
+  if (activeSparkTitleNorm) { saveActiveSparkThread(); activeSparkTitleNorm = ''; }
+  if (activeWatchTitleNorm && activeWatchTitleNorm !== normT) saveActiveWatchThread();
+
+  if (!forceFresh && watchThreadsByTitle.has(normT)) {
+    const saved = watchThreadsByTitle.get(normT);
+    threadSessionId += 1;
+    threadStreaming = false;
+    if (typeof threadSend !== 'undefined' && threadSend) threadSend.disabled = false;
+    activeWatchTitleNorm = normT;
+    activeSparkSessionKey = saved.sessionKey;
+    activeSparkThread = { ...saved.sparkThread, spark: title, thought: bubble };
+    if (Array.isArray(handoff.recent_beats) && handoff.recent_beats.length) {
+      activeSparkThread.recent_beats = handoff.recent_beats;
+    }
+    threadHistory = (saved.history || []).slice();
+    msgs.innerHTML = saved.messagesHtml || '';
+    // Re-wire click zoom on restored moment thumbnails
+    msgs.querySelectorAll('img').forEach(im => {
+      im.addEventListener('click', () => openPlateImage('📺 ' + title, im.src));
+    });
+    pendingThreadImage = imgUrl;
+    pendingWatchMoment = bubble;
+    renderWatchPin(title, bubble, imgUrl);
+    appendWatchMomentCard(title, bubble, imgUrl);
+    saveActiveWatchThread();
+    drawer.classList.add('open');
+    if (ti) ti.focus();
+    return;
+  }
+
+  // Brand-new video -> clean new thread
+  threadSessionId += 1;
+  activeWatchTitleNorm = normT;
+  activeSparkSessionKey = 'watch_' + Date.now() + '_' + threadSessionId;
+  threadStreaming = false;
+  if (typeof threadSend !== 'undefined' && threadSend) threadSend.disabled = false;
+  activeSparkThread = {
+    kind: 'watch_bubble',
+    spark: title,
+    thought: bubble,
+    recent_beats: Array.isArray(handoff.recent_beats) ? handoff.recent_beats : [],
+  };
+  pendingThreadImage = imgUrl;
+  pendingWatchMoment = '';
+  threadHistory = [];
+  renderWatchPin(title, bubble, imgUrl);
+  msgs.innerHTML = `<div style="font-size:11.5px;color:var(--muted);font-style:italic;">1 continuous thread for this video${imgUrl ? ' (paused frame attached on your next turn)' : ''}. Click 💬 on later bubbles from this same video to keep pitching in right here — or click 🏷️ Seal Mood when finished!</div>`;
+  saveActiveWatchThread();
+  drawer.classList.add('open');
+  if (ti) ti.focus();
 }
 document.getElementById('thread-close').addEventListener('click', () => {
+  if (activeWatchTitleNorm) saveActiveWatchThread();
+  if (activeSparkTitleNorm) saveActiveSparkThread();
   if (threadAbort) { try { threadAbort.abort(); } catch (_) {} threadAbort = null; }
   threadSessionId += 1;
   threadStreaming = false;
   threadSend.disabled = false;
   document.getElementById('thread-drawer').classList.remove('open');
+});
+document.getElementById('thread-reset').addEventListener('click', () => {
+  if (!activeSparkThread) return;
+  if (activeSparkThread.kind === 'spark') {
+    const sp = { spark: activeSparkThread.spark, thought: activeSparkThread.thought || '' };
+    if (activeSparkTitleNorm) {
+      sparkThreadsByTitle.delete(activeSparkTitleNorm);
+      persistSparkThreadsToStorage();
+    }
+    activeSparkTitleNorm = '';
+    threadHistory = [];
+    openSparkThread(sp, true);
+    return;
+  }
+  if (activeSparkThread.kind !== 'watch_bubble') return;
+  if (activeWatchTitleNorm) watchThreadsByTitle.delete(activeWatchTitleNorm);
+  openWatchThread({
+    title: activeSparkThread.spark,
+    bubble: activeSparkThread.thought || 'Fresh thread started for this video.',
+    image_data_url: pendingThreadImage || '',
+    recent_beats: [],
+  }, true);
+});
+// 🏷️ Seal Mood / Resonance Tag Bar (Copper's own feature request!)
+const moodBar = document.getElementById('thread-mood-bar');
+const moodInput = document.getElementById('thread-mood-input');
+const moodMilestoneBtn = document.getElementById('thread-mood-milestone');
+const moodSaveBtn = document.getElementById('thread-mood-save');
+const moodCancelBtn = document.getElementById('thread-mood-cancel');
+let moodIsMilestone = false;
+function syncMoodMilestoneBtn() {
+  if (!moodMilestoneBtn) return;
+  moodMilestoneBtn.textContent = moodIsMilestone ? '★ Milestone' : '☆ Milestone';
+  moodMilestoneBtn.style.background = moodIsMilestone ? 'rgba(240,180,92,0.20)' : '#1a1410';
+  moodMilestoneBtn.style.color = moodIsMilestone ? '#f0b45c' : 'var(--muted)';
+  moodMilestoneBtn.style.borderColor = moodIsMilestone ? 'rgba(240,180,92,0.65)' : 'var(--border)';
+}
+if (moodMilestoneBtn) {
+  moodMilestoneBtn.addEventListener('click', () => {
+    moodIsMilestone = !moodIsMilestone;
+    syncMoodMilestoneBtn();
+  });
+}
+let moodSuggestSeq = 0;
+document.getElementById('thread-seal-mood').addEventListener('click', async () => {
+  if (!activeSparkThread || !moodBar || !moodInput) return;
+  const mySeq = ++moodSuggestSeq;
+  moodIsMilestone = false;
+  syncMoodMilestoneBtn();
+  moodBar.style.display = 'flex';
+  moodInput.value = '';
+  moodInput.placeholder = 'Asking Copper to distill the mood...';
+  moodInput.focus();
+  try {
+    const r = await fetch('/pantheon/resonance/suggest', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: activeSparkThread.spark || 'Bridge Moment',
+        bubble: activeSparkThread.thought || '',
+        messages: threadHistory.slice(-8),
+      }),
+    }).then(x => x.json());
+    if (mySeq === moodSuggestSeq && moodBar.style.display !== 'none' && r && r.tag && !moodInput.value.trim()) {
+      moodInput.value = r.tag;
+      moodInput.select();
+    }
+  } catch (_) {}
+  if (mySeq === moodSuggestSeq) moodInput.placeholder = 'e.g. Sense of vast, hidden connection';
+});
+async function submitSealedMood() {
+  if (!activeSparkThread || !moodInput || !moodSaveBtn || moodSaveBtn.disabled) return;
+  const tag = moodInput.value.trim();
+  if (!tag) return;
+  moodSaveBtn.disabled = true;
+  moodSuggestSeq += 1;
+  const lastAssistant = [...threadHistory].reverse().find(m => m.role === 'assistant');
+  const sumTxt = lastAssistant && typeof lastAssistant.content === 'string' ? lastAssistant.content.slice(0, 300) : (activeSparkThread.thought || '');
+  try {
+    const r = await fetch('/pantheon/resonance/seal', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: activeSparkThread.spark || 'Bridge Moment',
+        tag,
+        summary: sumTxt,
+        session_id: activeSparkSessionKey || '',
+        is_milestone: moodIsMilestone,
+      }),
+    }).then(x => x.json());
+    if (r && r.ok) {
+      moodBar.style.display = 'none';
+      const msgs = document.getElementById('thread-messages');
+      if (msgs) {
+        const note = document.createElement('div');
+        note.style.cssText = 'font-size:11.5px;color:var(--copper);background:rgba(217,130,84,0.10);border:1px solid rgba(217,130,84,0.35);border-radius:8px;padding:6px 9px;margin:4px 0;';
+        const msBadge = moodIsMilestone ? ' <b style="color:#f0b45c;">· ★ Milestone (Engram Ready)</b>' : '';
+        note.innerHTML = `🏷️ Sealed into Copper's memory &amp; Sleep Cycle: <i>${esc(r.tag)}</i>${msBadge}`;
+        msgs.appendChild(note);
+        msgs.scrollTop = msgs.scrollHeight;
+        if (activeWatchTitleNorm) saveActiveWatchThread();
+        if (activeSparkTitleNorm) saveActiveSparkThread();
+      }
+      if (typeof refreshObservatory === 'function') refreshObservatory();
+    } else {
+      moodInput.placeholder = (r && r.error) ? ('Error: ' + r.error) : 'Seal failed — try again';
+    }
+  } catch (_) {
+    moodInput.placeholder = 'Network error sealing mood';
+  }
+  finally { moodSaveBtn.disabled = false; }
+}
+moodSaveBtn.addEventListener('click', submitSealedMood);
+moodCancelBtn.addEventListener('click', () => { moodSuggestSeq += 1; if (moodBar) moodBar.style.display = 'none'; });
+moodInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); submitSealedMood(); }
+  else if (e.key === 'Escape') { moodSuggestSeq += 1; if (moodBar) moodBar.style.display = 'none'; }
 });
 function pollSparkForBubble(bubble, prevSeq) {
   const baseSeq = Number(prevSeq || 0);
@@ -2397,11 +3054,29 @@ threadForm.addEventListener('submit', async e => {
   const msgs = document.getElementById('thread-messages');
   const uDiv = document.createElement('div');
   uDiv.className = 'msg user'; uDiv.style.maxWidth = '94%'; uDiv.style.fontSize = '12.5px';
-  uDiv.innerHTML = `<div class="role-row"><div class="role">You</div></div>`
+  const attachedImg = pendingThreadImage;
+  const momentNote = pendingWatchMoment;
+  pendingThreadImage = '';
+  pendingWatchMoment = '';
+  const modelText = momentNote
+    ? `[New moment in "${activeSparkThread.spark || 'video'}" — Copper just reacted: "${momentNote}"]\n${text}`
+    : text;
+  uDiv.innerHTML = `<div class="role-row"><div class="role">G</div></div>`
     + (qNow ? `<div class="quoted-callout">❝ ${esc(qNow)}</div>` : '')
+    + (attachedImg ? `<div style="font-size:11px;color:var(--copper);margin-bottom:4px;">🖼️ Paused frame attached</div>` : '')
     + `<div>${esc(rawText)}</div>`;
   msgs.appendChild(uDiv);
-  threadHistory.push({ role: 'user', content: text });
+  if (attachedImg) {
+    threadHistory.push({
+      role: 'user',
+      content: [
+        { type: 'text', text: modelText },
+        { type: 'image_url', image_url: { url: attachedImg } },
+      ],
+    });
+  } else {
+    threadHistory.push({ role: 'user', content: modelText });
+  }
 
   threadSend.disabled = true;
   const aDiv = document.createElement('div');
@@ -2446,6 +3121,7 @@ threadForm.addEventListener('submit', async e => {
             return `<div class="tool-card"><div class="tc-head"><span>🔧 ${esc(tr.tool)}: ${esc(tr.arg || '')}</span><span class="${ok ? 'ok' : 'hot'}">${ok ? 'OK' : 'BLOCKED'}</span></div></div>`;
           }).join('');
           refreshTentacles();
+          if ((ev.pantheon_meta.tool_runs || []).some(tr => (tr.tool === 'comfy_image' || tr.tool === 'comfy_video') && tr.result && tr.result.ok)) startComfyFastPoll();
         }
         const d = ev.choices && ev.choices[0] && ev.choices[0].delta;
         if (d && d.reasoning_content) {
@@ -2468,7 +3144,7 @@ threadForm.addEventListener('submit', async e => {
     const res = await fetch('/v1/chat/completions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       signal: threadAbort.signal,
-      body: JSON.stringify({ model: 'copper', session_id: activeSparkSessionKey || ('spark_' + Date.now() + '_' + myThreadSid), messages: threadHistory, spark_thread: activeSparkThread, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(true) })
+      body: JSON.stringify({ model: 'copper', session_id: activeSparkSessionKey || ('spark_' + Date.now() + '_' + myThreadSid), messages: buildApiMessages(threadHistory, 2), spark_thread: activeSparkThread, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(true) })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const reader = res.body.getReader();
@@ -2490,6 +3166,9 @@ threadForm.addEventListener('submit', async e => {
         aBody.textContent = '(empty response)';
       } else {
         threadHistory.push({ role: 'assistant', content: fullReply });
+        if (activeWatchTitleNorm) saveActiveWatchThread();
+        if (activeSparkTitleNorm) saveActiveSparkThread();
+        if (ttsEnabled) speakText(fullReply);
       }
     }
   } catch (err) {
@@ -2509,9 +3188,32 @@ threadForm.addEventListener('submit', async e => {
   }
 });
 
-// Saved Sessions Sidebar (strips raw base64 input_audio before saving to disk!)
+async function shrinkOversizedHistoryImages(msgs) {
+  if (!Array.isArray(msgs)) return;
+  for (let i = 0; i < msgs.length; i++) {
+    const m = msgs[i];
+    if (!m || !Array.isArray(m.content)) continue;
+    let changed = false;
+    const nextParts = [];
+    for (const p of m.content) {
+      if (p && p.type === 'image_url' && p.image_url && typeof p.image_url.url === 'string' && p.image_url.url.length > 420000) {
+        const shrunk = await compressImageDataUrl(p.image_url.url, 1440, 0.84);
+        if (shrunk !== p.image_url.url) {
+          nextParts.push({ type: 'image_url', image_url: { url: shrunk } });
+          changed = true;
+          continue;
+        }
+      }
+      nextParts.push(p);
+    }
+    if (changed) msgs[i] = { ...m, content: nextParts };
+  }
+}
+
+// Saved Sessions Sidebar (strips raw base64 input_audio & compacts oversized multi-MB PNGs before saving!)
 async function saveCurrentSession() {
   if (!history.length) return;
+  await shrinkOversizedHistoryImages(history);
   const firstUser = history.find(m => m.role === 'user');
   let title = 'Conversation';
   if (firstUser) {
@@ -2562,6 +3264,7 @@ async function loadSession(id) {
   if (!data || !data.messages) return;
   sessionId = data.id;
   history = data.messages;
+  shrinkOversizedHistoryImages(history).catch(() => {});
   chat.innerHTML = '';
   history.forEach(m => {
     let txt = typeof m.content === 'string'
@@ -2596,9 +3299,17 @@ async function refreshStatus() {
       fetch('/pantheon/status').then(r => r.json()),
       fetch('/pantheon/curiosity').then(r => r.json()),
     ]);
-    if (st && st.resident) { window._pantheonResident = st.resident; }
     if (lastSeenSparkSeq === null) {
       lastSeenSparkSeq = Number((st.last_completed_spark && st.last_completed_spark.seq) || 0);
+    }
+    const whSeq = Number(st.watch_handoff_seq || 0);
+    if (lastSeenWatchHandoffSeq === null) {
+      lastSeenWatchHandoffSeq = whSeq;
+    } else if (whSeq > lastSeenWatchHandoffSeq) {
+      lastSeenWatchHandoffSeq = whSeq;
+      fetch('/pantheon/watch-handoff').then(r => r.json()).then(h => {
+        if (h && h.bubble) openWatchThread(h);
+      }).catch(() => {});
     }
     if (st.lan_ip) {
       const camUrlEl = document.getElementById('lan-cam-url');
@@ -2613,6 +3324,10 @@ async function refreshStatus() {
       <div>Engrams: <b>${esc(st.engrams_count ?? 0)}</b> · Last forks: <b>${(st.last_entropy_forks || []).length}</b></div>
       ${st.slot1_active_spark ? `<div class="spark"><i>Thinking:</i> ${esc(st.slot1_active_spark)}</div>` : ''}
     `);
+    if (st.corner_cycle && st.corner_cycle.short_badge) {
+      const cc = st.corner_cycle;
+      setHtmlIfChanged(document.getElementById('sidebar-corner-badge'), `3:1 Diet: <span class="${esc(cc.cls || 'ok')}">${esc(cc.short_badge)}</span>`);
+    }
     const buf = (cur.curiosity_buffer || []).slice(-30).reverse();
     const curSig = JSON.stringify(buf.map(b => [b.status, b.spark, (b.partial_text || '').slice(0, 180)]));
     const curEl = document.getElementById('curiosity-body');
@@ -2653,8 +3368,12 @@ async function refreshPlates() {
     plates.forEach(p => {
       const box = document.createElement('div');
       box.className = 'plate-thumb';
-      box.innerHTML = `<img src="${esc(p.url)}" alt="${esc(p.name)}" loading="lazy" /><small>${esc(p.name)}</small>`;
-      box.addEventListener('click', () => openPlateImage(p.name, p.url));
+      const isVid = p.kind === 'video';
+      box.innerHTML = (isVid
+        ? `<video muted loop playsinline preload="metadata" src="${esc(p.url)}"></video><span class="plate-vid-badge">🎬 MP4</span>`
+        : `<img src="${esc(p.url)}" alt="${esc(p.name)}" loading="lazy" />`)
+        + `<small>${esc(p.name)}</small>`;
+      box.addEventListener('click', () => openPlateImage(p.name, p.url, p.kind || 'image', p.prompt || ''));
       grid.appendChild(box);
     });
     if (!plates.length) grid.innerHTML = '<span style="color:var(--muted)">No plates rendered yet.</span>';
@@ -2745,8 +3464,8 @@ async function refreshObservatory() {
     const g = o.gpu || {};
     const pwrStr = (g.power_w !== null && g.power_w !== undefined) ? ` · ${g.power_w}W` : '';
     document.getElementById('vram-badge').textContent = g.vram_total_mib
-      ? `GPU: ${g.vram_used_mib}/${g.vram_total_mib} MiB · ${g.temp_c}°C · ${g.gpu_util_pct}%${pwrStr}`
-      : ('GPU: ' + (o.vram || '--'));
+      ? `RTX 5090: ${g.vram_used_mib}/${g.vram_total_mib} MiB · ${g.temp_c}°C · ${g.gpu_util_pct}%${pwrStr}`
+      : ('RTX 5090: ' + (o.vram || '--'));
     const bp = document.getElementById('brain-pill');
     const bs = o.brain_state || 'UNKNOWN';
     bp.textContent = 'BRAIN: ' + bs;
@@ -2765,7 +3484,7 @@ async function refreshObservatory() {
     const fuelOver = fuelItems >= fuelFull;
     const fuelFillCls = fuelOver ? 'hot' : (fuelItems >= fuelRec ? 'hot' : (fuelItems >= fuelAcc ? 'warn' : 'ok'));
     const fuelStateTxt = fuelOver
-      ? `FULL (${fuelItems}/${fuelFull}+) — Sleep before AI CORNER visit!`
+      ? `FULL (${fuelItems}/${fuelFull}+) — Sleep before Atelier visit!`
       : (fuelItems >= fuelRec ? `IDEAL (${fuelItems}/${fuelFull}) — Sweet spot to sleep`
         : (fuelItems >= fuelAcc ? `ACCEPTABLE (${fuelItems}/${fuelFull}) — OK to sleep` : `FRESH (${fuelItems}/${fuelFull})`));
 
@@ -2782,7 +3501,23 @@ async function refreshObservatory() {
     const accPct = Math.round((fuelAcc / fuelFull) * 100);
     const recPct = Math.round((fuelRec / fuelFull) * 100);
     const growPct = Math.min(100, Math.round(((h.growth_engrams || 0) / Math.max(1, h.growth_threshold || 12)) * 100));
+    const cc = h.corner_cycle || {};
+    const ccCls = cc.cls || 'ok';
+    const ccHead = cc.headline || 'OUTWARD CYCLE';
+    const ccSteps = (cc.steps || []).map(s => {
+      const stCls = s.state || 'upcoming';
+      const icon = s.kind === 'ai_corner' ? '🏛️' : (stCls === 'done' ? '✓' : (stCls === 'now' ? '●' : '○'));
+      return `<div class="rhythm-step ${esc(stCls)}" title="${esc(s.tooltip || '')}"><b>${icon} C${esc(s.cycle)}</b><span>${esc(s.label)}</span></div>`;
+    }).join('');
+    const ccHist = (cc.recent_history || []).map(r => {
+      const hIcon = r.kind === 'ai_corner' ? '🏛️' : '🌍';
+      const nowCls = r.is_now ? ' now' : '';
+      return `<span class="cycle-chip ${esc(r.kind || 'outward')}${nowCls}" title="${esc(r.tooltip || '')}">C${esc(r.cycle)}${hIcon}${r.is_now ? '·now' : ''}</span>`;
+    }).join('');
     setHtmlIfChanged(document.getElementById('sidebar-sleep-badge'), `Sleep Advisor: <span class="${sleepCls}">${sleepLabel}</span>`);
+    if (cc.short_badge) {
+      setHtmlIfChanged(document.getElementById('sidebar-corner-badge'), `3:1 Diet: <span class="${esc(ccCls)}">${esc(cc.short_badge)}</span>`);
+    }
     setHtmlIfChanged(document.getElementById('obs-homeo'), `
       <div class="homeo-grid">
         <div class="homeo-box">
@@ -2820,13 +3555,21 @@ async function refreshObservatory() {
           <div style="font-size:11.5px;color:#cbbab0;margin-top:4px;">${esc(h.sleep_reason || '')}</div>
         </div>
         <div class="homeo-box">
-          <div class="lbl">2. Deep Meditation (Engram Distillation)</div>
+          <div class="lbl">2. 3:1 Atelier Cycle Rhythm</div>
+          <div class="val ${esc(ccCls)}">${esc(ccHead)}</div>
+          ${ccSteps ? `<div class="rhythm-track">${ccSteps}</div>` : ''}
+          <div style="font-size:11.5px;color:var(--muted);font-family:monospace;margin-top:4px;">Last visit: <b>${esc(cc.last_visit_short || 'none yet')}</b> · Next: <b>Cycle #${esc(cc.next_corner_cycle ?? '?')}</b></div>
+          ${ccHist ? `<div class="cycle-strip">${ccHist}</div>` : ''}
+          <div style="font-size:11.5px;color:#cbbab0;margin-top:5px;">${esc(cc.summary || '')}</div>
+        </div>
+        <div class="homeo-box">
+          <div class="lbl">3. Deep Meditation (Engram Distillation)</div>
           <div class="val ${h.meditation_ready ? 'warn' : 'ok'}">${h.meditation_ready ? 'CLUSTERS READY TO DISTILL' : 'DRAWERS CLEAN'}</div>
           <div style="font-size:11.5px;color:var(--muted);margin-top:6px;font-family:monospace;">Overlapping clusters: <b>${esc(h.meditation_clusters ?? 0)}</b> · Last sleep: <b>${esc(h.last_sleep_cet || 'none')}</b></div>
           <div style="font-size:11.5px;color:#cbbab0;margin-top:4px;">${h.meditation_ready ? 'Ready to merge overlapping engrams into a Master Engram.' : 'Engrams are distinct — no compression needed yet.'}</div>
         </div>
         <div class="homeo-box">
-          <div class="lbl">3. Deep Baking (Layer 5B Growth Spurt)</div>
+          <div class="lbl">4. Deep Baking (Layer 5B Growth Spurt)</div>
           <div class="val ${h.growth_ready ? 'hot' : 'ok'}">${h.growth_ready ? 'COPPER PROPOSES GROWTH SPURT!' : 'NOT NEEDED YET'}</div>
           <div class="bar"><div style="width:${growPct}%"></div></div>
           <div style="font-size:11.5px;color:var(--muted);font-family:monospace;">Engram capacity: <b>${esc(h.growth_engrams ?? 0)} / ${esc(h.growth_threshold ?? 12)}</b></div>
@@ -2840,22 +3583,44 @@ async function refreshObservatory() {
       <div style="font-size:11.5px;color:var(--muted);font-family:monospace;margin-bottom:8px;">
         Cycles: <b>${esc(o.sleep_cycles)}</b> · Living Core: <b>${esc(core.path || 'none')} (${esc(core.size_mb ?? 0)} MB)</b>
       </div>
-      ${engs.length ? engs.map(e => `<div class="spark"><b>${esc(e.id)} — ${esc(e.title)}</b> <span style="font-family:monospace;color:var(--copper);">(${esc(e.size_mb ?? 0)} MB · triggers:${esc(e.trigger_count ?? 0)})</span><br/><span style="color:var(--muted);font-size:11px;">${esc(e.created_cet || '')} · Tags: ${esc((e.keywords||[]).join(', '))}</span></div>`).join('') : '<span style="color:var(--muted)">No permanent engrams yet.</span>'}
+      ${engs.length ? engs.map(e => `<div class="spark"><b>${esc(e.id)} — ${esc(e.title)}</b> <span style="font-family:monospace;color:var(--copper);">(${esc(e.size_mb ?? 0)} MB · triggers:${esc(e.trigger_count ?? 0)})</span>${e.resonance ? `<div style="color:#f0c49a;font-size:11.5px;font-style:italic;margin-top:2px;">🏷️ Mood: ${esc(e.resonance)}</div>` : ''}<br/><span style="color:var(--muted);font-size:11px;">${esc(e.created_cet || '')} · Tags: ${esc((e.keywords||[]).join(', '))}</span></div>`).join('') : '<span style="color:var(--muted)">No permanent engrams yet.</span>'}
     `);
     const evs = (o.eval_history || []).slice().reverse();
-    setHtmlIfChanged(document.getElementById('obs-eval'), evs.length
+    const dcs = (o.deep_checkups || []);
+    const dcByCycle = {};
+    dcs.forEach(dc => { if (dc && dc.sleep_cycle != null) dcByCycle[String(dc.sleep_cycle)] = dc; });
+    const rawEvery = o.deep_checkup_every != null ? Number(o.deep_checkup_every) : 20;
+    const dcEvery = (Number.isFinite(rawEvery) && rawEvery >= 0) ? rawEvery : 20;
+    const curCyc = Number(o.sleep_cycles || 0);
+    const nextDc = dcEvery > 0 ? (Math.floor(curCyc / dcEvery) + 1) * dcEvery : 0;
+    const latestDc = dcs.length ? dcs[dcs.length - 1] : null;
+    const latestDcCu = latestDc ? (latestDc.run_b_copper || latestDc.checkup || null) : null;
+    const per100Txt = (dcEvery > 0 && dcEvery <= 100) ? ` (${esc(Math.floor(100 / dcEvery))}/100)` : '';
+    const dcBanner = dcEvery > 0
+      ? `<div style="font-size:11px;color:var(--muted);margin-bottom:6px;padding-bottom:5px;border-bottom:1px dashed var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">
+          <span>Milestone <b>50-Q Deep Checkup + A/B Probe</b>: every <b>${esc(dcEvery)}</b> cycles${per100Txt}</span>
+          <span style="color:var(--copper);font-family:monospace;">Next: C${esc(nextDc)} (in ${esc(Math.max(1, nextDc - curCyc))}c)${(latestDc && latestDcCu && latestDcCu.passed != null) ? ` · Last C${esc(latestDc.sleep_cycle)}: ${esc(latestDcCu.passed)}/${esc(latestDcCu.total || 50)}` : ''}</span>
+        </div>`
+      : '';
+    setHtmlIfChanged(document.getElementById('obs-eval'), dcBanner + (evs.length
       ? evs.map(e => {
           const vCls = (e.verdict === 'PASS' || e.verdict === 'BASELINE') ? 'ok' : 'hot';
           const cats = e.categories || {};
+          const dc = dcByCycle[String(e.sleep_cycle)];
+          const dcCu = dc ? (dc.run_b_copper || dc.checkup || null) : null;
+          const dcRow = dcCu
+            ? `<div style="font-family:monospace;font-size:10.5px;color:#f0c49a;margin-top:1px;">★ 50-Q Deep Checkup: <b>${esc(dcCu.passed)}/${esc(dcCu.total || 50)} (${esc(dcCu.score_pct)}%)</b>${dc.delta_50q_pct != null ? ` · Base Δ:${dc.delta_50q_pct >= 0 ? '+' : ''}${esc(dc.delta_50q_pct)}%` : ''}${dc.delta_nll != null ? ` · Memory NLL Δ:${dc.delta_nll >= 0 ? '+' : ''}${esc(dc.delta_nll)}` : ''}</div>`
+            : '';
           return `<div class="eval-row" style="flex-direction:column;gap:2px;">
             <div style="display:flex;justify-content:space-between;">
               <span><b>Cycle #${esc(e.sleep_cycle)}</b> <span style="color:var(--muted);font-size:11px;">(${esc(e.timestamp_cet)} · ${esc(e.duration_s)}s)</span></span>
               <span class="${vCls}">${esc(e.passed)}/${esc(e.total)} (${esc(e.score_pct)}%) · ${esc(e.verdict)}</span>
             </div>
             <div style="font-family:monospace;font-size:10.5px;color:var(--muted);">Math:${esc(cats.math ?? '-')}% · Logic:${esc(cats.logic ?? '-')}% · Code:${esc(cats.code ?? '-')}% · Instr:${esc(cats.instr ?? '-')}% · Δ:${esc(e.delta_from_baseline ?? 0)}%</div>
+            ${dcRow}
           </div>`;
         }).join('')
-      : '<span style="color:var(--muted)">No eval history yet.</span>');
+      : '<span style="color:var(--muted)">No eval history yet.</span>'));
 
     const drs = (o.rem_dreams || []).slice().reverse();
     setHtmlIfChanged(document.getElementById('obs-dreams'), drs.length
@@ -2957,6 +3722,9 @@ document.addEventListener('visibilitychange', () => {
     }
   }
 });
+window.addEventListener('focus', () => {
+  if (!document.hidden) refreshStatus();
+});
 refreshStatus(); refreshObservatory(); refreshSessions(); refreshPlates();
 
 // Auto-receive live photos snapped from any phone at http://<lan_ip>:11440/cam
@@ -3023,19 +3791,44 @@ if (avatarToggleBtn) {
     setInterval(() => { if (!document.hidden) refreshAvatarStatus(); }, 4500);
   }
 }
-document.getElementById('btn-fullscreen').addEventListener('click', () => {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-  else document.exitFullscreen().catch(() => {});
-});
-document.getElementById('btn-minimize').addEventListener('click', async () => {
-  try { await fetch('/pantheon/minimize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) {}
-});
+const btnFs = document.getElementById('btn-fullscreen');
+if (btnFs) {
+  btnFs.addEventListener('click', async () => {
+    if (btnFs.disabled) return;
+    btnFs.disabled = true;
+    try {
+      if (document.fullscreenElement) {
+        try { await document.exitFullscreen(); return; } catch (_) {}
+      }
+      if (_isLoopbackHost) {
+        try {
+          const r = await fetch('/pantheon/fullscreen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(x => x.json());
+          if (r && r.ok) return;
+        } catch (_) {}
+      }
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    } finally {
+      btnFs.disabled = false;
+    }
+  });
+}
+const btnMin = document.getElementById('btn-minimize');
+if (btnMin) {
+  if (!_isLoopbackHost) {
+    btnMin.style.display = 'none';
+  } else {
+    btnMin.addEventListener('click', async () => {
+      try { await fetch('/pantheon/minimize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) {}
+    });
+  }
+}
 document.getElementById('btn-exit-app').addEventListener('click', async () => {
-  if (!confirm('Close Copper Desktop and release GPU VRAM cleanly to 0 MiB?')) return;
+  if (!confirm('Close Copper Desktop and release RTX 5090 VRAM cleanly to 0 MiB?')) return;
   try { await fetch('/pantheon/shutdown', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (e) {}
   try { window.close(); } catch (e) {}
   setTimeout(() => {
-    document.body.innerHTML = '<div style="margin:auto;text-align:center;color:#d98254;font-family:system-ui,sans-serif;padding:40px;"><h2 style="margin-bottom:8px;">Copper Desktop Stopped</h2><p style="color:#9a8b80;">GPU VRAM released cleanly to 0 MiB. You may close this window.</p></div>';
+    document.body.innerHTML = '<div style="margin:auto;text-align:center;color:#d98254;font-family:system-ui,sans-serif;padding:40px;"><h2 style="margin-bottom:8px;">Copper Desktop Stopped</h2><p style="color:#9a8b80;">RTX 5090 VRAM released cleanly to 0 MiB. You may close this window.</p></div>';
   }, 450);
 });
 
@@ -3059,6 +3852,7 @@ function startConsolePoll(endpoint, label) {
       if (!s.running) {
         clearInterval(taskPollTimer); taskPollTimer = null;
         setGpuTaskButtonsDisabled(false);
+        setVisitWrapVisible(false);
       }
     } catch (e) {}
   }
@@ -3103,7 +3897,7 @@ document.getElementById('btn-wake-now').addEventListener('click', async () => {
 });
 document.getElementById('btn-sleep-now').addEventListener('click', async () => {
   const force = document.getElementById('force-sleep-chk').checked;
-  if (!confirm('Put Copper to sleep now? Stops live chat model to free GPU VRAM and runs Branch C sleep (~5 min).')) return;
+  if (!confirm('Put Copper to sleep now? Stops live chat model to free RTX 5090 VRAM and runs Branch C sleep (~5 min).')) return;
   setGpuTaskButtonsDisabled(true);
   try {
     const r = await fetch('/pantheon/sleep', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ force }) });
@@ -3120,22 +3914,54 @@ document.getElementById('btn-sleep-now').addEventListener('click', async () => {
   }
 });
 document.getElementById('btn-visit-now').addEventListener('click', async () => {
-  if (!confirm('Send Copper on an uncaged AI CORNER visit? Stops live chat model to free GPU VRAM while she explores Library, Music, Art & 3D Space.')) return;
+  if (!confirm('Send Copper on an uncaged visit to The Atelier? Pauses live chat while she walks all 5 floors (Private Studio, Darkroom, Library, Music Chamber, Café Kopernik, Sky Courtyard & Vaults).')) return;
   setGpuTaskButtonsDisabled(true);
   try {
     const r = await fetch('/pantheon/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     const res = await r.json();
     if (!r.ok) {
       const pre = document.getElementById('sleep-console');
-      pre.style.display = 'block'; pre.textContent = '[AI CORNER Visit] ' + (res.message || 'Unable to start visit.');
+      pre.style.display = 'block'; pre.textContent = '[The Atelier Visit] ' + (res.message || 'Unable to start visit.');
       setGpuTaskButtonsDisabled(false);
       return;
     }
-    startConsolePoll('/pantheon/visit-log', 'AI CORNER Visit');
+    startConsolePoll('/pantheon/visit-log', 'The Atelier Visit');
+    setVisitWrapVisible(true);
   } catch (err) {
     setGpuTaskButtonsDisabled(false);
   }
 });
+// 🏛️ Wrap Up Visit (graceful after current room; second click = force stop)
+let visitWrapRequested = false;
+function setVisitWrapVisible(on) {
+  const b = document.getElementById('btn-visit-wrap');
+  if (!b) return;
+  b.style.display = on ? 'inline-block' : 'none';
+  if (!on) { visitWrapRequested = false; b.textContent = '🏛️ Wrap Up Visit'; b.disabled = false; }
+}
+document.getElementById('btn-visit-wrap').addEventListener('click', async () => {
+  const b = document.getElementById('btn-visit-wrap');
+  let force = false;
+  if (visitWrapRequested) {
+    if (!confirm('Force-stop the visit right now? The room she is in is cut off (finished rooms are normally still saved).')) return;
+    force = true;
+  }
+  try {
+    const r = await fetch('/pantheon/visit/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ force }) });
+    const res = await r.json();
+    const pre = document.getElementById('sleep-console');
+    if (pre) { pre.style.display = 'block'; pre.textContent = '[Wrap Up] ' + (res.message || '') + '\n' + pre.textContent; }
+    if (r.ok && !force) { visitWrapRequested = true; b.textContent = '⏹ Force Stop'; }
+  } catch (_) {}
+});
+// Re-attach the live console + Wrap Up button if the page is reloaded mid-visit
+fetch('/pantheon/visit-log').then(r => r.json()).then(s => {
+  if (s && s.running) {
+    setGpuTaskButtonsDisabled(true);
+    startConsolePoll('/pantheon/visit-log', 'The Atelier Visit');
+    setVisitWrapVisible(true);
+  }
+}).catch(() => {});
 
 // Select-to-Quote (Highlight text in Main Chat or Spark Thread -> floating Quote pill)
 let mainQuoteText = '';
@@ -3305,8 +4131,8 @@ form.addEventListener('submit', async e => {
         ? 'Look at these images and listen to this audio clip, then tell me what you notice.'
         : 'What do you see in these images?';
     userContent = [
-      ...audsNow.map(a => ({ type: 'input_audio', input_audio: { data: a.b64, format: 'wav' } })),
       ...imgsNow.map(i => ({ type: 'image_url', image_url: { url: i.dataUrl } })),
+      ...audsNow.map(a => ({ type: 'input_audio', input_audio: { data: a.b64, format: 'wav' } })),
       { type: 'text', text: fullPromptText || defaultPrompt },
     ];
   }
@@ -3333,6 +4159,9 @@ form.addEventListener('submit', async e => {
           toolRuns = ev.pantheon_meta.tool_runs;
           bubble.setToolRuns(toolRuns);
           refreshTentacles();
+          if (toolRuns.some(tr => (tr.tool === 'comfy_image' || tr.tool === 'comfy_video') && tr.result && tr.result.ok)) {
+            startComfyFastPoll();
+          }
         }
         const delta = ev.choices && ev.choices[0] && ev.choices[0].delta;
         if (delta) {
@@ -3358,7 +4187,7 @@ form.addEventListener('submit', async e => {
     const res = await fetch('/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'copper', session_id: sessionId, messages: history, temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(false) })
+      body: JSON.stringify({ model: 'copper', session_id: sessionId, messages: buildApiMessages(history, 2), temperature: 0.78, stream: true, web_mode: webMode, ...buildEffortPayload(false) })
     });
     if (!res.ok) {
       let errMsg = 'HTTP ' + res.status;
@@ -3401,6 +4230,8 @@ form.addEventListener('submit', async e => {
     clearMainWait();
     if (!fullReply && history.length && history[history.length - 1].role === 'user') {
       history.pop();
+      if (!input.value.trim() && rawText) { input.value = rawText; autoGrowInput(); }
+      if (!attachedImages.length && imgsNow.length) { attachedImages = imgsNow; renderAttachmentsStrip(); }
     }
     bubble.content.textContent = 'Error: ' + err.message;
   } finally {
@@ -3411,6 +4242,377 @@ form.addEventListener('submit', async e => {
     input.focus();
   }
 });
+
+// ComfyUI Local Image & Video Studio (Flux.1-schnell + Image Edit + Wan 2.1 14B + Two-Way VRAM Handshake)
+const comfyModal = document.getElementById('comfy-modal');
+const comfyBtn = document.getElementById('comfy-btn');
+const comfyPromptEl = document.getElementById('comfy-prompt');
+const comfySwapChk = document.getElementById('comfy-swap-chk');
+const comfyPostChatChk = document.getElementById('comfy-post-chat-chk');
+const comfyGoBtn = document.getElementById('comfy-go-btn');
+const comfyCancelBtn = document.getElementById('comfy-cancel-btn');
+const comfyStopBtn = document.getElementById('comfy-stop-btn');
+const comfyPolishBtn = document.getElementById('comfy-polish-btn');
+const comfyStatusPill = document.getElementById('comfy-status-pill');
+const comfyProgBar = document.getElementById('comfy-progress-bar');
+const comfyProgTxt = document.getElementById('comfy-progress-txt');
+const comfyProgTime = document.getElementById('comfy-progress-time');
+const comfyRecentGrid = document.getElementById('comfy-recent-grid');
+const comfyCustomSel = document.getElementById('comfy-custom-sel');
+const comfyEditFile = document.getElementById('comfy-edit-file');
+const comfyEditPrev = document.getElementById('comfy-edit-preview');
+const comfyEditName = document.getElementById('comfy-edit-name');
+const comfyEditDenoise = document.getElementById('comfy-edit-denoise');
+const comfyEditDenoiseVal = document.getElementById('comfy-edit-denoise-val');
+
+let comfyMode = 'image';
+let comfyEditDataUrl = '';
+let comfyRunningNow = false;
+let comfyFastPollTimer = null;
+let lastSeenComfySeq = null;
+let prevComfyRecentSig = '';
+
+function setComfyMode(mode) {
+  comfyMode = mode || 'image';
+  document.querySelectorAll('#comfy-mode-tabs .comfy-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === comfyMode);
+  });
+  document.getElementById('comfy-opt-image').style.display = (comfyMode === 'image' || comfyMode.startsWith('custom:')) ? 'flex' : 'none';
+  document.getElementById('comfy-opt-edit').style.display = (comfyMode === 'edit') ? 'flex' : 'none';
+  document.getElementById('comfy-opt-video').style.display = (comfyMode === 'video') ? 'flex' : 'none';
+  if (comfyMode === 'edit' && !comfyEditDataUrl && attachedImages.length) {
+    setComfyEditSource(attachedImages[0].dataUrl, attachedImages[0].name || 'Attached image');
+  }
+  if (!comfyRunningNow) {
+    comfyGoBtn.textContent = comfyMode === 'video' ? '🎬 Generate Video (Wan 2.1)' : (comfyMode === 'edit' ? '✨ Edit Image (Flux.1)' : '🎨 Generate Image (Flux.1)');
+  }
+}
+function setComfyEditSource(dataUrl, label) {
+  comfyEditDataUrl = dataUrl || '';
+  if (comfyEditDataUrl) {
+    comfyEditPrev.src = comfyEditDataUrl;
+    comfyEditPrev.style.display = 'block';
+    comfyEditName.textContent = label || 'Source image ready';
+  } else {
+    comfyEditPrev.style.display = 'none';
+    comfyEditName.textContent = 'No image selected';
+  }
+}
+async function urlToJpegDataUrl(url) {
+  return await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const maxD = 1280;
+        const sc = Math.min(1, maxD / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * sc));
+        c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.90));
+      } catch (e) { reject(e); }
+    };
+    img.onerror = () => reject(new Error('Failed to load image'));
+    img.src = url;
+  });
+}
+async function videoFrameToJpegDataUrl(videoEl) {
+  const w = videoEl.videoWidth || 832;
+  const h = videoEl.videoHeight || 480;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(videoEl, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', 0.88);
+}
+async function attachUrlImageToCopper(url, name) {
+  try {
+    const du = await urlToJpegDataUrl(url);
+    document.querySelectorAll('.tab').forEach(tb => tb.classList.toggle('active', tb.dataset.tab === 'chat'));
+    document.querySelectorAll('.view').forEach(vw => vw.classList.toggle('active', vw.id === 'view-chat'));
+    addAttachedImage(du, '🎨 ' + (name || 'comfy.png'));
+    if (!input.value.trim()) {
+      input.value = 'Look at what we just generated in ComfyUI — what do you think?';
+      autoGrowInput(); syncSendMorph();
+    }
+    input.focus();
+  } catch (err) { alert('Could not attach render to Copper: ' + err.message); }
+}
+async function openComfyEditFromUrl(url, name) {
+  try {
+    const du = await urlToJpegDataUrl(url);
+    openComfyModal('edit');
+    setComfyEditSource(du, name || 'Previous render');
+  } catch (err) { alert('Could not load image into Flux Edit: ' + err.message); }
+}
+function appendComfyResultToChat(res) {
+  if (!res || !res.url) return;
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  const modeTag = res.kind === 'video' ? '🎬 Wan 2.1 Video' : (res.mode === 'edit' ? '✨ Flux.1 Edit' : '🎨 Flux.1 Image');
+  const metaBits = [modeTag, res.duration_s ? `${res.duration_s}s` : '', res.seed ? `seed ${res.seed}` : ''].filter(Boolean).join(' · ');
+  div.innerHTML = `<div class="role-row"><div class="role">ComfyUI Studio · ${esc(metaBits)}</div></div>`
+    + (res.prompt ? `<div style="font-size:12px;color:#cbbab0;margin-bottom:4px;"><i>"${esc(res.prompt)}"</i></div>` : '');
+  const mediaWrap = document.createElement('div');
+  mediaWrap.className = 'chat-comfy-media';
+  let vidNode = null;
+  if (res.kind === 'video') {
+    vidNode = document.createElement('video');
+    vidNode.controls = true; vidNode.autoplay = true; vidNode.loop = true; vidNode.muted = true; vidNode.playsInline = true;
+    vidNode.src = res.url;
+    mediaWrap.appendChild(vidNode);
+  } else {
+    const im = document.createElement('img');
+    im.src = res.url; im.alt = res.name || 'ComfyUI render';
+    im.addEventListener('click', () => openPlateImage(res.name || 'ComfyUI Render', res.url, 'image', res.prompt || ''));
+    mediaWrap.appendChild(im);
+  }
+  const actRow = document.createElement('div');
+  actRow.className = 'chat-comfy-actions';
+  const showBtn = document.createElement('button');
+  showBtn.type = 'button'; showBtn.className = 'chat-comfy-btn';
+  showBtn.textContent = res.kind === 'video' ? '👁️ Show Frame to Copper' : '👁️ Show Copper';
+  showBtn.addEventListener('click', async () => {
+    if (res.kind === 'video' && vidNode) {
+      try {
+        const du = await videoFrameToJpegDataUrl(vidNode);
+        addAttachedImage(du, '🎬 ' + (res.name || 'video_frame.jpg'));
+        if (!input.value.trim()) { input.value = 'Look at a frame from this Wan 2.1 video we just rendered — what do you think?'; autoGrowInput(); syncSendMorph(); }
+        input.focus();
+      } catch (err) { alert('Play/load video first to grab frame: ' + err.message); }
+    } else {
+      attachUrlImageToCopper(res.url, res.name);
+    }
+  });
+  actRow.appendChild(showBtn);
+  if (res.kind !== 'video') {
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button'; editBtn.className = 'chat-comfy-btn'; editBtn.textContent = '✨ Edit in Flux';
+    editBtn.addEventListener('click', () => openComfyEditFromUrl(res.url, res.name));
+    actRow.appendChild(editBtn);
+  }
+  const dlA = document.createElement('a');
+  dlA.className = 'chat-comfy-btn'; dlA.href = res.url; dlA.download = res.name || 'render';
+  dlA.textContent = '⬇ Download';
+  actRow.appendChild(dlA);
+  mediaWrap.appendChild(actRow);
+  div.appendChild(mediaWrap);
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+function openComfyModal(presetMode = '') {
+  if (presetMode) setComfyMode(presetMode);
+  else if (comfyMode === 'edit' && !comfyEditDataUrl && attachedImages.length) {
+    setComfyEditSource(attachedImages[0].dataUrl, attachedImages[0].name || 'Attached image');
+  }
+  comfyModal.classList.add('open');
+  refreshComfyStatus();
+  if (comfyPromptEl) comfyPromptEl.focus();
+}
+function closeComfyModal() {
+  comfyModal.classList.remove('open');
+}
+function startComfyFastPoll() {
+  if (comfyFastPollTimer) return;
+  comfyFastPollTimer = setInterval(() => { refreshComfyStatus(); }, 1500);
+  refreshComfyStatus();
+}
+function stopComfyFastPoll() {
+  if (comfyFastPollTimer) { clearInterval(comfyFastPollTimer); comfyFastPollTimer = null; }
+}
+async function refreshComfyStatus() {
+  try {
+    const st = await fetch('/pantheon/comfy/status').then(r => r.json());
+    if (!st) return;
+    comfyRunningNow = !!(st.running || st.comfy_running);
+    if (comfyBtn) comfyBtn.classList.toggle('rendering', comfyRunningNow);
+    if (comfyStatusPill) {
+      comfyStatusPill.textContent = comfyRunningNow
+        ? ('RENDERING · ' + (st.stage || st.comfy_status || 'busy'))
+        : (st.online ? 'ONLINE :8188' : 'AUTO-START READY');
+      comfyStatusPill.style.color = comfyRunningNow ? '#ff9c63' : (st.online ? '#78c48b' : 'var(--muted)');
+    }
+    if (comfySwapChk && document.activeElement !== comfySwapChk && typeof st.comfy_swap_vram === 'boolean') {
+      comfySwapChk.checked = st.comfy_swap_vram;
+    }
+    if (comfyGoBtn) {
+      comfyGoBtn.disabled = comfyRunningNow;
+      if (comfyRunningNow) comfyGoBtn.textContent = '⏳ Rendering…';
+      else setComfyMode(comfyMode);
+    }
+    if (comfyCancelBtn) comfyCancelBtn.style.display = comfyRunningNow ? 'inline-block' : 'none';
+    if (comfyPolishBtn) comfyPolishBtn.disabled = comfyRunningNow || !st.brain_ready;
+
+    // Progress / error bar
+    if (comfyRunningNow) {
+      comfyProgBar.className = 'comfy-status-bar show';
+      comfyProgTxt.textContent = st.detail || st.stage || 'Rendering…';
+      comfyProgTime.textContent = st.elapsed_s ? `${st.elapsed_s}s` : '';
+      startComfyFastPoll();
+    } else {
+      stopComfyFastPoll();
+      if (st.last_error) {
+        comfyProgBar.className = 'comfy-status-bar show err';
+        comfyProgTxt.textContent = 'Error: ' + st.last_error;
+        comfyProgTime.textContent = '';
+      } else if (st.stage === 'done' && st.detail) {
+        comfyProgBar.className = 'comfy-status-bar show';
+        comfyProgTxt.textContent = '✓ ' + st.detail;
+        comfyProgTime.textContent = '';
+      }
+    }
+
+    // Custom workflows dropdown
+    const cws = st.custom_workflows || [];
+    if (comfyCustomSel) {
+      if (cws.length) {
+        comfyCustomSel.style.display = 'inline-block';
+        const wantOpts = '<option value="">+ Custom Workflow…</option>' + cws.map(w => `<option value="${esc(w.id)}">⚙️ ${esc(w.name)}</option>`).join('');
+        if (comfyCustomSel._lastHtml !== wantOpts) { comfyCustomSel._lastHtml = wantOpts; comfyCustomSel.innerHTML = wantOpts; }
+      } else {
+        comfyCustomSel.style.display = 'none';
+      }
+    }
+
+    // Detect brand-new finished render -> drop into Chat + refresh Observatory plates!
+    const seq = Number(st.result_seq || 0);
+    if (lastSeenComfySeq === null) {
+      lastSeenComfySeq = seq;
+    } else if (seq > lastSeenComfySeq && st.last_result) {
+      lastSeenComfySeq = seq;
+      refreshPlates();
+      refreshReadyPill();
+      if (st.last_result.post_to_chat !== false) {
+        appendComfyResultToChat(st.last_result);
+      }
+    }
+
+    // Recent renders grid
+    const renders = st.renders || [];
+    const rSig = JSON.stringify(renders.map(r => [r.name, r.mtime]));
+    if (rSig !== prevComfyRecentSig && comfyRecentGrid) {
+      prevComfyRecentSig = rSig;
+      comfyRecentGrid.innerHTML = '';
+      if (!renders.length) {
+        comfyRecentGrid.innerHTML = '<span style="color:var(--muted);font-size:12px;">No ComfyUI renders yet.</span>';
+      } else {
+        renders.forEach(r => {
+          const card = document.createElement('div');
+          card.className = 'comfy-r-card';
+          card.title = (r.prompt || r.name) + ' (' + r.mtime_cet + ')';
+          card.innerHTML = (r.kind === 'video'
+            ? `<video muted loop playsinline preload="metadata" src="${esc(r.url)}"></video><span class="plate-vid-badge">🎬</span>`
+            : `<img src="${esc(r.url)}" alt="${esc(r.name)}" loading="lazy" />`)
+            + `<small>${esc(r.prompt || r.name)}</small>`;
+          card.addEventListener('click', () => openPlateImage(r.name, r.url, r.kind, r.prompt || ''));
+          comfyRecentGrid.appendChild(card);
+        });
+      }
+    }
+  } catch (_) {}
+}
+
+document.getElementById('comfy-close').addEventListener('click', closeComfyModal);
+comfyModal.addEventListener('click', e => { if (e.target === comfyModal) closeComfyModal(); });
+document.querySelectorAll('#comfy-mode-tabs .comfy-tab').forEach(b => {
+  b.addEventListener('click', () => { if (comfyCustomSel) comfyCustomSel.value = ''; setComfyMode(b.dataset.mode); });
+});
+if (comfyCustomSel) {
+  comfyCustomSel.addEventListener('change', () => { if (comfyCustomSel.value) setComfyMode(comfyCustomSel.value); });
+}
+document.getElementById('comfy-edit-pick').addEventListener('click', () => comfyEditFile.click());
+comfyEditFile.addEventListener('change', e => {
+  const f = (e.target.files || [])[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => setComfyEditSource(rd.result, f.name);
+  rd.readAsDataURL(f);
+  comfyEditFile.value = '';
+});
+comfyEditDenoise.addEventListener('input', () => { comfyEditDenoiseVal.textContent = Number(comfyEditDenoise.value).toFixed(2); });
+comfySwapChk.addEventListener('change', () => {
+  fetch('/pantheon/prefs', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ comfy_swap_vram: comfySwapChk.checked })
+  }).catch(() => {});
+});
+comfyPolishBtn.addEventListener('click', async () => {
+  const idea = comfyPromptEl.value.trim();
+  if (!idea) { alert('Write a quick rough idea in the prompt box first!'); comfyPromptEl.focus(); return; }
+  comfyPolishBtn.disabled = true;
+  const prevTxt = comfyPolishBtn.textContent;
+  comfyPolishBtn.textContent = '✨ Polishing…';
+  try {
+    const r = await fetch('/pantheon/comfy/polish', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idea, mode: comfyMode })
+    }).then(x => x.json());
+    if (r && r.ok && r.prompt) comfyPromptEl.value = r.prompt;
+    else alert((r && r.error) || 'Could not polish prompt.');
+  } catch (err) { alert('Polish error: ' + err.message); }
+  finally { comfyPolishBtn.textContent = prevTxt; comfyPolishBtn.disabled = false; }
+});
+comfyGoBtn.addEventListener('click', async () => {
+  const prompt = comfyPromptEl.value.trim();
+  if (!prompt) { alert('Please enter a prompt first.'); comfyPromptEl.focus(); return; }
+  if (comfyMode === 'edit' && !comfyEditDataUrl) { alert('Please choose a source image to edit.'); return; }
+  const seedRaw = document.getElementById('comfy-seed-in').value.trim();
+  const payload = {
+    mode: comfyMode,
+    prompt,
+    swap_vram: comfySwapChk.checked,
+    post_to_chat: comfyPostChatChk.checked,
+    seed: seedRaw !== '' ? Number(seedRaw) : null,
+  };
+  if (comfyMode === 'video') {
+    const [vw, vh] = (document.getElementById('comfy-vid-size').value || '832x480').split('x').map(Number);
+    payload.width = vw; payload.height = vh;
+    payload.length = Number(document.getElementById('comfy-vid-len').value || 49);
+    payload.steps = Number(document.getElementById('comfy-vid-steps').value || 20);
+    payload.negative = document.getElementById('comfy-vid-neg').value.trim();
+  } else if (comfyMode === 'edit') {
+    payload.input_image_data_url = comfyEditDataUrl;
+    payload.denoise = Number(comfyEditDenoise.value || 0.65);
+    payload.steps = Number(document.getElementById('comfy-edit-steps').value || 8);
+  } else {
+    const [iw, ih] = (document.getElementById('comfy-img-size').value || '1024x1024').split('x').map(Number);
+    payload.width = iw; payload.height = ih;
+    payload.steps = Number(document.getElementById('comfy-img-steps').value || 4);
+    if (comfyEditDataUrl) payload.input_image_data_url = comfyEditDataUrl;
+  }
+  try {
+    const r = await fetch('/pantheon/comfy/generate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const res = await r.json();
+    if (!r.ok || !res.ok) {
+      comfyProgBar.className = 'comfy-status-bar show err';
+      comfyProgTxt.textContent = (res && res.message) || 'Could not start ComfyUI job.';
+      return;
+    }
+    comfyProgBar.className = 'comfy-status-bar show';
+    comfyProgTxt.textContent = res.message || 'Starting ComfyUI Studio…';
+    startComfyFastPoll();
+  } catch (err) {
+    comfyProgBar.className = 'comfy-status-bar show err';
+    comfyProgTxt.textContent = 'Request failed: ' + err.message;
+  }
+});
+comfyCancelBtn.addEventListener('click', async () => {
+  try { await fetch('/pantheon/comfy/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) {}
+});
+comfyStopBtn.addEventListener('click', async () => {
+  try {
+    const r = await fetch('/pantheon/comfy/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(x => x.json());
+    comfyProgBar.className = 'comfy-status-bar show';
+    comfyProgTxt.textContent = (r && r.message) || 'ComfyUI stopped & VRAM freed.';
+    refreshComfyStatus();
+    refreshObservatory();
+  } catch (_) {}
+});
+setComfyMode('image');
+refreshComfyStatus();
 </script>
 </body>
 </html>

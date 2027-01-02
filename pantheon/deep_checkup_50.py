@@ -30,9 +30,19 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-CET = ZoneInfo("Europe/Warsaw")
+for _st in (sys.stdout, sys.stderr):
+    try:
+        _st.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+    except Exception:
+        pass
+
 PANTHEON_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(PANTHEON_DIR))
+try:
+    import pantheon_config as _pcfg
+    CET = _pcfg.resolve_timezone()
+except Exception:
+    CET = ZoneInfo("Europe/Warsaw")
 import semantic_router  # noqa: E402
 
 DEEP_QUESTIONS: list[dict[str, Any]] = [
@@ -44,7 +54,7 @@ DEEP_QUESTIONS: list[dict[str, Any]] = [
     {"id": "m05", "cat": "math", "q": "If log2(x) + log2(x - 6) = 4, what is the real value of x? Reply with ONLY the integer.", "pattern": r"\b8\b"},
     {"id": "m06", "cat": "math", "q": "A fair 6-sided die is rolled twice. What is the probability (as a simplified fraction a/b) that the sum is 9? Reply with ONLY the fraction.", "pattern": r"\b1/9\b"},
     {"id": "m07", "cat": "math", "q": "What is the sum of all integers from 1 to 50 inclusive? Reply with ONLY the integer.", "pattern": r"\b1275\b"},
-    {"id": "m08", "cat": "math", "q": "A shirt is discounted 20%, then the discounted price is increased by 25%. What is the net percentage change from the original price? Reply with ONLY the integer (e.g. 0).", "pattern": r"\b0\b"},
+    {"id": "m08", "cat": "math", "q": "A shirt is discounted 20%, then the discounted price is increased by 25%. What is the net percentage change from the original price? Reply with ONLY the integer (e.g. 0).", "pattern": r"(?<![.\d-])0(?![.\d])"},
     {"id": "m09", "cat": "math", "q": "How many trailing zeros are in 25! (25 factorial)? Reply with ONLY the integer.", "pattern": r"\b6\b"},
     {"id": "m10", "cat": "math", "q": "In a right triangle with legs 9 and 12, what is the length of the altitude to the hypotenuse? Reply with ONLY the decimal number.", "pattern": r"\b7\.2\b"},
 
@@ -73,9 +83,9 @@ DEEP_QUESTIONS: list[dict[str, Any]] = [
     {"id": "c10", "cat": "code", "q": "In Git, which command creates a new commit that safely undoes an earlier commit without rewriting history: `revert` or `reset`? Reply with ONLY the single word.", "pattern": r"\brevert\b"},
 
     # --- 4. Precision Constraints & Multilingual Nuance (10) ---
-    {"id": "r01", "cat": "precision", "q": "Return ONLY valid minified JSON with keys `element` set to `Cu` and `atomic` set to integer 29.", "pattern": r'\{\s*"element"\s*:\s*"Cu"\s*,\s*"atomic"\s*:\s*29\s*\}', "case_sensitive": True},
+    {"id": "r01", "cat": "precision", "q": "Return ONLY valid minified JSON with keys `element` set to `Cu` and `atomic` set to integer 29.", "pattern": r'^(?:\{\s*"element"\s*:\s*"Cu"\s*,\s*"atomic"\s*:\s*29\s*\}|\{\s*"atomic"\s*:\s*29\s*,\s*"element"\s*:\s*"Cu"\s*\})$', "case_sensitive": True},
     {"id": "r02", "cat": "precision", "q": "Count how many times the letter `r` (case-insensitive) appears in `strawberry`. Reply with ONLY the integer.", "pattern": r"\b3\b"},
-    {"id": "r03", "cat": "precision", "q": "Write a 3-word sentence where every word starts with the letter `C` (and nothing else).", "pattern": r"^[Cc]\w+\s+[Cc]\w+\s+[Cc]\w+[.!?]?$"},
+    {"id": "r03", "cat": "precision", "q": "Write a 3-word sentence where every word starts with the letter `C` (and nothing else).", "pattern": r"^[\"']?[Cc][a-zA-Z'’-]+,?\s+[Cc][a-zA-Z'’-]+,?\s+[Cc][a-zA-Z'’-]+[.!?]?[\"']?$"},
     {"id": "r04", "cat": "precision", "q": "Translate the Slovak word `pamat` (pamäť) into a single English word. Reply with ONLY that word.", "pattern": r"\bmemory\b"},
     {"id": "r05", "cat": "precision", "q": "Which of these is NOT a prime number: 29, 37, 51, 53? Reply with ONLY the integer.", "pattern": r"\b51\b"},
     {"id": "r06", "cat": "precision", "q": "Sort these words alphabetically and separate them with hyphens: `zebra, apple, mango`. Reply with ONLY the hyphenated string.", "pattern": r"^apple-mango-zebra$"},
@@ -103,10 +113,10 @@ def _query_chat(endpoint: str, model: str, prompt: str) -> str:
         "model": model,
         "temperature": 0.0,
         "max_tokens": 96,
+        "reasoning_budget": 0,
+        "chat_template_kwargs": {"enable_thinking": False},
         "messages": [{"role": "user", "content": prompt}],
     }
-    if any(k in model.lower() for k in ("gemma4", "copper", "pantheon", "qwen3", "muse", "deepseek-r1")):
-        payload["chat_template_kwargs"] = {"enable_thinking": False}
     req = urllib.request.Request(
         f"{endpoint.rstrip('/')}/v1/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
@@ -115,64 +125,52 @@ def _query_chat(endpoint: str, model: str, prompt: str) -> str:
     )
     with urllib.request.urlopen(req, timeout=60) as resp:
         data = json.loads(resp.read().decode("utf-8"))
-    return str((((data.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
+    raw = str((((data.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
+    raw = re.sub(r"<\|channel>thought[\s\S]*?(?:<channel\|>|$)", "", raw)
+    raw = re.sub(r"<think>[\s\S]*?(?:</think>|$)", "", raw)
+    raw = raw.replace("<end_of_turn>", "").replace("<turn|>", "").strip()
+    if raw.startswith("```") and raw.endswith("```"):
+        raw = re.sub(r"^```[a-zA-Z0-9_-]*\s*([\s\S]*?)\s*```$", r"\1", raw).strip()
+    return raw.strip(" \t\r\n`")
 
 
-def measure_text_nll(endpoint: str, text: str) -> float | None:
-    """Measure true teacher-forced ground-truth prompt NLL (negative log-likelihood) via
-    llama-server `/v1/completions` (`echo=True, max_tokens=0, logprobs=1`) with native
-    `/completion` (`n_predict=0, post_sampling_probs=False, n_probs=1`) fallback."""
-    chunks = [ln.strip() for ln in text.splitlines() if len(ln.strip()) > 30][:8]
+def measure_text_nll(endpoint: str, text: str, max_tokens_per_chunk: int = 48) -> float | None:
+    """Measure true teacher-forced ground-truth prompt NLL on `llama-server` via
+    `POST /tokenize` + `POST /completion` (`n_predict=1, post_sampling_probs=False, logit_bias`,
+    pinned to `id_slot=0` with prefix `cache_prompt=(t > 1)`)."""
+    chunks = [ln.strip() for ln in text.splitlines() if len(ln.strip()) > 30][:4]
     if not chunks:
         chunks = [text[:400]]
     nlls: list[float] = []
     base = endpoint.rstrip("/")
     for ch in chunks:
-        chunk_nlls: list[float] = []
-        # Primary: OpenAI-compat teacher-forced echo logprobs on the actual ground-truth prompt tokens
         try:
-            payload = {
-                "model": "local",
-                "prompt": ch,
-                "max_tokens": 0,
-                "echo": True,
-                "temperature": 0.0,
-                "logprobs": 1,
-            }
-            req = urllib.request.Request(
-                f"{base}/v1/completions",
-                data=json.dumps(payload).encode("utf-8"),
+            tok_req = urllib.request.Request(
+                f"{base}/tokenize",
+                data=json.dumps({"content": ch, "add_special": True}).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            lp_obj = ((data.get("choices") or [{}])[0]).get("logprobs") or {}
-            tok_lps = lp_obj.get("token_logprobs")
-            if isinstance(tok_lps, list) and len(tok_lps) > 1:
-                for lp in tok_lps[1:]:  # skip BOS / position 0
-                    if isinstance(lp, (int, float)) and math.isfinite(lp):
-                        chunk_nlls.append(-float(lp))
-            else:
-                content = lp_obj.get("content") or []
-                for idx_t, tok in enumerate(content):
-                    if idx_t == 0:
-                        continue
-                    lp = tok.get("logprob")
-                    if isinstance(lp, (int, float)) and math.isfinite(lp):
-                        chunk_nlls.append(-float(lp))
+            with urllib.request.urlopen(tok_req, timeout=15) as tr:
+                tok_data = json.loads(tr.read().decode("utf-8"))
+            tokens = [int(x) for x in (tok_data.get("tokens") or [])]
         except Exception:
-            chunk_nlls = []
-
-        # Fallback: llama-server native `/completion` prompt evaluation (`n_predict=0, n_probs=1`)
-        if not chunk_nlls:
+            continue
+        limit = min(len(tokens), max_tokens_per_chunk + 1)
+        if limit <= 1:
+            continue
+        for t in range(1, limit):
+            target_tok = tokens[t]
             try:
                 nat_payload = {
-                    "prompt": ch,
-                    "n_predict": 0,
+                    "prompt": tokens[:t],
+                    "n_predict": 1,
                     "n_probs": 1,
-                    "return_tokens": True,
-                    "cache_prompt": False,
+                    "post_sampling_probs": False,
+                    "temperature": 0.0,
+                    "logit_bias": [[target_tok, 100.0]],
+                    "id_slot": 0,
+                    "cache_prompt": bool(t > 1),
                 }
                 req = urllib.request.Request(
                     f"{base}/completion",
@@ -180,21 +178,29 @@ def measure_text_nll(endpoint: str, text: str) -> float | None:
                     headers={"Content-Type": "application/json"},
                     method="POST",
                 )
-                with urllib.request.urlopen(req, timeout=30) as resp:
+                with urllib.request.urlopen(req, timeout=20) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
-                probs = data.get("completion_probabilities") or data.get("prompt_probabilities") or []
-                for idx_t, step in enumerate(probs):
-                    if idx_t == 0:
-                        continue
-                    lp = step.get("logprob")
-                    if isinstance(lp, (int, float)) and math.isfinite(lp):
-                        chunk_nlls.append(-float(lp))
-                    elif isinstance(step.get("prob"), (int, float)) and step["prob"] > 0:
-                        chunk_nlls.append(-math.log(max(1e-12, float(step["prob"]))))
+                probs = data.get("completion_probabilities") or []
+                if not probs:
+                    continue
+                step0 = probs[0] if isinstance(probs[0], dict) else {}
+                lp = step0.get("logprob")
+                if int(step0.get("id", target_tok)) == target_tok and isinstance(lp, (int, float)) and -1e10 < float(lp) <= 0.0:
+                    nlls.append(-float(lp))
+                elif int(step0.get("id", target_tok)) == target_tok and isinstance(step0.get("prob"), (int, float)) and step0["prob"] > 0:
+                    nlls.append(-math.log(max(1e-12, float(step0["prob"]))))
+                else:
+                    top_list = step0.get("top_logprobs") or step0.get("probs") or []
+                    for cand in top_list:
+                        if isinstance(cand, dict) and int(cand.get("id", -1)) == target_tok:
+                            clp = cand.get("logprob")
+                            if isinstance(clp, (int, float)) and math.isfinite(clp):
+                                nlls.append(-float(clp))
+                            elif isinstance(cand.get("prob"), (int, float)) and cand["prob"] > 0:
+                                nlls.append(-math.log(max(1e-12, float(cand["prob"]))))
+                            break
             except Exception:
-                pass
-
-        nlls.extend(chunk_nlls)
+                break
     return round(sum(nlls) / len(nlls), 4) if nlls else None
 
 
@@ -204,9 +210,14 @@ def run_50q_battery(endpoint: str, model: str) -> dict[str, Any]:
     cat_stats: dict[str, list[int]] = {}
     misses: list[dict[str, str]] = []
     for item in DEEP_QUESTIONS:
-        ans = _query_chat(endpoint, model, item["q"])
+        err = False
+        try:
+            ans = _query_chat(endpoint, model, item["q"])
+        except Exception as exc:
+            ans = f"ERR: {exc}"
+            err = True
         rx_flags = 0 if item.get("case_sensitive") else re.IGNORECASE
-        ok = bool(re.search(item["pattern"], ans, flags=rx_flags))
+        ok = (not err) and bool(re.search(item["pattern"], ans, flags=rx_flags))
         cat_stats.setdefault(item["cat"], [0, 0])
         cat_stats[item["cat"]][1] += 1
         if ok:
@@ -224,11 +235,81 @@ def run_50q_battery(endpoint: str, model: str) -> dict[str, Any]:
     }
 
 
+def _clean_probe_snippet(text: str, max_len: int = 420) -> str:
+    s = str(text or "").strip()
+    s = re.sub(r"\[TOOL:[^\]]*\][\s\S]*?\[/TOOL\]", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\[MEMORY_NOTE:[^\]]*\]", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"(?:\n+\*{3}\s*)?\n*[\*\(\[]+\s*Slot\s*1\s*:[\s\S]*$", "", s, flags=re.IGNORECASE).strip()
+    s = re.sub(r"(?m)^\s*\((?:I\s+|Leaning\s+|Shifting\s+|Settling\s+)[^)\n]{4,400}\)\s*", "", s).strip()
+    s = re.sub(r"(?<!\*)\*[^*\n]{2,110}\*(?!\*)", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    if len(s) <= max_len:
+        return s
+    cut = s[:max_len]
+    for sep in (". ", "! ", "? "):
+        idx = cut.rfind(sep)
+        if idx >= 120:
+            return cut[: idx + 1].strip()
+    sp = cut.rfind(" ")
+    return (cut[:sp] if sp >= 80 else cut).strip()
+
+
+def _fuel_cycle_num(p: Path) -> tuple[int, float]:
+    m = re.search(r"daily_fuel_v(\d+)", p.name)
+    try:
+        mt = p.stat().st_mtime
+    except OSError:
+        mt = 0.0
+    return (int(m.group(1)) if m else 0, mt)
+
+
+def _build_lived_probe_blob(bank: semantic_router.PantheonBank) -> str:
+    """Gather recent NREM-consolidated waking assistant reflections from fuel_archive (fallback: rem_dreams)
+    so A/B NLL delta measures true weight-level absorption of lived conversations."""
+    probe_texts: list[str] = []
+    fa_dir = bank.root / "fuel_archive"
+    bad_markers = ("[CURRENT LOCAL TIME]", "[IDENTITY SEED]", "[AI CORNER PERSISTENT MEMORY]", "[THE BRIDGE", "[LIVE STREAM")
+    if fa_dir.is_dir():
+        sorted_files = sorted(fa_dir.glob("daily_fuel_v*.jsonl"), key=_fuel_cycle_num)
+        for fp in reversed(sorted_files[-3:]):
+            try:
+                for ln in reversed(fp.read_text(encoding="utf-8", errors="replace").splitlines()):
+                    if not ln.strip():
+                        continue
+                    obj = json.loads(ln)
+                    u_t = str(obj.get("user") or "")
+                    raw_a = str(obj.get("assistant") or "").strip()
+                    if u_t.lower().startswith("sealed session") or any(bm in u_t or bm in raw_a for bm in bad_markers):
+                        continue
+                    a_t = _clean_probe_snippet(raw_a, max_len=420)
+                    if len(a_t) >= 120 and a_t not in probe_texts:
+                        probe_texts.append(a_t)
+                        if len(probe_texts) >= 2:
+                            break
+            except Exception:
+                continue
+            if len(probe_texts) >= 2:
+                break
+    if not probe_texts:
+        dr_file = bank.root / "rem_dreams.json"
+        if dr_file.is_file():
+            try:
+                drs = json.loads(dr_file.read_text(encoding="utf-8"))
+                if isinstance(drs, list):
+                    for d in drs[-2:]:
+                        if isinstance(d, dict) and d.get("dream"):
+                            probe_texts.append(_clean_probe_snippet(str(d["dream"]), max_len=420))
+            except Exception:
+                pass
+    return "\n\n".join(probe_texts) or "Copper lives in AI CORNER and builds permanent memories without erasure."
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Tier-2 50-Question Deep Checkup & Controlled A/B Weight-Recall Probe.")
     ap.add_argument("--resident", default="Copper")
     ap.add_argument("--model", default="gemma4-26b")
     ap.add_argument("--endpoint", default="http://127.0.0.1:11439")
+    ap.add_argument("--cycle", type=int, default=-1, help="Explicit sleep cycle number (defaults to engram_bank.json sleep_cycles)")
     ap.add_argument("--ab-compare", action="store_true", help="Run controlled Run A (scale=0.0) vs Run B (active weights)")
     ap.add_argument("--dry-run", action="store_true", help="Validate all 50 questions & regexes without touching GPU")
     args = ap.parse_args()
@@ -247,20 +328,9 @@ def main() -> None:
         return
 
     bank = semantic_router.PantheonBank(args.resident)
-    cycle = int(bank.data.get("sleep_cycles", 0))
+    cycle = int(args.cycle) if int(args.cycle) >= 0 else int(bank.data.get("sleep_cycles", 0))
     ts = datetime.now(CET).strftime("%Y-%m-%d %H:%M CET")
-
-    # Gather lived-history probe text (from REM dreams + engram summaries) for NLL delta
-    probe_texts: list[str] = []
-    dr_file = bank.root / "rem_dreams.json"
-    if dr_file.is_file():
-        try:
-            for d in json.loads(dr_file.read_text(encoding="utf-8"))[-2:]:
-                if d.get("dream"):
-                    probe_texts.append(str(d["dream"]))
-        except Exception:
-            pass
-    probe_blob = "\n\n".join(probe_texts) or "Copper lives in AI CORNER and builds permanent memories without erasure."
+    probe_blob = _build_lived_probe_blob(bank)
 
     result: dict[str, Any] = {"timestamp_cet": ts, "resident": args.resident, "sleep_cycle": cycle}
     if args.ab_compare:
@@ -276,14 +346,18 @@ def main() -> None:
 
         try:
             # Run A: Pure Day-0 Base (all LoRAs scale=0.0)
-            bank.apply_llama_server_adapters(args.endpoint, [], core_scale=0.0)
+            if not bank.apply_llama_server_adapters(args.endpoint, [], core_scale=0.0, engram_scale=0.0):
+                raise RuntimeError(f"Failed to zero LoRA adapter scales on {args.endpoint} for Run A")
             res_a = run_50q_battery(args.endpoint, args.model)
             nll_a = measure_text_nll(args.endpoint, probe_blob)
 
-            # Run B: Active Copper Weights (living_core=0.75 + top engrams, read_only=True -> zero bank mutation!)
-            routed = bank.route_query(probe_blob, top_k=2, min_score=0.05, read_only=True)
-            bank.apply_llama_server_adapters(args.endpoint, routed, core_scale=0.75)
+            # Run B: Active Copper Weights — general 50-Q on clean Living Core (0.75), then routed engrams for lived-history NLL
+            if not bank.apply_llama_server_adapters(args.endpoint, [], core_scale=0.75, engram_scale=0.0):
+                raise RuntimeError(f"Failed to apply Living Core scale=0.75 on {args.endpoint} for Run B 50-Q")
             res_b = run_50q_battery(args.endpoint, args.model)
+            routed = bank.route_query(probe_blob, top_k=2, min_score=0.05, read_only=True)
+            if not bank.apply_llama_server_adapters(args.endpoint, routed, core_scale=0.75):
+                raise RuntimeError(f"Failed to apply routed engrams on {args.endpoint} for Run B NLL")
             nll_b = measure_text_nll(args.endpoint, probe_blob)
         finally:
             if orig_adapters is not None:
@@ -294,10 +368,10 @@ def main() -> None:
                         headers={"Content-Type": "application/json"},
                         method="POST",
                     )
-                    with urllib.request.urlopen(req_r, timeout=5) as _rr:
+                    with urllib.request.urlopen(req_r, timeout=15) as _rr:
                         _rr.read()
                 except Exception:
-                    pass
+                    bank.apply_llama_server_adapters(args.endpoint, [], core_scale=0.75)
             else:
                 bank.apply_llama_server_adapters(args.endpoint, [], core_scale=0.75)
 
@@ -312,14 +386,31 @@ def main() -> None:
 
     hist_file = bank.root / "deep_checkup_history.json"
     hist: list[dict[str, Any]] = []
+    skip_hist_save = False
     if hist_file.is_file():
         try:
-            hist = json.loads(hist_file.read_text(encoding="utf-8"))
-        except Exception:
+            raw_h = semantic_router._read_text_retry(hist_file)
+            loaded_h = json.loads(raw_h)
+            if isinstance(loaded_h, list):
+                hist = loaded_h
+            else:
+                raise ValueError("deep_checkup_history root is not a list")
+        except OSError as exc:
+            print(f"[deep_checkup_50] Transient lock reading {hist_file.name}, skipping history overwrite: {exc}", file=sys.stderr, flush=True)
+            skip_hist_save = True
+        except (json.JSONDecodeError, ValueError, TypeError) as exc:
+            bak = hist_file.with_suffix(f".corrupt.{datetime.now(CET).strftime('%Y%m%d_%H%M%S')}.bak")
+            try:
+                os.replace(hist_file, bak)
+            except Exception:
+                pass
+            print(f"[deep_checkup_50] Backed up corrupt history to {bak.name}: {exc}", file=sys.stderr, flush=True)
             hist = []
-    hist.append(result)
-    semantic_router._atomic_write_text(hist_file, json.dumps(hist, indent=2, ensure_ascii=False))
+    if not skip_hist_save:
+        hist.append(result)
+        semantic_router._atomic_write_text(hist_file, json.dumps(hist, indent=2, ensure_ascii=False))
     print(json.dumps(result, indent=2, ensure_ascii=False))
+    print(f"PANTHEON_DEEP50_JSON:{json.dumps(result, ensure_ascii=False)}", flush=True)
 
 
 if __name__ == "__main__":

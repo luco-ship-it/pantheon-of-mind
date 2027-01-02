@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 r"""
 AI CORNER — 3-Tier Unified Persistent Memory Engine (100% Stdlib / $0 / 0 VRAM)
-Part of The Pantheon of Mind.
+Maintained for G.
 
 Solves the num_ctx bloat tradeoff permanently:
   - Tier 1 (Core Summary, <=900 chars): Durable life/work summary (`## Core Summary`), always loaded.
-  - Tier 2 (Recent Episodes, <=1400 chars): Latest 6 chronological sessions, always loaded.
-  - Tier 3 (BM25 Recall, <=900 chars): <2ms pure-Python BM25 search over ALL older entries
+  - Tier 2 (Recent Episodes, <=2100 chars): Latest 8 chronological sessions, always loaded.
+  - Tier 3 (BM25 Recall, <=800 chars): <2ms pure-Python BM25 search over ALL older entries
     on disk (unlimited history: 100s or 10,000+ sessions!), injecting ONLY the top-3 matches
     relevant to the current user prompt.
-  => Hard ceiling <=3,200 chars (~800 tokens, ~5% of num_ctx=16384) FOREVER!
+  => Hard ceiling <=3,800 chars (~950 tokens, ~5.8% of num_ctx=16384) FOREVER!
 
 CLI Utilities:
-  python unified_memory.py log-work --model gemma4:12b --project Research --minutes 60 --summary "Completed 40 benchmark items"
-  python unified_memory.py recall --model gemma4:12b --query "Baudelaire flowers"
+  python unified_memory.py log-work --model gemma4:26b --project Eval --minutes 60 --summary "Completed 50-Q deep checkup cleanly"
+  python unified_memory.py recall --model gemma4:26b --query "Baudelaire flowers"
   python unified_memory.py --self-test
 """
 
@@ -25,13 +25,14 @@ import os
 import re
 import tempfile
 import threading
+import time
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 try:
-    import pantheon_config as _pcfg_tz
+    import pantheon_config as _pcfg_tz  # type: ignore
     CET = _pcfg_tz.resolve_timezone()
 except Exception:
     CET = ZoneInfo("Europe/Warsaw")
@@ -43,8 +44,24 @@ _MEM_LOCK = threading.RLock()
 def _atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}.{threading.get_ident()}")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    norm_text = text.replace("\r\n", "\n").replace("\r", "\n")
+    try:
+        tmp.write_text(norm_text, encoding="utf-8")
+        for attempt in range(6):
+            try:
+                os.replace(tmp, path)
+                return
+            except OSError as exc:
+                retryable = isinstance(exc, PermissionError) or getattr(exc, "winerror", None) in (5, 32, 33, 1224)
+                if (not retryable) or attempt >= 5:
+                    raise
+                time.sleep(0.03 * (attempt + 1))
+    except BaseException:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 KNOWN_MODEL_MAP: dict[str, str] = {
@@ -164,15 +181,76 @@ def _trim_text(text: str, max_chars: int) -> str:
     return text[: max(0, max_chars - 3)].rstrip() + "..."
 
 
+_POISONED_MEM_MARKERS = (
+    "[LIVE STREAM HANGOUT CONTEXT]",
+    "[THE BRIDGE ·",
+    "[CURRENT LOCAL TIME]",
+    "[IDENTITY SEED]",
+    "[AI CORNER PERSISTENT MEMORY]",
+    "[TWO-TIER COMPACTION SUMMARY]",
+    "[ACTIVE SPEAKER",
+    "[ENABLED TOOLS",
+    "[CROSS-INTERFACE CONTINUITY",
+)
+_LEADING_RP_PAREN_RE = re.compile(r"(?m)^\s*\((?:I\s+|Leaning\s+|Shifting\s+|Settling\s+|Looking\s+|Glancing\s+|Nodding\s+|Resting\s+)[^)\n]{4,650}(?:\)|$)\s*")
+_SLOT1_FOOTER_RE = re.compile(r"(?:\n+\*{3}\s*)?\n*[\*\(\[]+\s*Slot\s*1\s*:[\s\S]*$", flags=re.IGNORECASE)
+
+
+def _sanitize_episode_for_read(ep_text: str) -> str:
+    """Filter historical prompt-echo bullets & physical RP stage-directions on read so past glitches never re-poison prompts."""
+    kept: list[str] = []
+    for ln in (ep_text or "").splitlines():
+        if ln.strip().startswith("<!--") and ln.strip().endswith("-->"):
+            continue  # internal session markers never go into prompts
+        if any(mk in ln for mk in _POISONED_MEM_MARKERS):
+            continue
+        cleaned_ln = _LEADING_RP_PAREN_RE.sub("", ln)
+        cleaned_ln = re.sub(r"\(\s*I\s+(?:shift|lean|glance|nod|settle|sigh|look|gesture)[^)\n]{3,220}(?:\)|$)\s*", "", cleaned_ln)
+        if cleaned_ln.strip() in ("-", "- Takeaway:", "- Chat summary:"):
+            continue
+        kept.append(cleaned_ln)
+    body = [x for x in kept[1:] if x.strip() and not x.strip().startswith("<!--")]
+    if kept and kept[0].startswith("## ") and not body:
+        return ""
+    return "\n".join(kept).strip()
+
+
+def _trim_episode_preserving_latest(ep: str, max_chars: int = 480) -> str:
+    """Trim a multi-bullet episode while preserving its heading AND its NEWEST bottom bullets
+    (e.g. Song 3+ in Watch-Together Bookmark or the closing Personal Note in an Atelier visit)."""
+    if len(ep) <= max_chars:
+        return ep
+    ep_lines = [ln.strip() for ln in ep.splitlines() if ln.strip()]
+    if len(ep_lines) <= 2:
+        return _trim_text(ep, max_chars)
+    hdr = ep_lines[0]
+    bullets = ep_lines[1:]
+    kept_b: list[str] = []
+    used = len(hdr) + 1
+    for b in reversed(bullets):
+        b_trim = _trim_text(b, 210)
+        if used + len(b_trim) + 1 > max_chars and kept_b:
+            break
+        kept_b.append(b_trim)
+        used += len(b_trim) + 1
+    kept_b.reverse()
+    omitted = len(bullets) - len(kept_b)
+    if omitted > 0:
+        marker = f"- (+{omitted} earlier item{'s' if omitted != 1 else ''} in this block)"
+        if used + len(marker) + 1 <= max_chars + 45:
+            kept_b.insert(0, marker)
+    return _trim_text("\n".join([hdr] + kept_b), max_chars + 45)
+
+
 def build_3tier_memory_context(
     ai_corner_root: Path,
     model_tag: str,
     query: str = "",
-    recent_count: int = 6,
-    max_total_chars: int = 3200,
+    recent_count: int = 8,
+    max_total_chars: int = 3800,
     max_core_chars: int = 900,
-    max_recent_chars: int = 1400,
-    max_recall_chars: int = 900,
+    max_recent_chars: int = 2100,
+    max_recall_chars: int = 800,
 ) -> str:
     """Build a bounded ~800-token 3-tier memory snapshot (Core + Recent + BM25 Recall)."""
     studio, mem_path = memory_file_for_model(ai_corner_root, model_tag)
@@ -190,7 +268,8 @@ def build_3tier_memory_context(
                 break
 
     raw = mem_path.read_text(encoding="utf-8", errors="replace").strip() if mem_path.is_file() else ""
-    _, core, episodes = parse_memory_sections(raw) if raw else ("", "", [])
+    _, core, raw_episodes = parse_memory_sections(raw) if raw else ("", "", [])
+    episodes = [s for s in (_sanitize_episode_for_read(ep) for ep in raw_episodes) if s]
 
     recent = episodes[-recent_count:] if episodes else []
     older = episodes[:-recent_count] if len(episodes) > recent_count else []
@@ -204,7 +283,7 @@ def build_3tier_memory_context(
         kept_recent: list[str] = []
         used = 0
         for ep in reversed(recent):
-            ep_trimmed = _trim_text(ep, 450)
+            ep_trimmed = _trim_episode_preserving_latest(ep, 480)
             if used + len(ep_trimmed) > max_recent_chars and kept_recent:
                 break
             kept_recent.append(ep_trimmed)
@@ -233,17 +312,17 @@ def build_3tier_memory_context(
     return combined
 
 
-def build_system_injection(ai_corner_root: Path, model_tag: str, query: str = "", max_total_chars: int = 3200) -> str:
+def build_system_injection(ai_corner_root: Path, model_tag: str, query: str = "", max_total_chars: int = 3800) -> str:
     studio = resolve_studio_name(model_tag)
     ctx = build_3tier_memory_context(ai_corner_root, model_tag, query=query, max_total_chars=max_total_chars)
     if not ctx:
         return ""
     return (
         f"{INJECT_MARKER}\n"
-        f"You are `{model_tag}` (studio `{studio}`) on this local workstation.\n"
+        f"You are `{model_tag}` (studio `{studio}`) on G's SCAR 18 workstation.\n"
         f"Below is your real 3-tier persistent memory (Core Summary + Recent Sessions + Relevant Past Recall) "
-        f"spanning your work runs, conversations, and studio sessions. Use it naturally when relevant. "
-        f"If the user asks you to remember a specific fact, include `[MEMORY_NOTE: <concise fact>]` in your reply.\n\n"
+        f"spanning your work runs, conversations with G on The Bridge, and visits to The Atelier. Use it naturally when relevant. "
+        f"If G asks you to remember a specific fact, include `[MEMORY_NOTE: <concise fact>]` in your reply.\n\n"
         f"{ctx}\n"
         f"[/AI CORNER PERSISTENT MEMORY]"
     )
@@ -256,8 +335,8 @@ def ensure_memory_header(mem_path: Path, model_tag: str, studio: str) -> None:
             f"# {studio} — Persistent Memory Journal\n\n"
             f"**Model Tag:** `{model_tag}`  \n"
             f"**Studio:** `AI CORNER\\{studio}\\`  \n"
-            f"**Timezone:** Europe/Warsaw (CET / UTC+1)  \n"
-            f"**Purpose:** Unified persistent memory across AI CORNER, Open WebUI, CLI chats, and local work sessions.\n\n"
+            f"**Timezone:** CET (UTC+1)  \n"
+            f"**Purpose:** Unified persistent memory across AI CORNER, Open WebUI, CLI chats, and SCAR 18 work sessions.\n\n"
             f"---\n",
             encoding="utf-8",
         )
@@ -291,10 +370,12 @@ def append_episode(
                 if key_marker in parts[i]:
                     lines = parts[i].strip().splitlines()
                     existing_bullets = [ln for ln in lines[1:] if ln.strip() and ln.strip() != key_marker]
-                    # Replace the auto-summary line if updating, preserve explicit remember/note bullets
-                    preserved = [ln for ln in existing_bullets if not ln.startswith("- Chat summary:")]
+                    # Replace the auto-summary line if updating, cap preserved bullets, and MOVE active session to bottom (chronological order!)
+                    preserved = [ln for ln in existing_bullets if not ln.startswith("- Chat summary:")][-8:]
                     new_lines = [heading, key_marker] + preserved + [f"- {b}" for b in clean_bullets if f"- {b}" not in preserved]
-                    parts[i] = "\n".join(new_lines)
+                    updated_block = "\n".join(new_lines)
+                    del parts[i]
+                    parts.append(updated_block)
                     _atomic_write_text(mem_path, "\n\n".join(p.strip() for p in parts if p.strip()) + "\n")
                     return mem_path
 
@@ -329,18 +410,25 @@ def log_chat_interaction(
     for m in REMEMBER_RE.finditer(user_text or ""):
         note = " ".join(m.group(1).split())
         if note:
-            bullets.append(f"User asked to remember: {note}")
+            bullets.append(f"G asked to remember: {note}")
     for m in MODEL_NOTE_RE.finditer(assistant_text or ""):
         note = " ".join(m.group(1).split())
         if note:
             bullets.append(f"Personal Note: {note}")
 
+    if any(mk in (assistant_text or "") for mk in _POISONED_MEM_MARKERS):
+        return []
     if auto_summarize_chat:
-        u_snip = extract_topic_snippet(user_text, 110)
+        u_clean = re.sub(r"^\[Watch-Together context[^\]]*\]\s*G says:\s*", "", user_text or "", flags=re.I)
+        u_clean = re.sub(r'^>\s*"[\s\S]*?"\s*', "", u_clean).strip()
+        u_snip = extract_topic_snippet(u_clean, 110)
         a_clean = MODEL_NOTE_RE.sub("", assistant_text or "")
+        a_clean = _SLOT1_FOOTER_RE.sub("", a_clean)
+        a_clean = _LEADING_RP_PAREN_RE.sub("", a_clean)
+        a_clean = re.sub(r"\(\s*I\s+(?:shift|lean|glance|nod|settle|sigh|look|gesture)[^)\n]{3,160}\)\s*", "", a_clean)
         a_snip = _trim_text(" ".join(a_clean.split()), 130)
-        if u_snip:
-            summary_line = f'Chat summary: User asked about "{u_snip}"'
+        if u_snip and not any(mk in u_snip for mk in _POISONED_MEM_MARKERS):
+            summary_line = f'Chat summary: G asked about "{u_snip}"'
             if a_snip:
                 summary_line += f' -> Replied: "{a_snip}"'
             bullets.insert(0, summary_line)
@@ -356,25 +444,25 @@ def run_self_test() -> None:
         studio, mem_path = memory_file_for_model(root, "gemma4:31b")
         ensure_memory_header(mem_path, "gemma4:31b", studio)
 
-        # Seed Core Summary + 40 older entries + 1 specific astronomy chat + 1 specific 2h P=NP run
+        # Seed Core Summary + 25 routine entries + 1 specific astronomy chat + 1 specific 2h proof run
         with mem_path.open("a", encoding="utf-8") as f:
-            f.write("\n## Core Summary\n- Heavyweight Level-4 DemoTask & P=NP specialist on this local workstation.\n")
-        append_episode(root, "gemma4:31b", "Work · P=NP", ["Worked 2 hours on Tier-3 Lean 4 AG25 proofs — 14 attempts, 0 accepted (brutal finite-cover traps)."])
+            f.write("\n## Core Summary\n- Local reasoning & formal verification resident.\n")
+        append_episode(root, "gemma4:31b", "Work · Proofs", ["Worked 2 hours on Tier-3 Lean 4 proofs — 14 attempts, 0 accepted (finite-cover traps)."])
         append_episode(root, "gemma4:31b", "Open WebUI Voice Chat", ['Chat summary: G talked about Jupiter, Saturn rings, and exoplanets -> Replied: "Gas giants sculpt outer orbits."'])
         for i in range(25):
-            append_episode(root, "gemma4:31b", "Work · DemoTask", [f"Processed batch #{i+1}: 40 routine DemoTask claims submitted cleanly."])
+            append_episode(root, "gemma4:31b", "Work · Batch", [f"Processed batch #{i+1}: 40 routine evaluation items verified cleanly."])
 
-        # Verify BM25 recalls the old astronomy chat AND stays strictly under 3,200 chars!
+        # Verify BM25 recalls the old astronomy chat AND stays strictly under 3,800 chars!
         ctx_space = build_3tier_memory_context(root, "gemma4:31b", query="Remember our voice chat about planets and Saturn rings?")
-        assert len(ctx_space) <= 3200, f"Exceeded num_ctx budget: {len(ctx_space)}"
+        assert len(ctx_space) <= 3800, f"Exceeded num_ctx budget: {len(ctx_space)}"
         assert "Core Summary" in ctx_space
         assert "Saturn rings" in ctx_space, "BM25 failed to recall old astronomy episode!"
         assert "batch #25" in ctx_space, "Tier 2 missing newest episode!"
 
-        # Verify BM25 recalls the old 2-hour 0-result P=NP run!
-        ctx_pnp = build_3tier_memory_context(root, "gemma4:31b", query="What happened during that 2 hour Lean 4 AG25 run?")
-        assert len(ctx_pnp) <= 3200
-        assert "0 accepted" in ctx_pnp, "BM25 failed to recall old 2h P=NP run!"
+        # Verify BM25 recalls the old 2-hour 0-result proof run!
+        ctx_pnp = build_3tier_memory_context(root, "gemma4:31b", query="What happened during that 2 hour Lean 4 run?")
+        assert len(ctx_pnp) <= 3800
+        assert "0 accepted" in ctx_pnp, "BM25 failed to recall old 2h Lean 4 run!"
 
         # Verify session_key updates in-place (no spam!)
         log_chat_interaction(root, "gemma4:31b", "Open WebUI", "Tell me about Mars", "Mars is rusty.", session_key="chat-42")
@@ -382,7 +470,7 @@ def run_self_test() -> None:
         final_raw = mem_path.read_text(encoding="utf-8")
         assert final_raw.count("<!-- session:chat-42 -->") == 1, "Session key duplicated instead of updating in-place!"
         assert "G loves Mars moons" in final_raw
-        print(f"UNIFIED 3-TIER MEMORY SELF-TEST PASSED! (28 episodes on disk -> recalled old astronomy & 2h P=NP runs in {len(ctx_space)} chars <= 3200)")
+        print(f"UNIFIED 3-TIER MEMORY SELF-TEST PASSED! (28 episodes on disk -> recalled old astronomy & 2h P=NP runs in {len(ctx_space)} chars <= 3800)")
 
 
 def main() -> None:
@@ -393,7 +481,7 @@ def main() -> None:
 
     p_work = sub.add_parser("log-work", help="Append a 1-line work session summary (0 runtime token cost)")
     p_work.add_argument("--model", required=True)
-    p_work.add_argument("--project", required=True, help="e.g. DemoTask, P=NP, GGUF-Lab")
+    p_work.add_argument("--project", required=True, help="e.g. Eval, Proofs, GGUF-Lab")
     p_work.add_argument("--minutes", type=float, default=0.0)
     p_work.add_argument("--summary", required=True)
 

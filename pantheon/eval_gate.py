@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import re
+import sys
 import threading
 import time
 import urllib.request
@@ -23,11 +24,13 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-try:
-    import pantheon_config as _pcfg_tz
-    CET = _pcfg_tz.resolve_timezone()
-except Exception:
-    CET = ZoneInfo("Europe/Warsaw")
+for _st in (sys.stdout, sys.stderr):
+    try:
+        _st.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+    except Exception:
+        pass
+
+CET = ZoneInfo("Europe/Warsaw")
 PANTHEON_DIR = Path(__file__).resolve().parent
 EVAL_HISTORY_JSON = PANTHEON_DIR / "eval_history.json"
 

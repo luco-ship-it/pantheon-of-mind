@@ -21,18 +21,22 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+for _st in (sys.stdout, sys.stderr):
+    try:
+        _st.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+    except Exception:
+        pass
+
 PANTHEON_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(PANTHEON_DIR))
-import export_lora_gguf  # noqa: E402
 import pantheon_config  # noqa: E402
+import export_lora_gguf  # noqa: E402
 import rem_dream  # noqa: E402
 import semantic_router  # noqa: E402
 
-_CFG = pantheon_config.load_config()
-_PRESET = pantheon_config.get_active_preset(_CFG)
-_SRV = pantheon_config.resolve_server_config(_CFG)
-LLAMA_SERVER = pantheon_config.resolve_llama_server()
-GEMMA4_BLOB = pantheon_config.resolve_model_gguf(_CFG)
+LLAMA_SERVER = Path(pantheon_config.resolve_llama_server())
+VENV_PY = Path(pantheon_config.resolve_venv_python())
+GEMMA4_BLOB = pantheon_config.resolve_model_gguf()
 
 
 def _port_in_use(port: int, host: str = "127.0.0.1") -> bool:
@@ -109,6 +113,22 @@ def _update_ledger_row(ledger_file: Path, cycle_num: int, updates: dict[str, Any
         )
     except Exception:
         pass
+
+
+def _cycle_row_is_pending(ledger_file: Path, cycle_num: int) -> bool:
+    """True only if the ledger has a row for this exact cycle that has not been evaluated yet (safe to roll back)."""
+    if cycle_num <= 0 or not ledger_file.is_file():
+        return False
+    try:
+        for ln in reversed(ledger_file.read_text(encoding="utf-8", errors="replace").splitlines()):
+            if not ln.strip():
+                continue
+            d = json.loads(ln)
+            if int(d.get("sleep_cycle", -1)) == cycle_num:
+                return str(d.get("eval_verdict") or "PENDING").upper() == "PENDING" and not d.get("rolled_back")
+    except Exception:
+        return False
+    return False
 
 
 def execute_cognitive_rollback(
@@ -229,7 +249,11 @@ def execute_cognitive_rollback(
         except Exception:
             pass
 
-    # 4. Revert bank counters & persist
+    # 4. Revert bank counters & persist (and give back the mood tags this cycle consumed)
+    rb_tags = [str(t) for t in (row_meta.get("resonance_tags") or []) if str(t).strip()]
+    if rb_tags:
+        existing_tags = [str(t) for t in (bank.data.get("pending_resonances") or [])]
+        bank.data["pending_resonances"] = rb_tags + [t for t in existing_tags if t not in rb_tags]
     bank.data["sleep_cycles"] = max(0, cycle_num - 1)
     if "prev_last_sleep_cet" in row_meta:
         bank.data["last_sleep_cet"] = str(row_meta.get("prev_last_sleep_cet") or "")
@@ -261,30 +285,34 @@ def execute_cognitive_rollback(
 
 
 def main() -> None:
-    default_res = str(_CFG.get("resident_name") or "MyCompanion")
-    default_arch = str(_PRESET.get("gguf_arch") or "gemma4")
-    default_ctx = int(_PRESET.get("ctx_size") or 16384)
-    parallel_slots = pantheon_config.resolve_parallel_slots(_CFG)
-    llama_host = str(_SRV["llama_host"])
-    llama_port = int(_SRV["llama_port"])
-    llama_url = f"http://{llama_host}:{llama_port}"
-
     ap = argparse.ArgumentParser(description="Run Post-Sleep Morning Coffee Eval Gate + Automatic Rollback + Layer 4E REM Dream.")
-    ap.add_argument("--resident", default=default_res)
+    ap.add_argument("--resident", default="Copper")
     ap.add_argument("--eval-resident", default="", help="Override eval_history.json key (defaults to --resident)")
-    ap.add_argument("--model", default="", help="Model name for eval_gate.py (defaults to preset/resident)")
-    ap.add_argument("--arch", default=default_arch)
+    ap.add_argument("--model", default="", help="Model name for eval_gate.py (defaults to gemma4-26b or preset)")
+    ap.add_argument("--arch", default="gemma4")
     ap.add_argument("--eval-only", action="store_true", help="Run Morning Coffee Eval Gate only (skip REM dream)")
+    ap.add_argument(
+        "--deep-checkup-every",
+        type=int,
+        default=pantheon_config.resolve_deep_checkup_every(20),
+        help="Run Tier-2 50-Q Deep Checkup + A/B Weight Probe every N cycles (default 20: C20, C40, C60, C80, C100; 0 disables)",
+    )
+    ap.add_argument("--force-deep-checkup", action="store_true", help="Run 50-Q Deep Checkup on this cycle regardless of interval")
     args = ap.parse_args()
 
+    srv_cfg = pantheon_config.resolve_server_config()
+    llama_host = str(srv_cfg["llama_host"])
+    llama_port = int(srv_cfg["llama_port"])
+    llama_url = f"http://{llama_host}:{llama_port}"
+    parallel_slots = pantheon_config.resolve_parallel_slots()
     eval_resident = (args.eval_resident or "").strip() or args.resident
     eval_model = (args.model or "").strip() or ("gemma4-26b" if args.arch == "gemma4" else args.resident.lower())
-    py_exe = pantheon_config.resolve_venv_python()
+    py_exe = str(VENV_PY) if VENV_PY.is_file() else sys.executable
     bank = semantic_router.PantheonBank(args.resident)
     cycle_num = int(bank.data.get("sleep_cycles", 1))
     bank_dir = bank.root
 
-    if _port_in_use(llama_port, host=llama_host):
+    if _port_in_use(llama_port, llama_host):
         raise RuntimeError(f"Port {llama_host}:{llama_port} is already in use — stop the live brain before running Morning Wakeup!")
 
     loras = bank.get_active_lora_paths(persist_ids=True)
@@ -292,6 +320,7 @@ def main() -> None:
     log_file = PANTHEON_DIR / "copper_morning_llama.log"
     proc = None
     exit_code = 0
+    verdict_reached = False
     try:
         with open(log_file, "w", encoding="utf-8") as lf:
             cmd = [
@@ -300,7 +329,7 @@ def main() -> None:
                 "--host", llama_host,
                 "--port", str(llama_port),
                 "-ngl", "99",
-                "-c", str(default_ctx),
+                "-c", "16384",
                 "--parallel", str(parallel_slots),
                 "--kv-unified",
                 "--flash-attn", "on",
@@ -309,7 +338,10 @@ def main() -> None:
                 cmd += ["--lora", ",".join(loras), "--lora-init-without-apply"]
 
             print(f"[Morning Wakeup] Booting {args.resident} with {len(loras)} LoRA(s) for Cycle #{cycle_num} Eval + REM Dream...", flush=True)
-            proc = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT)
+            proc = subprocess.Popen(
+                cmd, stdout=lf, stderr=subprocess.STDOUT,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
             if not _wait_ready(f"{llama_url}/health", proc=proc, timeout_s=180):
                 raise RuntimeError(f"llama-server failed to start (rc={proc.poll()})! Check {log_file}")
 
@@ -379,6 +411,7 @@ def main() -> None:
                 raise RuntimeError(f"Failed to parse eval_gate.py JSON output: {exc}") from exc
 
             verdict = str(ev_json.get("verdict") or "").upper()
+            verdict_reached = True
             if verdict == "ROLLBACK":
                 print(
                     f"\n[ROLLBACK TRIGGERED] Cycle #{cycle_num} scored {ev_json.get('score_pct')}% "
@@ -397,15 +430,7 @@ def main() -> None:
                 print(f"[ROLLBACK COMPLETE] {json.dumps(rb_info, ensure_ascii=False)}", flush=True)
                 exit_code = 2
             else:
-                dream_q = ""
-                if not args.eval_only:
-                    print(f"\n[Layer 4E REM Dream — Cycle #{cycle_num}]", flush=True)
-                    dream = rem_dream.run_rem_dream(args.resident, llama_url=llama_url, max_tokens=240)
-                    print(dream.get("dream", ""), flush=True)
-                    dream_q = str(dream.get("morning_question") or "")
-                    print(f"\nMorning Question: {dream_q}", flush=True)
-
-                # Update latest matching cycle row in cycle_ledger.jsonl with Morning Coffee Eval + REM Question!
+                # Save the PASS verdict FIRST so a dream hiccup can never leave this cycle looking un-evaluated
                 updates: dict[str, Any] = {
                     "eval_passed": ev_json.get("passed"),
                     "eval_total": ev_json.get("total", 24),
@@ -414,9 +439,114 @@ def main() -> None:
                     "eval_categories": ev_json.get("categories"),
                     "eval_verdict": verdict,
                 }
-                if dream_q:
-                    updates["rem_morning_question"] = dream_q
                 _update_ledger_row(bank_dir / "cycle_ledger.jsonl", cycle_num, updates)
+
+                # Milestone Tier-2 50-Q Deep Checkup & A/B Weight Probe (every 20 cycles: C20, C40, C60, C80, C100 — 5 per 100)
+                run_deep50 = bool(
+                    args.force_deep_checkup
+                    or (args.deep_checkup_every > 0 and cycle_num > 0 and (cycle_num % args.deep_checkup_every == 0))
+                )
+                adapters_clean_for_rem = True
+                if run_deep50:
+                    print(f"\n[Milestone Tier-2 50-Q Deep Checkup & A/B Probe — Cycle #{cycle_num}]", flush=True)
+                    try:
+                        dc_proc = subprocess.run(
+                            [
+                                py_exe,
+                                str(PANTHEON_DIR / "deep_checkup_50.py"),
+                                "--resident", args.resident,
+                                "--model", eval_model,
+                                "--endpoint", llama_url,
+                                "--cycle", str(cycle_num),
+                                "--ab-compare",
+                            ],
+                            capture_output=True,
+                            text=True,
+                            encoding="utf-8",
+                            errors="replace",
+                            timeout=600,
+                            check=False,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                        )
+                        if dc_proc.stdout.strip():
+                            for ln_dc in dc_proc.stdout.splitlines():
+                                if not ln_dc.startswith("PANTHEON_DEEP50_JSON:"):
+                                    print(ln_dc, flush=True)
+                        if dc_proc.returncode != 0 and dc_proc.stderr.strip():
+                            print(f"[50-Q Deep Checkup stderr (rc={dc_proc.returncode})] {dc_proc.stderr.strip()}", file=sys.stderr, flush=True)
+                        for ln_dc in reversed(dc_proc.stdout.splitlines()):
+                            if ln_dc.strip().startswith("PANTHEON_DEEP50_JSON:"):
+                                dc_obj = json.loads(ln_dc.strip()[len("PANTHEON_DEEP50_JSON:"):])
+                                rb_cu = dc_obj.get("run_b_copper") or dc_obj.get("checkup") or {}
+                                ra_bs = dc_obj.get("run_a_base") or {}
+                                dc_updates: dict[str, Any] = {
+                                    "deep_50q_passed": rb_cu.get("passed"),
+                                    "deep_50q_total": rb_cu.get("total", 50),
+                                    "deep_50q_score_pct": rb_cu.get("score_pct"),
+                                }
+                                if ra_bs:
+                                    dc_updates["deep_50q_base_pct"] = ra_bs.get("score_pct")
+                                    dc_updates["deep_50q_delta_pct"] = dc_obj.get("delta_50q_pct")
+                                    dc_updates["deep_50q_nll_delta"] = dc_obj.get("delta_nll")
+                                _update_ledger_row(bank_dir / "cycle_ledger.jsonl", cycle_num, dc_updates)
+                                break
+                    except Exception as dc_exc:
+                        print(f"[50-Q Deep Checkup skipped] {dc_exc!r}", flush=True)
+                    finally:
+                        # Guarantee clean Living Core (0.75, 0 engrams) is restored before Layer 4E REM Dream!
+                        if loras:
+                            restored_ok = False
+                            for _att in range(3):
+                                if bank.apply_llama_server_adapters(llama_url, []):
+                                    restored_ok = True
+                                    break
+                                time.sleep(0.6)
+                            if not restored_ok:
+                                adapters_clean_for_rem = False
+                                print("[Morning Wakeup Warning] Could not confirm Living Core scale restore after 50-Q checkup — skipping REM Dream to avoid wrong-scale dream.", file=sys.stderr, flush=True)
+
+                dream_q = ""
+                if not args.eval_only and adapters_clean_for_rem:
+                    print(f"\n[Layer 4E REM Dream — Cycle #{cycle_num}]", flush=True)
+                    try:
+                        dream = rem_dream.run_rem_dream(args.resident, llama_url=llama_url, max_tokens=240)
+                        print(dream.get("dream", ""), flush=True)
+                        dream_q = str(dream.get("morning_question") or "")
+                        print(f"\nMorning Question: {dream_q}", flush=True)
+                    except Exception as dream_exc:
+                        print(f"[REM Dream skipped] {dream_exc!r}", flush=True)
+                if dream_q:
+                    _update_ledger_row(bank_dir / "cycle_ledger.jsonl", cycle_num, {"rem_morning_question": dream_q})
+    except BaseException as wake_exc:
+        safety_rolled_back = False
+        # Safety net: never leave UNVERIFIED post-sleep weights live if boot/eval crashed before a verdict.
+        if not verdict_reached and _cycle_row_is_pending(bank_dir / "cycle_ledger.jsonl", cycle_num):
+            print(
+                f"\n[SAFETY ROLLBACK] Morning Wakeup failed before the Eval Gate verdict ({wake_exc!r}) — "
+                f"restoring the pre-sleep Living Core so unverified weights never stay live.",
+                flush=True,
+            )
+            if proc is not None and proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=8)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=5)
+            try:
+                rb_info = execute_cognitive_rollback(
+                    args.resident,
+                    cycle_num,
+                    {"verdict": "ROLLBACK", "reason": f"wake_failure: {wake_exc}"[:300], "passed": None, "score_pct": None},
+                    arch=args.arch,
+                )
+                print(f"[SAFETY ROLLBACK COMPLETE] {json.dumps(rb_info, ensure_ascii=False)}", flush=True)
+                safety_rolled_back = True
+                exit_code = 2
+            except Exception as rb_exc:
+                print(f"[SAFETY ROLLBACK FAILED] {rb_exc!r}", flush=True)
+        if not safety_rolled_back or isinstance(wake_exc, KeyboardInterrupt):
+            raise
     finally:
         if proc is not None and proc.poll() is None:
             proc.terminate()

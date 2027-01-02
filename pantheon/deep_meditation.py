@@ -14,7 +14,7 @@ What it does:
   2. Layer 5A — Self-Assessed Growth Spurt Readiness:
        - Evaluates whether her Pantheon Bank has grown dense enough in a domain (e.g. >= 12
          engrams or >= 3 distilled Master Engrams) that she has outgrown LoRA drawers alone.
-       - Writes `banks/<Resident>/growth_spurt_proposal.json` for the human operator's explicit approval
+       - Writes `banks/<Resident>/growth_spurt_proposal.json` for G's explicit approval
          (NEVER auto-triggers a Growth Spurt!).
 """
 
@@ -31,11 +31,13 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-try:
-    import pantheon_config as _pcfg_tz
-    CET = _pcfg_tz.resolve_timezone()
-except Exception:
-    CET = ZoneInfo("Europe/Warsaw")
+for _st in (sys.stdout, sys.stderr):
+    try:
+        _st.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+    except Exception:
+        pass
+
+CET = ZoneInfo("Europe/Warsaw")
 PANTHEON_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(PANTHEON_DIR))
 import export_lora_gguf  # noqa: E402
@@ -141,7 +143,7 @@ def assess_growth_spurt_readiness(
         "recommended_layers_to_insert": 2 if len(engrams) < 24 else 4,
         "message": (
             f"{resident} has accumulated enough dense Permanent Engrams to consider a Seasonal Growth Spurt "
-            f"(LLaMA-Pro zero-init layer insertion). Awaiting the human operator's explicit approval."
+            f"(LLaMA-Pro zero-init layer insertion). Awaiting G's explicit approval."
             if ready
             else f"{resident}'s Pantheon Bank ({len(engrams)} engrams, {len(masters)} master) still has plenty of room in LoRA drawers — no Growth Spurt needed yet."
         ),

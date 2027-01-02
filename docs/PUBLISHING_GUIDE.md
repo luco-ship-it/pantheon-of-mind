@@ -9,7 +9,7 @@ This guide covers **(1) whether to attach your real name/email/social profile**,
 You have **three clean options** — pick whichever feels most comfortable:
 
 ### Option A — Pseudonym / Builder Handle *(Recommended if you value privacy!)*
-- **Example:** Publish under a clean handle like **`G`** (or a dedicated GitHub username like `g-pantheon` / `vault-commander-g`) with **GitHub's free private noreply email** (`<id>+<username>@users.noreply.github.com`).
+- **Example:** Publish under a clean handle like **`G`** (or a dedicated GitHub username like `g-pantheon` / `pantheon-builder`) with **GitHub's free private noreply email** (`<id>+<username>@users.noreply.github.com`).
 - **Pros:**
   - Zero spam, zero doxxing, zero workplace/personal life crossover.
   - Very common and 100% respected in the local-AI / `r/LocalLLaMA` / GitHub open-source community (some of the most famous local-LLM tools were shipped under handles!).
@@ -39,7 +39,7 @@ You have **three clean options** — pick whichever feels most comfortable:
    cd pantheon-of-mind
    git init
    git add .
-   git commit -m "Release Pantheon of Mind v1.1.1"
+   git commit -m "Release Pantheon of Mind v1.2.0"
    git branch -M main
    git remote add origin https://github.com/<YOUR_HANDLE>/pantheon-of-mind.git
    git push -u origin main

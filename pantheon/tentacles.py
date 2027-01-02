@@ -35,7 +35,7 @@ import time
 import urllib.parse
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
 try:
@@ -1034,6 +1034,12 @@ class TentacleManager:
             "icon": "⏰",
             "desc": "Set countdown timers that alert you inside Copper Desktop.",
         },
+        "comfy_studio": {
+            "tier": 2,
+            "label": "ComfyUI Image & Video Studio",
+            "icon": "🎨",
+            "desc": "Let Copper trigger local Flux.1 images & Wan 2.1 videos via ComfyUI (auto-swaps VRAM).",
+        },
         "shell_exec": {
             "tier": 3,
             "label": "Shell / Terminal",
@@ -1068,6 +1074,25 @@ class TentacleManager:
         self._terminal_log: list[dict[str, Any]] = []
         self._browser_view: dict[str, Any] = {"url": "", "title": "", "text": "", "screenshot_b64": "", "updated_cet": ""}
         self._timer_seq = 0
+        self._comfy_trigger_fn: Callable[[dict[str, Any]], tuple[bool, str]] | None = None
+
+    def set_comfy_handler(self, fn: Callable[[dict[str, Any]], tuple[bool, str]] | None) -> None:
+        with self._lock:
+            self._comfy_trigger_fn = fn
+
+    def trigger_comfy_studio(self, mode: str, prompt: str) -> dict[str, Any]:
+        with self._lock:
+            if not self.tier2_enabled.get("comfy_studio", False):
+                return {"ok": False, "error": "BLOCKED: ComfyUI Image & Video Studio toggle is OFF."}
+            fn = self._comfy_trigger_fn
+        clean_prompt = str(prompt or "").strip()[:1200]
+        if not clean_prompt:
+            return {"ok": False, "error": "Empty ComfyUI prompt."}
+        if fn is None:
+            return {"ok": False, "error": "ComfyUI Studio bridge is not wired in this session."}
+        m = "video" if str(mode or "").lower() == "video" else "image"
+        ok, msg = fn({"mode": m, "prompt": clean_prompt, "post_to_chat": True, "from_tool": True})
+        return {"ok": bool(ok), "mode": m, "message": msg, **({} if ok else {"error": msg})}
 
     def set_toggle(self, tool_name: str, enabled: bool) -> dict[str, Any]:
         if tool_name not in self.TOOL_DEFS:
@@ -1401,6 +1426,7 @@ class TentacleManager:
             py_on = self.tier2_enabled.get("python_calc", False)
             dr_on = self.tier2_enabled.get("draft_writer", False)
             tm_on = self.tier2_enabled.get("timers", False)
+            cf_on = self.tier2_enabled.get("comfy_studio", False)
             sh_on = self.tier2_enabled.get("shell_exec", False)
             br_on = self.tier2_enabled.get("browser_fetch", False)
             fw_on = self.tier2_enabled.get("file_write", False)
@@ -1411,6 +1437,8 @@ class TentacleManager:
             t2_lines.append('- Draft-Only Writer (ON): emit `[TOOL:draft filename="note.md"]\\n<draft text>\\n[/TOOL]` to save a draft into Copper/drafts/ for G to review.')
         if tm_on:
             t2_lines.append('- Local Timer (ON): emit `[TOOL:timer seconds="300" label="Check tea"]` to set a local countdown alert in Copper Desktop.')
+        if cf_on:
+            t2_lines.append('- ComfyUI Image & Video Studio (ON): emit `[TOOL:comfy_image prompt="<detailed vivid Flux prompt>"]` to generate an image, or `[TOOL:comfy_video prompt="<cinematic motion Wan 2.1 prompt>"]` to generate a short video. Note: rendering temporarily pauses your live brain to use the full GPU, then wakes you right back up.')
 
         if sh_on:
             t3_lines.append('- Shell / Terminal (ON): emit `[TOOL:shell]\\n<powershell command>\\n[/TOOL]` to run a command in the mounted workspace (20s timeout).')
@@ -1438,6 +1466,8 @@ class TentacleManager:
             r"|(?P<python>\[TOOL:python\s*\]\s*(?P<py_body>[\s\S]*?)\s*\[/TOOL\])"
             r"|(?P<draft>\[TOOL:draft\s+filename=(?P<dr_q>[\"'])(?P<dr_fn>[^\"']+)(?P=dr_q)\s*\]\s*(?P<dr_body>[\s\S]*?)\s*\[/TOOL\])"
             r"|(?P<timer>\[TOOL:timer\s+(?P<tm_attrs>[^\]]+)\])"
+            r"|(?P<comfy_img>\[TOOL:comfy_image\s+prompt=(?P<ci_q>[\"'])(?P<ci_p>[^\"']+)(?P=ci_q)\s*\])"
+            r"|(?P<comfy_vid>\[TOOL:comfy_video\s+prompt=(?P<cv_q>[\"'])(?P<cv_p>[^\"']+)(?P=cv_q)\s*\])"
             r"|(?P<shell>\[TOOL:shell\s*\]\s*(?P<sh_body>[\s\S]*?)\s*\[/TOOL\])"
             r"|(?P<browse>\[TOOL:browse\s+url=(?P<br_q>[\"'])(?P<br_u>[^\"']+)(?P=br_q)\s*\])"
             r"|(?P<write_file>\[TOOL:write_file\s+path=(?P<wf_q>[\"'])(?P<wf_p>[^\"']+)(?P=wf_q)\s*\]\s*(?P<wf_body>[\s\S]*?)\s*\[/TOOL\])",
@@ -1459,6 +1489,10 @@ class TentacleManager:
                 if ms:
                     ml = re.search(r'label=(["\'])([^"\']*)\1', attrs, flags=re.IGNORECASE)
                     matches.append((m.start(), "timers", (int(ms.group(2)), ml.group(2) if ml else "Reminder")))
+            elif m.group("comfy_img"):
+                matches.append((m.start(), "comfy_image", m.group("ci_p").strip()))
+            elif m.group("comfy_vid"):
+                matches.append((m.start(), "comfy_video", m.group("cv_p").strip()))
             elif m.group("shell"):
                 matches.append((m.start(), "shell_exec", m.group("sh_body").strip()))
             elif m.group("browse"):
@@ -1478,6 +1512,10 @@ class TentacleManager:
             elif kind == "timers":
                 sec, lbl = payload
                 results.append({"tool": kind, "arg": f"{sec}s · {lbl}", "result": self.set_local_timer(sec, lbl)})
+            elif kind == "comfy_image":
+                results.append({"tool": kind, "arg": payload[:160], "result": self.trigger_comfy_studio("image", payload)})
+            elif kind == "comfy_video":
+                results.append({"tool": kind, "arg": payload[:160], "result": self.trigger_comfy_studio("video", payload)})
             elif kind == "shell_exec":
                 results.append({"tool": kind, "arg": payload[:160], "result": self.run_shell_command(payload)})
             elif kind == "browser_fetch":

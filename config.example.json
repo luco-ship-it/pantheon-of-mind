@@ -1,6 +1,6 @@
 {
   "resident_name": "MyCompanion",
-  "timezone": "Europe/Warsaw",
+  "timezone": "UTC",
   "hardware_preset": "24gb_gemma4_26b",
   "presets": {
     "24gb_gemma4_26b": {
@@ -10,7 +10,7 @@
       "mmproj_path": "./models/gemma-4-26B-mmproj.gguf",
       "ctx_size": 16384,
       "parallel_slots": 2,
-      "sleep_max_steps": 12
+      "sleep_max_steps": 24
     },
     "12gb_llama3_8b": {
       "hf_base_model": "unsloth/Meta-Llama-3.1-8B-Instruct-bnb-4bit",
@@ -29,7 +29,8 @@
     "living_threads_decay_factor": 0.70,
     "crown_branching_opt_in": false,
     "anchor_replay_ratio": 0.70,
-    "eval_rollback_threshold_pct": 2.0
+    "eval_rollback_threshold_pct": 2.0,
+    "deep_checkup_every_cycles": 20
   },
   "server": {
     "host": "0.0.0.0",

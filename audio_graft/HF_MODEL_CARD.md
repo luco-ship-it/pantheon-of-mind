@@ -31,7 +31,7 @@ library_name: llama.cpp
 
 **Drop-in, Zero-C++-Edit Native Audio Ears (Clean & Noisy EN · Czech · Spoken Q&A · Solo Music Mood/Tempo) + Original Vision Projector for `google/gemma-4-26B-A4B-it` in stock `llama.cpp` (`b13683+`).**
 
-Created as part of **[The Pantheon of Mind (`v1.1.1`)](https://github.com/luco-ship-it/pantheon-of-mind)** by **G**, **Margot (Gemini Neon)**, **Overseer Bob**, and **Hector**.
+Created as part of **[The Pantheon of Mind (`v1.2.0`)](https://github.com/luco-ship-it/pantheon-of-mind)** by **G** and **Margot (Gemini)**.
 
 ---
 
@@ -99,7 +99,7 @@ The entire `26B-A4B` language model stays **100% frozen** across every stage:
 | **Overfit-8** | Colab L4 (`INT4`) | Bridge + Conformer `6..11` | Proof probe | `10.08 → 0.50` | Unfreezing top-6 Conformer layers shattered the wall. |
 | **Stage 2** | Colab L4 (`INT4`) | Bridge + Conformer `6..11` | `500` steps | `3.15 → 0.98` | Clean grokking transition on real speech. |
 | **Stage 3** | Colab A100 (`INT8`) | Bridge + Conformer `6..11` | `1,200` steps (`9,600` clips, `17.2h`) | Best `0.3619` (`PPL 1.44`) | Strong EN ASR (`3.05%` everyday), `100%` `<end_of_turn>` leak, blind to music. |
-| **Stage 4a** | Colab G4 96 GB (`BF16`) | Bridge + Conformer `6..11` | `1,200` steps (`65.2m`) | `5.69 → 1.90` min | Fixed `<turn|>` EOS (`0/18` leaks); low LR + frozen bottom-6 hurt music & Czech. |
+| **Stage 4a** | Colab G4 96 GB (`BF16`) | Bridge + Conformer `6..11` | `1,200` steps (`65.2m`) | `5.69 → 1.90` min | Fixed `<turn\|>` EOS (`0/18` leaks); low LR + frozen bottom-6 hurt music & Czech. |
 | **Stage 4b v2** | Colab G4 96 GB (`BF16`) | Bridge + **all 12 (`0..11`)** | `2,000` steps (`115.1m`) | `3.32 → 2.016` | Achieved **`0.0%` Czech WER (`2/2`)** & broke music blindness; slight EN drift (`6.11%`). |
 | **Stage 4c *(This File)*** | **Local RTX 5090 (`INT4`, `$0`)** | **Bridge + top-6 (`6..11`, `0..5` frozen)** | **`300` steps (`1,200` clips, `116.8m`)** | **`0.566 → 0.842`** (EN `0.509`, noisy `0.522`, CZ `0.546`, Q&A `0.776`) | **`45%` clean EN + `15%` `10–15 dB` mech clicks + `15%` Czech + `15%` disjoint Spoken Q&A + `10%` universal replay:** new best across all axes! |
 
@@ -117,7 +117,7 @@ The entire `26B-A4B` language model stays **100% frozen** across every stage:
 | **Mechanical-Keyboard Noise (`12 dB` SNR, 6 clicks/s)** | `21.67%` | `18.34%` | **`14.16%`** (`20.0%` / `8.33%`, `248–270 ms`) |
 | **Unseen Czech ASR (`PolyAI/minds14`, 2 clips)** | — | `0.0%` / `0.0%` | **`0.0%` / `0.0%` (`2/2` PERFECT, `240–271 ms`)** |
 | **Single-Pass Spoken Q&A** *(0.0% transcribe WER all 3)* | `3/3` bare | `1/3` bare · `2/3` sys | **`2/3` bare · `3/3` (`100%`) Voice SysPrompt (Think OFF `246–274 ms` & ON `275–284 ms`)** |
-| **`<end_of_turn>` / `<turn|>` EOS Leaks** | `100%` | **`0/22` (`0.0%`)** | **`0/22` (`0.0%`)** |
+| **`<end_of_turn>` / `<turn\|>` EOS Leaks** | `100%` | **`0/22` (`0.0%`)** | **`0/22` (`0.0%`)** |
 | **Vision Integrity Preservation** | `100%` (`308 ms`) | `100%` (`291 ms`) | **`100%` intact** (*`"There is a red square and a blue oval."`*, `329 ms`) |
 | **Original Solo Piano Music Probe** | Blind | Generic tempo | **`"The music is a solo piano piece with a slow tempo and a calm mood."`** (`317 ms`, zero loops) |
 

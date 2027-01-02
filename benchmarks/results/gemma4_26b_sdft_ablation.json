@@ -1,0 +1,98 @@
+{
+  "timestamp_cet": "2026-12-31 16:56 CET",
+  "unit_math_gate": {
+    "identity_kl": 0.0,
+    "identity_max_grad": 1e-08,
+    "shifted_partitioned_kl": 0.04927,
+    "shifted_full_vocab_kl": 0.06217,
+    "unit_gate": "PASS"
+  },
+  "train_stats": {
+    "arm_ce": {
+      "duration_s": 352.5,
+      "train_runtime_s": 268.7,
+      "train_loss": 6.8936,
+      "grad_norm_range": [
+        4.708,
+        9.557
+      ],
+      "steps": 12,
+      "loss_mode": "ce"
+    },
+    "arm_sdft": {
+      "duration_s": 462.0,
+      "train_runtime_s": 233.2,
+      "train_loss": 0.9231,
+      "grad_norm_range": [
+        1.156,
+        1.73
+      ],
+      "steps": 12,
+      "loss_mode": "sdft"
+    }
+  },
+  "distribution_metrics": {
+    "base_day0": {
+      "promptless_context_kl": 1.33275,
+      "promptless_onpolicy_nll": 3.73906,
+      "unseen_base_drift_kl": 0.0,
+      "metadata_tag_leak_nll": 12.0
+    },
+    "arm_ce": {
+      "promptless_context_kl": 1.31651,
+      "promptless_onpolicy_nll": 3.70989,
+      "unseen_base_drift_kl": 0.008033,
+      "metadata_tag_leak_nll": 11.8787
+    },
+    "arm_sdft": {
+      "promptless_context_kl": 1.30622,
+      "promptless_onpolicy_nll": 3.68906,
+      "unseen_base_drift_kl": 0.005882,
+      "metadata_tag_leak_nll": 11.9285
+    }
+  },
+  "cognitive_evals_full_delta_scale_1_0": {
+    "base_day0": {
+      "morning_coffee_24q": "24/24 (100.0%)",
+      "mc_passed": 24,
+      "deep_checkup_50q": "46/50 (92.0%)",
+      "dc_passed": 46,
+      "dc_categories": {
+        "math": 100.0,
+        "logic": 90.0,
+        "code": 80.0,
+        "precision": 90.0,
+        "science": 100.0
+      },
+      "duration_s": 7.8
+    },
+    "arm_ce": {
+      "morning_coffee_24q": "24/24 (100.0%)",
+      "mc_passed": 24,
+      "deep_checkup_50q": "46/50 (92.0%)",
+      "dc_passed": 46,
+      "dc_categories": {
+        "math": 100.0,
+        "logic": 90.0,
+        "code": 80.0,
+        "precision": 90.0,
+        "science": 100.0
+      },
+      "duration_s": 10.3
+    },
+    "arm_sdft": {
+      "morning_coffee_24q": "24/24 (100.0%)",
+      "mc_passed": 24,
+      "deep_checkup_50q": "45/50 (90.0%)",
+      "dc_passed": 45,
+      "dc_categories": {
+        "math": 100.0,
+        "logic": 90.0,
+        "code": 80.0,
+        "precision": 80.0,
+        "science": 100.0
+      },
+      "duration_s": 8.1
+    }
+  }
+}
